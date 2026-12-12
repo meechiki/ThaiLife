@@ -19,7 +19,8 @@ export function coreStats(s:GameState):CoreStats{
  const height=growthHeight(adult,age);
  const bmi=age<24?15:age<72?16:age<144?17:age<216?20:21.5;
  const intel=p.stats.primary.intelligence.base,look=p.stats.primary.appearance.base;
- return {naturalAppearance:look,cosmeticAdjustment:0,skin:look,clothing:look,hair:look,heightCm:height,adultHeightCm:adult,weightKg:age===0?3.3:Math.round(bmi*(height/100)**2*10)/10,fatPercent:p.identity.gender==='FEMALE'?25:20,muscleKg:Math.round((age===0?3.3:bmi*(height/100)**2)*.32*10)/10,flexibility:p.stats.secondary.agility.base,diet:'BALANCED',learning:intel,knowledge:intel,analysis:intel,memory:intel,focus:intel};
+ const varied=(base:number,key:string,spread:number)=>clampStat(base+Math.round((nextRng(hashSeed(s.seed+':core:'+key)).value*2-1)*spread));
+ return {naturalAppearance:look,cosmeticAdjustment:0,skin:varied(look,'skin',12),clothing:varied(look,'clothing',15),hair:varied(look,'hair',15),heightCm:height,adultHeightCm:adult,weightKg:age===0?3.3:Math.round(bmi*(height/100)**2*10)/10,fatPercent:p.identity.gender==='FEMALE'?25:20,muscleKg:Math.round((age===0?3.3:bmi*(height/100)**2)*.32*10)/10,flexibility:p.stats.secondary.agility.base,diet:'BALANCED',learning:varied(intel,'learning',18),knowledge:varied(intel,'knowledge',18),analysis:varied(intel,'analysis',18),memory:varied(intel,'memory',18),focus:varied(intel,'focus',18)};
 }
 export function ensureCore(s:GameState){const c=s.player.core??(s.player.core=coreStats(s));c.muscleKg??=Math.round(c.weightKg*.32*10)/10;return c;}
 export function appearanceScore(c:CoreStats){

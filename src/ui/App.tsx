@@ -1,5 +1,5 @@
 import {PixelIcon} from './components/PixelIcon.tsx';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   dispatchAndAutosave,
   exportCurrentSaveJson,
@@ -44,9 +44,17 @@ export function App() {
   const cmdSeq = useRef(1);
   const commandInFlight = useRef(false);
   const [busy, setBusy] = useState(false);
-  const [lastActivity,setLastActivity]=useState(false);
-  const [activityKey,setActivityKey]=useState(0);
-  const activityScroll=useRef(0);
+  const [lastPage,setLastPage]=useState<MainTabKey|null>(null);
+  const [pageKey,setPageKey]=useState(0);
+  const pageScroll=useRef<Partial<Record<MainTabKey,number>>>({});
+  const scrollRef=useRef<HTMLElement>(null);
+  const tabRef=useRef<MainTabKey>('LIFE');
+  const navigate=(tab:MainTabKey)=>{
+    const from=tabRef.current;if(from===tab)return;
+    if(from!=='LIFE'){pageScroll.current[from]=scrollRef.current?.scrollTop??0;setLastPage(from);}
+    tabRef.current=tab;setActiveTab(tab);
+  };
+  const resetNavigation=()=>{pageScroll.current={};setLastPage(null);setPageKey(k=>k+1);tabRef.current='LIFE';setActiveTab('LIFE');};
   const [stat,setStat]=useState<CoreStatKey|null>(null);
   const [period,setPeriod]=useState<1|3|6|12>(12);
   const [skillResult,setSkillResult] = useState<{id:string;improved:boolean}|null>(null);
@@ -90,14 +98,13 @@ export function App() {
       return;
     }
     setState(result.state);
-    if(cmd.type==='CONTINUE_CHILD'){setLastActivity(false);setActivityKey(k=>k+1);setActiveTab('LIFE');}
+    if(cmd.type==='CONTINUE_CHILD'){resetNavigation();}
     if(cmd.type==='APPLY_ACTIVITY'){
-      if(activeTab==='ACTIVITIES'){setLastActivity(true);activityScroll.current=scrollRef.current?.scrollTop??0;}
       const id=ACTIVITIES.find(a=>a.id===cmd.activityId)?.skillXp?.skillId;
       if(id)setSkillResult({id,improved:(result.state.player.skills[id]?.xp??0)>(state.player.skills[id]?.xp??0)});
-      else setActiveTab('LIFE');
+      else navigate('LIFE');
     }
-    if (cmd.type === 'ADVANCE_YEAR' || cmd.type==='ADVANCE_TIME' || cmd.type==='ADVANCE_MONTH' || cmd.type === 'RESOLVE_EVENT_CHOICE') setActiveTab('LIFE');
+    if (cmd.type === 'ADVANCE_YEAR' || cmd.type==='ADVANCE_TIME' || cmd.type==='ADVANCE_MONTH' || cmd.type === 'RESOLVE_EVENT_CHOICE') navigate('LIFE');
     if (saveWarning) {
       setSaveStatus('⚠️ บันทึกล้มเหลว');
       showToast(saveWarning);
@@ -121,23 +128,19 @@ export function App() {
     if (readOnlyTab || commandInFlight.current) { showToast('แท็บนี้เป็นแบบอ่านอย่างเดียว'); return; }
     const fresh = await startNewHardcoreLifeAndSave(`seed-${Date.now()}`, 0);
     setState(fresh);
-    setSkillResult(null);setLastActivity(false);setActivityKey(k=>k+1);
-    setActiveTab('LIFE');
+    setSkillResult(null);resetNavigation();
     setSaveStatus('บันทึกแล้ว ✓');
     showToast('สุ่มชีวิตใหม่เรียบร้อยแล้ว!');
   };
 
-  const scrollRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if(state?.phase==='AWAITING_EVENT' && state.pendingEvents.length){setActiveTab('LIFE');setSkillResult(null);setStat(null);}
+    if(state?.phase==='AWAITING_EVENT' && state.pendingEvents.length){navigate('LIFE');setSkillResult(null);setStat(null);}
   }, [state?.phase,state?.pendingEvents[0]?.eventInstanceId]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const el=scrollRef.current;if(!el)return;
     if(activeTab==='LIFE')el.scrollTo(0,el.scrollHeight);
-    else if(activeTab==='ACTIVITIES')el.scrollTo(0,activityScroll.current);
-    else el.scrollTo(0,0);
+    else el.scrollTo(0,pageScroll.current[activeTab]??0);
   }, [activeTab,state?.simulationMonth,state?.pendingEvents[0]?.eventInstanceId]);
-  const navigate = (tab: MainTabKey) => setActiveTab(tab);
 
   if(loadError&&!state)return <main className="game-shell p-6 space-y-4"><h1 className="text-lg font-bold">ไม่สามารถเปิดไฟล์เซฟได้</h1><p>{loadError}</p><p>เกมยังไม่ได้เขียนทับเซฟเดิม</p><button className="pixel-btn" onClick={()=>location.reload()}>ลองโหลดใหม่</button><label>นำเข้าไฟล์สำรอง JSON <input type="file" accept=".json,application/json" onChange={async e=>{const file=e.target.files?.[0];if(file&&confirm('นำเข้าไฟล์สำรองแทนเซฟปัจจุบัน?')){const res=await importSaveJsonSafely(await file.text());if(res.ok){setState(res.state);setLoadError(null);setSaveStatus('บันทึกแล้ว ✓');}else setLoadError(res.errorTh);}}}/></label><button className="pixel-btn" onClick={async()=>{if(confirm('ยืนยันเริ่มชีวิตใหม่แทนเซฟที่อ่านไม่ได้?')){try{await handleStartNewLife();setLoadError(null);}catch{setLoadError('บันทึกชีวิตใหม่ไม่สำเร็จ');}}}}>เริ่มชีวิตใหม่</button></main>;
   if (!state) return <div className="min-h-screen flex items-center justify-center">กำลังเตรียมโลกจำลอง…</div>;
@@ -155,43 +158,44 @@ export function App() {
           <button type="button" className="pixel-btn px-3 text-sm" onClick={() => navigate(current ? 'MENU' : 'LIFE')}>‹ กลับ</button>
           <h2 className="text-lg font-bold">{current?.label ?? 'ตั้งค่า'}</h2>
         </div>}
-        {activeTab==='LIFE'&&lastActivity&&<button className="pixel-btn" disabled={blocked} onClick={()=>navigate('ACTIVITIES')}>↶ กลับกิจกรรมล่าสุด</button>}{activeTab === 'LIFE' && <TimelineView state={state} onNavigateTab={navigate} />}
-        <div hidden={activeTab!=='ACTIVITIES'}><ActivitiesPanel onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} onFavorite={targetId=>runCommand({type:'LIFE_ACTION',...commandBase(),action:'FAVORITE',targetId})} key={activityKey} state={state} busy={busy || readOnlyTab}
+        {activeTab === 'LIFE' && <TimelineView state={state} onNavigateTab={navigate} />}
+        <div hidden={activeTab!=='ACTIVITIES'}><ActivitiesPanel onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} onFavorite={targetId=>runCommand({type:'LIFE_ACTION',...commandBase(),action:'FAVORITE',targetId})} key={pageKey} state={state} busy={busy || readOnlyTab}
           onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} onRoutine={(activityId,days,minutes)=>runCommand({type:'SET_ROUTINE',...commandBase(),activityId,days,minutes})} onDiet={diet=>runCommand({type:'SET_DIET',...commandBase(),diet})} /></div>
         {activeTab!=='LIFE' && activeTab!=='SETTINGS' && !current && <button type="button" className="journal-back" onClick={()=>navigate('LIFE')}>‹ บันทึกชีวิต</button>}
-        {activeTab==='MENU'&&<AssetsHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} state={state} onPersonal={navigate} busy={blocked} onBank={(direction,amountSatang)=>runCommand({type:'BANK_TRANSFER',...commandBase(),direction,amountSatang})} onLifestyle={lifestyle=>runCommand({type:'SET_LIFESTYLE',...commandBase(),lifestyle})} onFinanceAsset={targetId=>runCommand({type:'FINANCE_ASSET',...commandBase(),targetId})} onTrade={(action,targetId)=>runCommand({type:'ASSET_TRADE',...commandBase(),action,targetId})} onMarket={(action,targetId,units)=>runCommand({type:'MARKET_TRADE',...commandBase(),action,targetId,units})}/>}
-        {(activeTab==='CAREER'||activeTab==='EDUCATION')&&<CareerHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} onRelation={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} key={activeTab} state={state} initialSection={activeTab==='EDUCATION'?'education':undefined} busy={blocked}
+        <div hidden={activeTab!=='MENU'} key={'assets-'+pageKey}><AssetsHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} state={state} onPersonal={navigate} busy={blocked} onBank={(direction,amountSatang)=>runCommand({type:'BANK_TRANSFER',...commandBase(),direction,amountSatang})} onLifestyle={lifestyle=>runCommand({type:'SET_LIFESTYLE',...commandBase(),lifestyle})} onFinanceAsset={targetId=>runCommand({type:'FINANCE_ASSET',...commandBase(),targetId})} onTrade={(action,targetId)=>runCommand({type:'ASSET_TRADE',...commandBase(),action,targetId})} onMarket={(action,targetId,units)=>runCommand({type:'MARKET_TRADE',...commandBase(),action,targetId,units})}/></div>
+        {(['CAREER','EDUCATION'] as const).map(tab=><div key={tab+'-'+pageKey} hidden={activeTab!==tab}><CareerHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} onRelation={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} state={state} initialSection={tab==='EDUCATION'?'education':undefined} busy={blocked}
           onEnroll={(programId,useStudentLoan,fundingSource)=>runCommand({type:'ENROLL_EDUCATION',...commandBase(),programId,useStudentLoan,fundingSource})}
           onApplyJob={careerId=>runCommand({type:'APPLY_JOB',...commandBase(),careerId})}
           onTakeGovExam={examId=>runCommand({type:'TAKE_GOV_EXAM',...commandBase(),examId})}
           onResign={()=>runCommand({type:'RESIGN_JOB',...commandBase()})}
-          onCareerAction={(action,targetId)=>runCommand({type:'CAREER_ACTION',...commandBase(),action,targetId})}/>}
+          onCareerAction={(action,targetId)=>runCommand({type:'CAREER_ACTION',...commandBase(),action,targetId})}/></div>)}
         {activeTab==='PROFILE'&&<ProfileHubPanel onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} state={state} onMove={provinceId=>runCommand({type:'MOVE_PROVINCE',...commandBase(),provinceId})}/>}
         {activeTab === 'SKILLS' && <SkillsPanel state={state}/>}
         {activeTab === 'FINANCE' && <FinancePanel state={state} />}
         {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}
-        {activeTab === 'RELATIONSHIPS' && <PeopleHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} state={state} busy={busy||readOnlyTab} onCreator={(platform,action,topic)=>runCommand({type:'CREATOR_ACTION',...commandBase(),platform,action,topic})} onSocial={(action,targetId)=>runCommand({type:'SOCIAL_ACTION',...commandBase(),action,targetId})} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} />}
+        <div key={'people-'+pageKey} hidden={activeTab!=='RELATIONSHIPS'}><PeopleHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} state={state} busy={busy||readOnlyTab} onCreator={(platform,action,topic)=>runCommand({type:'CREATOR_ACTION',...commandBase(),platform,action,topic})} onSocial={(action,targetId)=>runCommand({type:'SOCIAL_ACTION',...commandBase(),action,targetId})} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} /></div>
         {activeTab === 'SETTINGS' && <SaveManagerPanel state={state} saveStatus={saveStatus} readOnly={readOnlyTab || busy}
           onExport={() => exportCurrentSaveJson(state)}
           onImport={async rawJson => {
             if (readOnlyTab || commandInFlight.current) return {ok:false, errorTh:'แท็บนี้เป็นแบบอ่านอย่างเดียว'};
             const res = await importSaveJsonSafely(rawJson);
-            if (res.ok) {setState(res.state); setSaveStatus('บันทึกแล้ว ✓'); return {ok:true};}
+            if (res.ok) {setState(res.state); resetNavigation(); setSaveStatus('บันทึกแล้ว ✓'); return {ok:true};}
             return res;
           }}
           onResetNewLife={handleStartNewLife} />}
       </main>
+      {activeTab==='LIFE'&&lastPage&&state.phase==='ACTIVE'&&<div className="recent-page-strip"><button type="button" className="recent-page-button" aria-label="กลับหน้าล่าสุด" disabled={busy} onClick={()=>navigate(lastPage)}><span aria-hidden="true">↶</span> กลับหน้าล่าสุด</button></div>}
       <footer className="game-footer life-footer">
         <nav className="life-nav" aria-label="เมนูหลัก">
           <button type="button" aria-current={selected==='CAREER'?'page':undefined} onClick={()=>navigate('CAREER')} aria-label="อาชีพ"><PixelIcon icon="💼" size={22}/>อาชีพ</button>
           <button type="button" aria-current={selected==='RELATIONSHIPS'?'page':undefined} onClick={()=>navigate('RELATIONSHIPS')} aria-label="ผู้คน"><PixelIcon icon="👥" size={22}/>ผู้คน</button>
           <div className="age-stack"><button type="button" className="age-button" disabled={blocked} onClick={()=>runCommand({type:'ADVANCE_TIME',...commandBase(),months:period})}>เพิ่มอายุ {period===12?'1 ปี':period+' เดือน'}</button><select aria-label="ช่วงเวลา" value={period} disabled={blocked} onChange={e=>setPeriod(Number(e.target.value) as 1|3|6|12)}><option value={12}>1 ปี</option><option value={6}>6 เดือน</option><option value={3}>3 เดือน</option><option value={1}>1 เดือน</option></select></div>
-          <button type="button" aria-current={selected==='ACTIVITIES'?'page':undefined} onClick={()=>{if(activeTab!=='ACTIVITIES'){setActivityKey(k=>k+1);activityScroll.current=0;}navigate('ACTIVITIES')}} aria-label="กิจกรรม"><PixelIcon icon="🎮" size={22}/>กิจกรรม</button>
+          <button type="button" aria-current={selected==='ACTIVITIES'?'page':undefined} onClick={()=>navigate('ACTIVITIES')} aria-label="กิจกรรม"><PixelIcon icon="🎮" size={22}/>กิจกรรม</button>
           <button type="button" aria-current={selected==='MENU'?'page':undefined} onClick={()=>navigate('MENU')} aria-label="สินทรัพย์"><PixelIcon icon="💵" size={22}/>สินทรัพย์</button>
         </nav>
       </footer>
       {stat&&!skillResult&&state.phase==='ACTIVE'&&<CoreStatPopup state={state} stat={stat} onClose={()=>setStat(null)} onActivity={()=>{setStat(null);navigate('ACTIVITIES')}}/>}
-      {skillResult&&<SkillResult id={skillResult.id} xp={state.player.skills[skillResult.id]?.xp??0} improved={skillResult.improved} onClose={()=>{setSkillResult(null);setActiveTab('LIFE');}}/>}
+      {skillResult&&<SkillResult id={skillResult.id} xp={state.player.skills[skillResult.id]?.xp??0} improved={skillResult.improved} onClose={()=>{setSkillResult(null);navigate('LIFE');}}/>}
       {state.phase==='AWAITING_EVENT'&&state.pendingEvents.length>0&&<DecisionPopup state={state} busy={busy||readOnlyTab} onResolveChoice={(eventInstanceId,choiceId)=>runCommand({type:'RESOLVE_EVENT_CHOICE',...commandBase(),eventInstanceId,choiceId})}/>}
       <LifeSummaryModal state={state} onStartNewLife={handleStartNewLife} onContinueChild={targetId=>runCommand({type:'CONTINUE_CHILD',...commandBase(),targetId})} />
     </div>
