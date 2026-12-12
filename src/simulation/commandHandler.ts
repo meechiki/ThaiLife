@@ -170,6 +170,7 @@ function handleResolveEventChoice(
     return fail('INSUFFICIENT_FUNDS', `เงินสดไม่พอ (ต้องการ ${formatThb(choice.minCashSatang)})`);
   }
 
+  if(Object.entries(choice.minStats??{}).some(([k,v])=>getEffectiveStat(currentState,k as PrimaryStatKey)<(v??0)))return fail('MISSING_PREREQUISITE','คุณสมบัติไม่ถึงเกณฑ์ตัวเลือก');
   let state = structuredClone(currentState);
   const eff = choice.effects;
   applyContextEffect(state,eff);
