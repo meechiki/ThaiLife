@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import {localSalary,localOpenings,provinceEconomy} from '../../domain/economyBalance.ts';
 import {EDUCATION_PROGRAMS} from '../../content/education.ts';
 import { sortCareers,careerMatchesStudy } from '../../domain/careerRecommendations.ts';
@@ -20,6 +21,7 @@ interface CareerPanelProps {
 }
 
 export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onTakeGovExam, onResign }: CareerPanelProps) {
+  const [query,setQuery]=useState('');const [branch,setBranch]=useState('');
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
   const intel = getEffectiveStat(state, 'intelligence');
   const fitness = getEffectiveStat(state, 'fitness');
@@ -49,7 +51,7 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
             <button
               type="button"
               disabled={busy||state.phase !== 'ACTIVE'}
-              onClick={onResign}
+              onClick={()=>{if(confirm('ยืนยันลาออกจากงาน?'))onResign()}}
               className="pixel-btn px-3 py-1.5 text-xs bg-[var(--danger)] text-white"
             >
               ลาออก
@@ -70,8 +72,8 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
               · อายุราชการ {govService.totalServiceMonths} เดือน
             </div>
             {activeRankTree && (
-              <div className="pt-2 border-t border-black/10">
-                <div className="text-xs font-semibold mb-1">เส้นทางยศ/ระดับ (Rank Tree):</div>
+              <details className="pt-2 border-t border-black/10">
+                <summary className="text-xs font-semibold mb-1">เส้นทางยศ/ระดับ</summary>
                 <div className="flex flex-wrap gap-1">
                   {activeRankTree.map((r, idx) => (
                     <span
@@ -88,7 +90,7 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
                     </span>
                   ))}
                 </div>
-              </div>
+              </details>
             )}
           </div>
         ) : employment ? (
@@ -115,7 +117,7 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
         </p>
         <div className="space-y-2">
           {!GOV_EXAMS.some(exam=>ageYears>=exam.minAgeYears&&ageYears<=exam.maxAgeYears)&&<p className="text-sm text-[var(--text-muted)]">ยังไม่มีสนามสอบที่ตรงกับช่วงอายุ</p>}
-          {GOV_EXAMS.filter(exam=>ageYears>=exam.minAgeYears&&ageYears<=exam.maxAgeYears).map((exam) => {
+          {<div className="grid grid-cols-3 gap-2">{[['CIVIL','พลเรือน'],['MILITARY','ทหาร'],['POLICE','ตำรวจ']].map(([id,label])=><button key={id} className="pixel-btn" aria-pressed={branch===id} onClick={()=>setBranch(id)}>{label}</button>)}</div>}{!branch&&<p className="text-sm">เลือกประเภทหน่วยงาน</p>}{GOV_EXAMS.filter(exam=>exam.branch===branch&&ageYears>=exam.minAgeYears&&ageYears<=exam.maxAgeYears).map((exam) => {
             const ageOk = ageYears >= exam.minAgeYears && ageYears <= exam.maxAgeYears;
             const degOk = exam.requiredDegreeIds.every((r) =>
               hasEquivalentDegree(state.player.education.completedDegreeIds, r)
@@ -160,7 +162,7 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
         <h2 className="text-base font-bold mb-2">ตลาดงานเอกชน · {provinceEconomy(state.player.identity.currentProvinceId).name}</h2><p className="text-xs">ตำแหน่งงานเปลี่ยนทุกเดือน · ค่าจ้างตามพื้นที่</p>
         <div className="space-y-2">
           {ageYears<18&&<p className="text-sm text-[var(--text-muted)]">เปิดรับสมัครเมื่ออายุ 18 ปีขึ้นไป</p>}
-          {ageYears>=18&&sortCareers(state,PRIVATE_CAREERS).map((career) => {
+          {ageYears>=18&&<input className="w-full" aria-label="ค้นหาอาชีพ" placeholder="ค้นหาอาชีพ" value={query} onChange={e=>setQuery(e.target.value)}/>}{ageYears>=18&&sortCareers(state,PRIVATE_CAREERS).filter(c=>c.nameTh.includes(query.trim())).map((career) => {
             const degOk = career.requiredDegreeIds.every((r) =>
               hasEquivalentDegree(state.player.education.completedDegreeIds, r)
             )&&(!career.requiredField||state.player.education.completedDegreeIds.some(id=>EDUCATION_PROGRAMS.find(p=>p.id===id)?.field===career.requiredField));
