@@ -22,7 +22,7 @@ export function routineMonthlyCost(s:GameState,a:ActivityDefinition,days:number)
 }
 const POCKET:Record<GameState['player']['identity']['wealthTier'],number[]>={VERY_POOR:[150,300,500],POOR:[300,600,1000],LOW_INCOME:[500,900,1500],MIDDLE:[800,1500,2500],WEALTHY:[1500,3000,4500],TYCOON:[2500,4500,8000]};
 export function childPocket(s:GameState){const age=getAgeInYears(s.simulationMonth,s.player.birthMonth),h=s.social.household;if(age<6||age>=18||!h)return 0;
- const cap=POCKET[s.player.identity.wealthTier][age<12?0:age<15?1:2];const surplus=Math.max(0,h.monthlyIncomeSatang-h.monthlyExpensesSatang);
+ const cap=age<=12?20:POCKET[s.player.identity.wealthTier][age<15?1:2];const surplus=Math.max(0,h.monthlyIncomeSatang-h.monthlyExpensesSatang);
  return Math.min(thbToSatang(cap),Math.round(surplus*.06),h.cashSatang);
 }
-export function extraPocketLimit(s:GameState){const age=getAgeInYears(s.simulationMonth,s.player.birthMonth),h=s.social.household;if(!h)return 0;const surplus=Math.max(0,h.monthlyIncomeSatang-h.monthlyExpensesSatang);if(age<18)return Math.min(thbToSatang(age<12?100:age<15?200:400),Math.round(childPocket(s)*.35),h.cashSatang);return Math.min(thbToSatang(1500),Math.round(surplus*.03),h.cashSatang);}
+export function extraPocketLimit(s:GameState){const age=getAgeInYears(s.simulationMonth,s.player.birthMonth),h=s.social.household;if(!h)return 0;const surplus=Math.max(0,h.monthlyIncomeSatang-h.monthlyExpensesSatang);if(age<18)return Math.min(thbToSatang(age<=12?20:age<15?200:400),Math.round(childPocket(s)*.35),h.cashSatang);return Math.min(thbToSatang(1500),Math.round(surplus*.03),h.cashSatang);}
