@@ -52,6 +52,9 @@ function prependTimeline(timeline: readonly TimelineEntry[], entry: TimelineEntr
   return [entry, ...timeline];
 }
 
+function logActivity(state:GameState,commandId:string,title:string,detail:string=''){
+ state.timeline=prependTimeline(state.timeline,{id:'activity-log-'+commandId,month:state.simulationMonth,ageYears:getAgeInYears(state.simulationMonth,state.player.birthMonth),type:'LIFE',title,detail});
+}
 function succeed(state: GameState, commandId: string, summary: string, domainEvents: DomainEvent[]): CommandResult {
   if(state.phase==='ACTIVE')ensureContextPeople(state);
   const receipt: CommandReceipt = {
@@ -105,8 +108,8 @@ export function executeCommand(currentState: GameState, command: GameCommand): C
     case 'FINANCE_ASSET':{const s=structuredClone(currentState),a=financeAsset(s,command.targetId);if(!a)return fail('INVALID_STATE','ไม่ผ่านเกณฑ์สินเชื่อหรือเงินดาวน์ไม่พอ');s.revision++;return succeed(s,command.commandId,'ผ่อนซื้อ '+a.name,[{type:'FINANCE',message:'ผ่อนซื้อ '+a.name}]);}
     case 'MOVE_PROVINCE':{const s=structuredClone(currentState),p=THAI_PROVINCES.find(x=>x.id===command.provinceId);if(!p||getAgeInYears(s.simulationMonth,s.player.birthMonth)<18||s.player.govService||s.player.education.currentEnrollment||s.player.employment)return fail('INVALID_STATE','ต้องจัดการภาระเรียนและงานก่อนย้าย');if(p.id===s.player.identity.currentProvinceId||s.finance.cashSatang<500000)return fail('INVALID_STATE','จังหวัดเดิมหรือเงินย้ายไม่พอ');s.player.identity.currentProvinceId=p.id;s.finance.housing=undefined;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'LIVING',amountSatang:-500000,sourceId:p.id,description:'ค่าเดินทางและย้ายที่อยู่',txSeq:72000+s.revision});s.timeline=prependTimeline(s.timeline,{id:'move-'+command.commandId,month:s.simulationMonth,ageYears:getAgeInYears(s.simulationMonth,s.player.birthMonth),type:'LIFE',title:'ย้ายไป '+p.nameTh,detail:''});s.revision++;return succeed(s,command.commandId,'ย้ายไป '+p.nameTh,[{type:'LIFE',message:'ย้ายที่อยู่สำเร็จ'}]);}
     case 'ASSET_TRADE':case 'MARKET_TRADE':return tradeAsset(currentState,command);
-    case 'CREATOR_ACTION':{const s=structuredClone(currentState);const result=creatorAction(s,command);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
-    case 'LIFE_ACTION':{const s=structuredClone(currentState);const result=['SPORT_BELT','SPORT_COMPETE','SHOW','RECORDING','AUDITION'].includes(command.action)?performanceAction(s,command.action,command.targetId):['TRANSPORT','LEGAL_COUNSEL'].includes(command.action)?worldAction(s,command.action,command.targetId):['INSURE_HEALTH','INSURE_ASSET','MEDICAL_CARE','TRIP','DEBT_REFINANCE','DEBT_PAY'].includes(command.action)?serviceAction(s,command.action,command.targetId):['LICENSE','INTERVIEW_PREP','CAREER_PRACTICE'].includes(command.action)?professionAction(s,command.action,command.targetId):['DATING_PREF','DATING_APP','COHABIT','COHABIT_END','PLAN_BABY','CHILD_SUPPORT','CHILD_CUSTODY'].includes(command.action)?familyLifeAction(s,command.action,command.targetId):command.action==='BUSINESS_PRICE'?setBusinessPrice(s,command.targetId):command.action.startsWith('PET_')?petAction(s,command.action,command.targetId):(command.action.startsWith('ADMISSION_')||['RETAKE','SCHOLARSHIP','TRANSFER'].includes(command.action))?academicAction(s,command.action,command.targetId):['HOME_SHELTER','HOME_FAMILY','HOME_RENT','HOME_OWN','RENT_OUT','STOP_RENT'].includes(command.action)?housingAction(s,command.action,command.targetId):lifeAction(s,command.action,command.targetId);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
+    case 'CREATOR_ACTION':{const s=structuredClone(currentState);const result=creatorAction(s,command);if(!result.ok)return fail('INVALID_STATE',result.message);if(s.timeline.length===currentState.timeline.length)logActivity(s,command.commandId,result.message+' · '+command.platform);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
+    case 'LIFE_ACTION':{const s=structuredClone(currentState);const result=['SPORT_BELT','SPORT_COMPETE','SHOW','RECORDING','AUDITION'].includes(command.action)?performanceAction(s,command.action,command.targetId):['TRANSPORT','VEHICLE_USE','LEGAL_COUNSEL'].includes(command.action)?worldAction(s,command.action,command.targetId):['INSURE_HEALTH','INSURE_ASSET','MEDICAL_CARE','TRIP','DEBT_REFINANCE','DEBT_PAY'].includes(command.action)?serviceAction(s,command.action,command.targetId):['LICENSE','INTERVIEW_PREP','CAREER_PRACTICE'].includes(command.action)?professionAction(s,command.action,command.targetId):['DATING_PREF','DATING_APP','COHABIT','COHABIT_END','PLAN_BABY','CHILD_SUPPORT','CHILD_CUSTODY'].includes(command.action)?familyLifeAction(s,command.action,command.targetId):command.action==='BUSINESS_PRICE'?setBusinessPrice(s,command.targetId):command.action.startsWith('PET_')?petAction(s,command.action,command.targetId):(command.action.startsWith('ADMISSION_')||['RETAKE','SCHOLARSHIP','TRANSFER'].includes(command.action))?academicAction(s,command.action,command.targetId):['HOME_SHELTER','HOME_FAMILY','HOME_RENT','HOME_OWN','RENT_OUT','STOP_RENT'].includes(command.action)?housingAction(s,command.action,command.targetId):lifeAction(s,command.action,command.targetId);if(!result.ok)return fail('INVALID_STATE',result.message);if(!['FAVORITE','DATING_PREF','BUSINESS_PRICE'].includes(command.action)&&s.timeline.length===currentState.timeline.length)logActivity(s,command.commandId,result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
     case 'SOCIAL_ACTION':{const s=structuredClone(currentState);const result=socialAction(s,command);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
     case 'SET_ROUTINE':case 'SET_LIFESTYLE':case 'SET_DIET':case 'BANK_TRANSFER':
       return handleCoreCommand(currentState,command);
@@ -150,7 +153,7 @@ function handleAdvanceYear(state: GameState, commandId: string, maxMonths: numbe
     }
   }
 
-  return succeed(working, commandId, 'ดำเนินเวลาแบบรายปี', allEvents);
+  return succeed(working, commandId, 'ดำเนินเวลาไป '+(working.simulationMonth-state.simulationMonth)+' เดือน', allEvents);
 }
 
 function handleResolveEventChoice(
@@ -314,8 +317,11 @@ function handleApplyActivity(
 
   // Repeat sessions after the monthly benefit cap are free and have no side effects.
   if (multiplier === 0) {
-    const message = 'ทำกิจกรรมนี้แล้ว แต่รอบปีนี้ได้รับผลเต็มที่แล้ว (ไม่เสียเงิน)';
-    return succeed(currentState, command.commandId, message, [{type:'ACTIVITY', message}]);
+    const state=structuredClone(currentState);
+    const message = act.nameTh+' · รอบปีนี้ได้รับผลเต็มที่แล้ว (ไม่เสียเงิน)';
+    logActivity(state,command.commandId,act.nameTh,'ทำเพื่อความสนุก ไม่เพิ่มค่าสถานะและไม่เสียเงิน');
+    state.revision++;
+    return succeed(state, command.commandId, message, [{type:'ACTIVITY', message}]);
   }
 
   let state = structuredClone(currentState);
@@ -323,7 +329,7 @@ function handleApplyActivity(
   let familyPaid=false;
   if(act.costSatang>0&&state.finance.cashSatang<act.costSatang){
     if(ageYears<18&&parentSupports(state,act.costSatang)&&householdSpend(state,act.costSatang))familyPaid=true;
-    else if(ageYears<18){countActivity(state,act);state.revision++;return succeed(state,command.commandId,'ผู้ปกครองยังไม่อนุญาตหรือจ่ายไม่ไหว',[{type:'ACTIVITY',message:'ผู้ปกครองยังไม่อนุญาตหรือจ่ายไม่ไหว'}]);}
+    else if(ageYears<18){countActivity(state,act);logActivity(state,command.commandId,'ขอทำกิจกรรม '+act.nameTh,'ผู้ปกครองยังไม่อนุญาตหรือจ่ายไม่ไหว');state.revision++;return succeed(state,command.commandId,'ผู้ปกครองยังไม่อนุญาตหรือจ่ายไม่ไหว',[{type:'ACTIVITY',message:'ผู้ปกครองยังไม่อนุญาตหรือจ่ายไม่ไหว'}]);}
     else return fail('INSUFFICIENT_FUNDS',`เงินสดไม่พอ (ต้องการ ${formatThb(act.costSatang)})`);
   }
   countActivity(state,act);
@@ -380,6 +386,12 @@ function handleApplyActivity(
     return delta === 0 ? [] : [label + ' ' + (delta > 0 ? '+' : '') + delta];
   });
   const message = act.nameTh + ' สำเร็จ' + (changes.length ? ' · ' + changes.join(' · ') : ' · ค่าสถานะหลักไม่เปลี่ยน') + (multiplier < 1 ? ' (ผลลดลงจากการทำซ้ำ)' : '');
+  const detail=[...changes];
+  if(act.skillXp&&(state.player.skills[act.skillXp.skillId]?.xp??0)>(currentState.player.skills[act.skillXp.skillId]?.xp??0))detail.push('พัฒนาทักษะ '+(SKILL_DEFINITIONS.find(s=>s.id===act.skillXp!.skillId)?.nameTh??act.nameTh));
+  if(act.costSatang>0)detail.push((familyPaid?'ผู้ปกครองออกค่าใช้จ่าย ':'จ่าย ')+formatThb(act.costSatang));
+  if(act.cashRewardSatang&&act.cashRewardSatang>0)detail.push('ได้รับ '+formatThb(act.cashRewardSatang));
+  if(multiplier<1)detail.push('ผลลดลงจากการทำซ้ำ');
+  logActivity(state,command.commandId,act.nameTh,detail.join(' · ')||'ทำกิจกรรมเรียบร้อยแล้ว');
   return succeed(state, command.commandId, message, [{type:'ACTIVITY', message}]);
 }
 
@@ -703,6 +715,11 @@ function handleRelationship(currentState:GameState, command:Extract<GameCommand,
  r.affinity=Math.max(-100,Math.min(100,r.affinity+Math.round(delta*(used===0?1:0.5))));
  r.memories=[message,...r.memories].slice(0,12);
  const next=applyStatDelta(state,'happiness',delta>0?(used===0?2:1):0);
+ const prev=currentState.social.relationships.find(p=>p.personId===r.personId);
+ const affinityDelta=r.affinity-(prev?.affinity??r.affinity);
+ const happinessDelta=getEffectiveStat(next,'happiness')-getEffectiveStat(currentState,'happiness');
+ const notes=[r.relation==='FATHER'?'พ่อ':r.relation==='MOTHER'?'แม่':r.relation==='PET'?'สัตว์เลี้ยง':'',affinityDelta?'ความสัมพันธ์ '+(affinityDelta>0?'+':'')+affinityDelta:'',happinessDelta?'ความสุข '+(happinessDelta>0?'+':'')+happinessDelta:''].filter(Boolean);
+ logActivity(next,command.commandId,message,notes.join(' · '));
  next.revision+=1;
  return succeed(next,command.commandId,message,[{type:'RELATIONSHIP',message}]);
 }
@@ -801,7 +818,7 @@ function handleCoreCommand(current:GameState,cmd:Extract<GameCommand,{type:'SET_
    const familyPaid=age<18&&cost>0;
    const marker='routine-request:'+a.id+':'+Math.floor((s.simulationMonth-s.player.birthMonth)/12);
    if(familyPaid&&s.triggeredUniqueEvents.includes(marker))return fail('INVALID_STATE','ปีนี้ผู้ปกครองปฏิเสธแล้ว');
-   if(familyPaid&&!parentSupports(s,cost,true)){s.triggeredUniqueEvents.push(marker);s.revision++;return succeed(s,cmd.commandId,'ผู้ปกครองไม่อนุมัติค่าเรียนประจำ',[{type:'ACTIVITY',message:'ผู้ปกครองไม่อนุมัติค่าเรียนประจำ'}]);}
+   if(familyPaid&&!parentSupports(s,cost,true)){s.triggeredUniqueEvents.push(marker);logActivity(s,cmd.commandId,'ขอสมัครกิจกรรมประจำ '+a.nameTh,'ผู้ปกครองไม่อนุมัติค่าเรียนประจำ');s.revision++;return succeed(s,cmd.commandId,'ผู้ปกครองไม่อนุมัติค่าเรียนประจำ',[{type:'ACTIVITY',message:'ผู้ปกครองไม่อนุมัติค่าเรียนประจำ'}]);}
    if(!familyPaid&&s.finance.cashSatang<cost)return fail('INSUFFICIENT_FUNDS','เงินไม่พอสำหรับค่าเรียนเดือนแรก');
    routines[a.id]={activityId:a.id,days:cmd.days,minutes:routineMinutes(a.id,cmd.minutes),familyPaid,startedMonth:s.simulationMonth};
    if(scheduleLoad(s).total>112)return fail('INVALID_STATE','ตารางชีวิตแน่นเกินไป');

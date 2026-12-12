@@ -100,12 +100,12 @@ export function App() {
     }
     setState(result.state);
     if(cmd.type==='CONTINUE_CHILD'){resetNavigation();}
+    const returnToJournal=['APPLY_ACTIVITY','INTERACT_RELATIONSHIP','SOCIAL_ACTION','CREATOR_ACTION','SET_ROUTINE','SET_DIET','ADVANCE_YEAR','ADVANCE_TIME','ADVANCE_MONTH','RESOLVE_EVENT_CHOICE'].includes(cmd.type)||(cmd.type==='LIFE_ACTION'&&!['FAVORITE','DATING_PREF','BUSINESS_PRICE','TRANSPORT'].includes(cmd.action));
+    if(returnToJournal){navigate('LIFE');setStat(null);}
     if(cmd.type==='APPLY_ACTIVITY'){
       const id=ACTIVITIES.find(a=>a.id===cmd.activityId)?.skillXp?.skillId;
-      if(id)setSkillResult({id,improved:(result.state.player.skills[id]?.xp??0)>(state.player.skills[id]?.xp??0)});
-      else navigate('LIFE');
+      if(id&&(state.player.skills[id]?.xp??0)===0&&(result.state.player.skills[id]?.xp??0)>0)setSkillResult({id,improved:true});
     }
-    if (cmd.type === 'ADVANCE_YEAR' || cmd.type==='ADVANCE_TIME' || cmd.type==='ADVANCE_MONTH' || cmd.type === 'RESOLVE_EVENT_CHOICE') navigate('LIFE');
     if (saveWarning) {
       setSaveStatus('⚠️ บันทึกล้มเหลว');
       showToast(saveWarning);
@@ -141,7 +141,7 @@ export function App() {
     const el=scrollRef.current;if(!el)return;
     if(activeTab==='LIFE')el.scrollTo(0,el.scrollHeight);
     else el.scrollTo(0,pageScroll.current[activeTab]??0);
-  }, [activeTab,state?.simulationMonth,state?.pendingEvents[0]?.eventInstanceId]);
+  }, [activeTab,state?.simulationMonth,state?.pendingEvents[0]?.eventInstanceId,state?.timeline.length]);
 
   if(loadError&&!state)return <main className="game-shell p-6 space-y-4"><h1 className="text-lg font-bold">ไม่สามารถเปิดไฟล์เซฟได้</h1><p>{loadError}</p><p>เกมยังไม่ได้เขียนทับเซฟเดิม</p><button className="pixel-btn" onClick={()=>location.reload()}>ลองโหลดใหม่</button><label>นำเข้าไฟล์สำรอง JSON <input type="file" accept=".json,application/json" onChange={async e=>{const file=e.target.files?.[0];if(file&&confirm('นำเข้าไฟล์สำรองแทนเซฟปัจจุบัน?')){const res=await importSaveJsonSafely(await file.text());if(res.ok){setState(res.state);setLoadError(null);setSaveStatus('บันทึกแล้ว ✓');}else setLoadError(res.errorTh);}}}/></label><button className="pixel-btn" onClick={async()=>{if(confirm('ยืนยันเริ่มชีวิตใหม่แทนเซฟที่อ่านไม่ได้?')){try{await handleStartNewLife();setLoadError(null);}catch{setLoadError('บันทึกชีวิตใหม่ไม่สำเร็จ');}}}}>เริ่มชีวิตใหม่</button></main>;
   if (!state) return <div className="min-h-screen flex items-center justify-center">กำลังเตรียมโลกจำลอง…</div>;

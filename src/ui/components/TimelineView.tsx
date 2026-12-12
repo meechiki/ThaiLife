@@ -1,7 +1,8 @@
 import {useState} from 'react';
 import { getEffectiveStat } from '../../domain/invariants.ts';
 import { getAgeInYears } from '../../domain/time.ts';
-import type { GameState, TimelineEntry } from '../../domain/types.ts';
+import type { GameState } from '../../domain/types.ts';
+import {journalYears,exactAge,monthLabel} from '../journalMonths.ts';
 
 interface TimelineViewProps {
   state: GameState;
@@ -29,7 +30,7 @@ function getNextStepAdvice(state: GameState): {
     };
   }
   if (age < 3) {
-    return { text: 'ยังเป็นวัยทารก กดปุ่ม "+1 ปี" เพื่อเติบโตจนถึงวัยเข้าอนุบาล (3 ปี)' };
+    return { text: 'ยังเป็นวัยทารก กดเพิ่มอายุเพื่อเติบโตจนถึงวัยเข้าอนุบาล (3 ปี)' };
   }
   if (age >= 12 && age < 18 && !enrolled) {
     return {
@@ -55,14 +56,7 @@ export function TimelineView({
   const [visibleYears,setVisibleYears]=useState(8);
   const pending = state.pendingEvents[0];
   const advice = getNextStepAdvice(state);
-  const currentAge = getAgeInYears(state.simulationMonth,state.player.birthMonth);
-  const grouped = new Map<number,TimelineEntry[]>();
-  for(const item of [...state.timeline].reverse()){
-    const entries=grouped.get(item.ageYears)??[];
-    entries.push(item);grouped.set(item.ageYears,entries);
-  }
-  if(!grouped.has(currentAge))grouped.set(currentAge,[]);
-  const years=[...grouped.entries()].sort((a,b)=>a[0]-b[0]);
+  const years=journalYears(state);
 
   return (
     <div className="space-y-3">
@@ -84,13 +78,17 @@ export function TimelineView({
 
       <section className="life-journal" aria-label="บันทึกชีวิต">
         {years.length>visibleYears&&<button className="pixel-btn w-full" onClick={()=>setVisibleYears(v=>v+10)}>แสดงบันทึกก่อนหน้า ({years.length-visibleYears} ปี)</button>}
-        {years.slice(-visibleYears).map(([age, entries]) => <article className="journal-year" key={age}>
+        {years.slice(-visibleYears).map(({age,months}) => <article className="journal-year" key={age}>
           <h2>อายุ {age} ปี</h2>
-          {entries.length===0 ? <p className="journal-quiet">ยังไม่มีเหตุการณ์สำคัญในปีนี้</p> : <>{entries.length>15&&<details className="journal-older"><summary>ดู {entries.length-15} เหตุการณ์ก่อนหน้าในปีนี้</summary>{entries.slice(0,-15).map((item,i)=><div className="journal-entry" key={item.id+'-older-'+i}><p className="journal-title">{item.title}</p>{item.detail&&<p>{item.detail}</p>}</div>)}</details>}{entries.slice(-15).map((item,i)=><div className="journal-entry" key={item.id+'-'+i}>
-            <p className="journal-title">{item.title}</p>
-            {item.detail && <p>{item.detail}</p>}
-          </div>)}</>}
+          {months.map(m=><div key={m.from} className={'journal-month'+(m.current?' journal-month-current':'')} data-current-month={m.current?'true':undefined}>
+            <h3 className="journal-month-label">{monthLabel(m,state.player.birthMonth)}{m.current&&<span className="journal-now">ปัจจุบัน</span>}</h3>
+            {m.entries.length===0?<p className="journal-quiet">{m.current&&pending?'มีเหตุการณ์รอการตัดสินใจ':m.from===m.to?'ไม่มีเหตุการณ์สำคัญในเดือนนี้':'ไม่มีเหตุการณ์สำคัญในช่วงนี้'}</p>:<>
+              {m.entries.length>15&&<details className="journal-older"><summary>ดู {m.entries.length-15} รายการก่อนหน้า</summary>{m.entries.slice(0,-15).map((item,i)=><div className="journal-entry" key={item.id+'-older-'+i}><p className="journal-title">{item.title}</p>{item.detail&&<p>{item.detail}</p>}</div>)}</details>}
+              {m.entries.slice(-15).map((item,i)=><div className="journal-entry" key={item.id+'-'+i}><p className="journal-title">{item.title}</p>{item.detail&&<p>{item.detail}</p>}</div>)}
+            </>}
+          </div>)}
         </article>)}
+        <p className="journal-quiet journal-current-age">อายุปัจจุบัน {exactAge(state.simulationMonth,state.player.birthMonth)}</p>
       </section>
     </div>
   );

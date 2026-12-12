@@ -181,3 +181,5 @@ select:focus-visible {
 
 /* Last-page shortcut: outside the scrolling journal so it stays reachable and never covers entries. */
 .recent-page-strip{flex:none;display:flex;justify-content:flex-end;align-items:center;padding:3px 12px 7px;background:#fffcf4}.recent-page-button{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:5px 12px;background:#efe3cb;color:#49382c;border:2px solid #6b543e;box-shadow:2px 2px 0 #d1bda0;font-size:13px;font-weight:700;cursor:pointer}.recent-page-button span{font-size:22px;line-height:1}.recent-page-button:disabled{opacity:.5;cursor:not-allowed}.recent-page-button:active:not(:disabled){transform:translateY(1px);box-shadow:none}
+
+.journal-month{margin:0 0 12px;padding-left:9px;border-left:2px solid #d8cbb2}.journal-month-label{display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px;margin:0 0 5px;font-size:12px;font-weight:650;color:var(--text-muted);line-height:1.5}.journal-month-current{border-color:#659551}.journal-now{font-size:11px;background:#dcebd1;color:#35542d;padding:1px 5px;border-radius:3px}.journal-current-age{margin:0 0 3px;text-align:right;font-size:12px}
