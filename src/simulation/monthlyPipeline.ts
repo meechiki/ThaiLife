@@ -1,3 +1,5 @@
+import {clubSkill} from '../domain/clubs.ts';
+import {housingCost,settleRent} from '../domain/housing.ts';
 import {routineMonthlyCost,routineMinutes,careRoutine,localSalary} from '../domain/economyBalance.ts';
 import {ensureContextPeople,socialEncounter} from '../domain/lifeContext.ts';
 import {maintainAssets} from '../domain/assetCredit.ts';
@@ -152,7 +154,9 @@ export function advanceSingleMonth(
 
   advanceHousehold(state);
   advanceAssets(state);
+  const club=clubSkill(state.player.education.currentEnrollment?.club);if(club)state=addSkillXp(state,club,35);
   maintainAssets(state);
+  settleRent(state);
   advanceCreator(state);
   const sideIncome=settleCareerMonth(state,domainEvents);
   advanceCore(state);
@@ -430,9 +434,10 @@ export function advanceSingleMonth(
     const prov = getProvinceById(state.player.identity.currentProvinceId);
     const isYoungStudent = ageYears <= 22 && Boolean(state.player.education.currentEnrollment);
     const baseLivingThb = LIFESTYLES[state.player.lifestyle??'BASIC'].cost;
-    const fullLivingSatang = Math.round(
+    const baseLivingSatang = Math.round(
       thbToSatang(baseLivingThb) * prov.costMultiplier * (state.world.costOfLivingIndex / 100)
     );
+    const fullLivingSatang=housingCost(state,baseLivingSatang);
     const support=isYoungStudent&&state.social.relationships.some(r=>r.alive&&(r.relation==='FATHER'||r.relation==='MOTHER'))&&householdSpend(state,Math.floor(fullLivingSatang/2))?Math.floor(fullLivingSatang/2):0;
     const livingSatang=fullLivingSatang-support;
     state.finance = recordLedgerTransaction(state.finance, {
@@ -468,7 +473,7 @@ export function advanceSingleMonth(
         loan.missedPayments += 1;
         loan.consecutiveMissed=(loan.consecutiveMissed??0)+1;
         loan.principalRemainingSatang+=interest;
-        if(loan.collateralAssetId&&loan.consecutiveMissed>=3){const asset=state.finance.assets?.find(a=>a.id===loan.collateralAssetId);if(asset){const recovery=Math.floor(asset.valueSatang*.75);const excess=Math.max(0,recovery-loan.principalRemainingSatang);loan.principalRemainingSatang=Math.max(0,loan.principalRemainingSatang-recovery);state.finance.assets=state.finance.assets!.filter(a=>a.id!==asset.id);if(excess)state.finance=recordLedgerTransaction(state.finance,{month:nextMonth,category:'ASSET',amountSatang:excess,sourceId:asset.id,description:'เงินส่วนเกินจากขายหลักประกัน',txSeq:txSeq++});state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'FINANCE',title:'ถูกยึด '+asset.name,detail:'ผิดนัดชำระสินเชื่อ'});loan.collateralAssetId=undefined;}}
+        if(loan.collateralAssetId&&loan.consecutiveMissed>=3){const asset=state.finance.assets?.find(a=>a.id===loan.collateralAssetId);if(asset){const recovery=Math.floor(asset.valueSatang*.75);const excess=Math.max(0,recovery-loan.principalRemainingSatang);loan.principalRemainingSatang=Math.max(0,loan.principalRemainingSatang-recovery);state.finance.assets=state.finance.assets!.filter(a=>a.id!==asset.id);if(state.finance.housing?.assetId===asset.id)state.finance.housing={mode:'RENT',rentType:'ROOM'};if(excess)state.finance=recordLedgerTransaction(state.finance,{month:nextMonth,category:'ASSET',amountSatang:excess,sourceId:asset.id,description:'เงินส่วนเกินจากขายหลักประกัน',txSeq:txSeq++});state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'FINANCE',title:'ถูกยึด '+asset.name,detail:'ผิดนัดชำระสินเชื่อ'});loan.collateralAssetId=undefined;}}
       }
     }
   }

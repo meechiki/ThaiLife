@@ -1,0 +1,20 @@
+# ThaiLife — release checklist (ยังไม่ใช่ release)
+## Definition of done
+- ทุก requirement ที่ตกลงกันและไม่ถูกเลื่อนไว้ ต้องมี implementation จริงใน engine, UI, persistence, tests; ไม่ใช่ placeholder
+- ตรวจ CI tests, typecheck, production build, deploy; ทดสอบ mobile UX และเส้นทางชีวิตระยะยาว; ตรวจ dependency audit; ไม่มีบั๊ก blocking ที่ทราบ
+- เหตุการณ์: contextual trigger, meaningful consequence, frequency/repetition balance, one-choice logs ไม่ใช้ popup โดยไม่จำเป็น; ห้ามนับจำนวนอย่างเดียว
+- กราฟิก: original cozy Thai pixel art ตาม reference (ครีม น้ำตาล เขียว ทอง ฟ้า), consistent icons, character/place/asset art, readable Thai, mobile tap targets, navigation/back/scroll, ไม่ลอก BitLife หรือเปลี่ยน layout ตาม reference โดยพลการ
+- Preserve existing saves and public repo/Pages setting for current playtest. Do not change visibility.
+## Current status
+V13 verified deploy. V14 changes: regional property price, used car/motorcycle, housing rent/ownership/family and rental income, club-specific ongoing practice and recorded competition results, favorites. ต้องตรวจ CI และ UI จริง
+## Outstanding (not complete)
+- Education: TCAS, exams/retakes, program transfer, scholarships, portfolio UI, club and sport progression, independent student NPCs
+- Career: occupation-specific loops, recruiting/interview, qualifications, pension, HR, more roles
+- Family/NPC: relationships/preferences, dating app, pregnancy/birth/parenting, autonomous child choices, grandchildren, gift inventory, pet catalog/training
+- Economy: realistic long-run simulations, housing expenses refinement, travel, insurance, market company fundamentals/news/bankruptcy, business pricing/competition and multiple firms, debt recovery
+- Health: body development, nutrition, illnesses/treatment, detailed consequences, coherent stats
+- Content: contextual event variety and cooldown/impact tests; age and situation appropriate
+- World/legal: travel and abroad, civil and criminal consequences; future crime career and politics not included now
+- UI/art: full pixel asset pack, original sprites and icons, all screens, mobile QA; improve readability and reduce clutter
+- Quality: security audit, save migration, performance, long-run scenario tests, mobile accessibility. 
+- Explicitly deferred: paid customization, achievements as optional objectives (competition records distinct), politics/crime career, dynamic body sprites, cloud save. Revisit only after main game.

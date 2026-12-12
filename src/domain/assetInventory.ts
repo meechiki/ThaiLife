@@ -1,17 +1,24 @@
+import {provinceEconomy} from './economyBalance.ts';
 import type {GameState,AssetKind,OwnedAsset} from './types.ts';
 import {thbToSatang,recordLedgerTransaction} from './money.ts';
 import {hashSeed,nextRng} from './rng.ts';
-export interface AssetOffer{id:string;kind:AssetKind;name:string;detail:string;icon:string;priceSatang:number;minAge:number}
+export interface AssetOffer{id:string;kind:AssetKind;name:string;detail:string;icon:string;priceSatang:number;minAge:number;provinceId?:string;condition?:number;mileage?:number}
 const o=(id:string,kind:AssetKind,name:string,detail:string,icon:string,baht:number,minAge:number):AssetOffer=>({id,kind,name,detail,icon,priceSatang:thbToSatang(baht),minAge});
 export const ASSET_OFFERS:readonly AssetOffer[]=[
 o('house-bkk','HOUSE','บ้านเดี่ยว','กรุงเทพมหานคร · 3 ห้องนอน','🏠',5000000,20),o('townhouse','HOUSE','ทาวน์โฮม','นนทบุรี · 2 ห้องนอน','🏠',2200000,20),o('condo','CONDO','คอนโด','กรุงเทพมหานคร · 30 ตร.ม.','🏢',1800000,20),o('land','LAND','ที่ดิน 10 ไร่','ประจวบคีรีขันธ์','🌳',500000,20),o('land-cm','LAND','ที่ดิน 1 ไร่','เชียงใหม่','🌳',850000,20),
 o('car','CAR','รถยนต์ Eco Car','รถใหม่','🚗',520000,18),o('sedan','CAR','รถยนต์ Sedan','รถใหม่','🚘',850000,18),o('motorbike','MOTORCYCLE','มอเตอร์ไซค์ 125 cc','รถใหม่','🏍️',48000,18),o('bike','BICYCLE','จักรยาน','รถทั่วไป','🚲',2500,6),o('boat','BOAT','เรือยนต์','พิเศษ','🚤',1200000,20),o('plane','PLANE','เครื่องบินส่วนตัว','พิเศษ','✈️',85000000,20),o('helicopter','HELICOPTER','เฮลิคอปเตอร์','พิเศษ','🚁',45000000,20),
 o('ring','VALUABLE','แหวน','เครื่องประดับ','💍',1000,6),o('necklace','VALUABLE','สร้อย','เครื่องประดับ','📿',200,6),o('ring-small','VALUABLE','แหวน','เครื่องประดับ','💍',50,6),o('watch','VALUABLE','นาฬิกา','เครื่องประดับ','⌚',3200,6),o('gold-necklace','VALUABLE','สร้อยทอง','เครื่องประดับ','📿',45000,18)];
+export function assetOffers(s:GameState):AssetOffer[]{
+ const id=s.player.identity.currentProvinceId,e=provinceEconomy(id),scale=id==='prov.bkk'?1.8:id==='prov.phuket'?1.65:Math.max(.55,e.cost*e.cost);
+ const local=(key:string,kind:AssetKind,name:string,detail:string,icon:string,base:number)=>({...o('local:'+id+':'+key,kind,name,e.name+' · '+detail,icon,Math.round(base*scale/10000)*10000,20),provinceId:id});
+ return [...ASSET_OFFERS.filter(x=>!PROPERTY.includes(x.kind)),local('house','HOUSE','บ้านเดี่ยว','3 ห้องนอน','🏠',2200000),local('town','HOUSE','ทาวน์โฮม','2 ห้องนอน','🏘️',1300000),local('condo','CONDO','คอนโด','30 ตร.ม.','🏢',950000),local('land','LAND','ที่ดิน 1 ไร่','ที่ดินเปล่า','🌳',450000),{...o('used-car','CAR','รถยนต์มือสอง','อายุ 6 ปี · 90,000 กม.','🚗',220000,18),condition:74,mileage:90000},{...o('used-bike','MOTORCYCLE','มอเตอร์ไซค์มือสอง','อายุ 4 ปี · 24,000 กม.','🏍️',23000,18),condition:75,mileage:24000}];
+}
+export function findAssetOffer(s:GameState,id:string){return assetOffers(s).find(x=>x.id===id)??ASSET_OFFERS.find(x=>x.id===id&&!PROPERTY.includes(x.kind));}
 export const SPECIAL:readonly AssetKind[]=['BOAT','PLANE','HELICOPTER'];
 export const GENERAL:readonly AssetKind[]=['CAR','MOTORCYCLE','BICYCLE'];
 export const PROPERTY:readonly AssetKind[]=['HOUSE','CONDO','LAND'];
 export function sortedAssets(s:GameState,kinds:readonly AssetKind[]){return (s.finance.assets??[]).filter(a=>kinds.includes(a.kind)).slice().sort((a,b)=>b.valueSatang-a.valueSatang||a.id.localeCompare(b.id));}
-export function acquireAsset(s:GameState,a:AssetOffer,id:string,source:OwnedAsset['source']){const item:OwnedAsset={id,offerId:a.id,kind:a.kind,name:a.name,detail:a.detail,icon:a.icon,valueSatang:a.priceSatang,acquiredMonth:s.simulationMonth,condition:100,mileage:0,modelYear:2569+Math.floor(s.simulationMonth/12),source};(s.finance.assets??=[]).push(item);return item;}
+export function acquireAsset(s:GameState,a:AssetOffer,id:string,source:OwnedAsset['source']){const item:OwnedAsset={id,offerId:a.id,kind:a.kind,name:a.name,detail:a.detail,icon:a.icon,valueSatang:a.priceSatang,acquiredMonth:s.simulationMonth,...(a.provinceId?{provinceId:a.provinceId}:{}),condition:a.condition??100,mileage:a.mileage??0,modelYear:2569+Math.floor(s.simulationMonth/12)-(a.id==='used-car'?6:a.id==='used-bike'?4:0),source};(s.finance.assets??=[]).push(item);return item;}
 export const MARKET=[{id:'TTC',name:'Thai Tech',type:'stocks',price:4250,vol:.12,yield:.025},{id:'SFC',name:'สยามอาหาร',type:'stocks',price:2800,vol:.07,yield:.04},{id:'PWR',name:'พลังงานไทย',type:'stocks',price:5600,vol:.09,yield:.05},{id:'THC',name:'ThaiCoin',type:'crypto',price:8000,vol:.35,yield:0},{id:'DGC',name:'Digital Gold Coin',type:'crypto',price:25000,vol:.28,yield:0},{id:'INDEX',name:'กองทุนดัชนีไทย',type:'funds',price:1000,vol:.06,yield:.015},{id:'BOND',name:'พันธบัตรจำลอง',type:'bonds',price:100000,vol:.006,yield:.025},{id:'GOLD',name:'ทองคำจำลอง',type:'gold',price:4500000,vol:.05,yield:0}] as const;
 export function marketPrice(s:GameState,id:string){return s.finance.market?.[id]?.price??MARKET.find(x=>x.id===id)?.price??0;}
 export function assetTotal(s:GameState){return (s.finance.assets??[]).reduce((n,a)=>n+a.valueSatang,0)+MARKET.reduce((n,a)=>n+marketPrice(s,a.id)*(s.finance.holdings?.[a.id]??0),0);}

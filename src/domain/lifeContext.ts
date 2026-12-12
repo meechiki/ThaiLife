@@ -1,3 +1,5 @@
+import {CLUBS,clubSkill} from './clubs.ts';
+import {ACTIVITIES} from '../content/activities.ts';
 import type {GameState,RelationshipEdge,PendingEventInstance} from './types.ts';
 import {getEffectiveStat,clampStat} from './invariants.ts';
 import {getAgeInYears} from './time.ts';
@@ -20,6 +22,7 @@ export function ensureContextPeople(s:GameState){
 }
 export function contextPopularity(s:GameState,school:boolean){const k=contextKey(s,school);const p=s.social.relationships.filter(r=>r.alive&&r.contextId===k&&k);return clampStat(getEffectiveStat(s,'appearance')*.25+getEffectiveStat(s,'communication')*.25+(p.length?p.reduce((n,r)=>n+Math.max(0,r.affinity),0)/p.length:40)*.5);}
 export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boolean;message:string}{
+ if(action==='FAVORITE'){if(!targetId||!ACTIVITIES.some(a=>a.id===targetId))return {ok:false,message:'ไม่พบกิจกรรม'};const list=s.player.favoriteActivities??(s.player.favoriteActivities=[]);const i=list.indexOf(targetId);if(i>=0)list.splice(i,1);else list.push(targetId);return {ok:true,message:i>=0?'เลิกปักหมุด':'ปักหมุดกิจกรรมแล้ว'};}
  const age=getAgeInYears(s.simulationMonth,s.player.birthMonth),e=s.player.education.currentEnrollment,j=s.player.employment,g=s.player.govService,job=j??g;
  const r=s.social.relationships.find(x=>x.alive&&x.personId===targetId);
  const bad=(message:string)=>({ok:false,message});
@@ -33,9 +36,9 @@ export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boole
  case 'SCHOOL_PEOPLE':case 'WORK_PEOPLE':if(action==='SCHOOL_PEOPLE'?!e:!job)return bad('ไม่มีสถานศึกษา/งาน');ensureContextPeople(s);msg='ทำความรู้จักคนในสถานที่ปัจจุบัน';break;
  case 'STUDY':if(!e)return bad('ไม่ได้เรียน');e.gpa=Math.min(4,e.gpa+.15);e.attendance=clampStat(e.attendance+4);delta('stress',4);msg='ตั้งใจเรียน ผลการเรียนดีขึ้น';break;
  case 'SKIP':if(!e)return bad('ไม่ได้เรียน');e.attendance=clampStat(e.attendance-10);e.gpa=Math.max(0,e.gpa-.15);delta('stress',-3);msg='ขาดเรียน ผลการเรียนลดลง';break;
- case 'CLUB':if(!e||age<6||!['กีฬา','ดนตรี','วิทยาศาสตร์'].includes(targetId??''))return bad('ไม่สามารถเข้าชมรม');e.club=targetId;delta('happiness',4);msg='เข้าชมรม'+targetId;break;
+ case 'CLUB':if(!e||age<6||!CLUBS.some(c=>c.name===targetId))return bad('ไม่สามารถเข้าชมรม');e.club=targetId;delta('happiness',4);msg='เข้าชมรม'+targetId;break;
  case 'LEAVE_CLUB':if(!e?.club)return bad('ไม่ได้อยู่ชมรม');e.club=undefined;msg='ออกจากชมรม';break;
- case 'COMPETE':if(!e?.club)return bad('ต้องเข้าชมรมก่อน');{const chance=nextRng(hashSeed(s.seed+':competition:'+year)).value;const score=getEffectiveStat(s,'intelligence')*.5+getEffectiveStat(s,'health')*.3+chance*20;delta('stress',4);delta('happiness',score>=65?8:2);msg=score>=65?'ได้รับรางวัลการแข่งขันชมรม':'เข้าร่วมการแข่งขันชมรม';}break;
+ case 'COMPETE':if(!e?.club)return bad('ต้องเข้าชมรมก่อน');{const chance=nextRng(hashSeed(s.seed+':competition:'+year)).value;const skillId=clubSkill(e.club)??'skill.science';const score=(s.player.skills[skillId]?.level??0)*.75+getEffectiveStat(s,'health')*.1+chance*15;const result=score>=70?'ชนะเลิศ':score>=50?'ได้รับรางวัล':'เข้าร่วม';(s.player.achievements??=[]).push({month:s.simulationMonth,name:'การแข่งขันชมรม'+e.club,skillId,result});delta('stress',4);delta('happiness',score>=65?8:2);msg=score>=50?'ได้รับรางวัลการแข่งขันชมรม':'เข้าร่วมการแข่งขันชมรม';}break;
  case 'NURSE':if(!e)return bad('ไม่ได้เรียน');delta('health',3);msg='เข้าห้องพยาบาล';break;
  case 'DROPOUT':if(!e||age<15)return bad('ยังไม่สามารถลาออกจากการศึกษาภาคบังคับ');s.player.education.transcripts.push({programId:e.programId,completedMonth:s.simulationMonth,finalGpa:e.gpa,graduated:false});s.player.education.currentEnrollment=undefined;msg='ลาออกจากสถานศึกษา';break;
  case 'HOURS':{const hours=Number(targetId);if(!j||![32,40,48].includes(hours))return bad('ปรับชั่วโมงงานเอกชนได้เท่านั้น');j.hoursPerWeek=hours;msg='ปรับเวลาทำงาน '+hours+' ชั่วโมงต่อสัปดาห์';break;}

@@ -1,3 +1,5 @@
+import {housingAction} from '../domain/housing.ts';
+import {findAssetOffer} from '../domain/assetInventory.ts';
 import {routineMonthlyCost,routineMinutes,careRoutine,extraPocketLimit,localSalary,localOpenings,provinceEconomy} from '../domain/economyBalance.ts';
 import {lifeAction,ensureContextPeople} from '../domain/lifeContext.ts';
 import {financeAsset} from '../domain/assetCredit.ts';
@@ -93,10 +95,10 @@ export function executeCommand(currentState: GameState, command: GameCommand): C
 
   switch (command.type) {
     case 'FINANCE_ASSET':{const s=structuredClone(currentState),a=financeAsset(s,command.targetId);if(!a)return fail('INVALID_STATE','ไม่ผ่านเกณฑ์สินเชื่อหรือเงินดาวน์ไม่พอ');s.revision++;return succeed(s,command.commandId,'ผ่อนซื้อ '+a.name,[{type:'FINANCE',message:'ผ่อนซื้อ '+a.name}]);}
-    case 'MOVE_PROVINCE':{const s=structuredClone(currentState),p=THAI_PROVINCES.find(x=>x.id===command.provinceId);if(!p||getAgeInYears(s.simulationMonth,s.player.birthMonth)<18||s.player.govService||s.player.education.currentEnrollment||s.player.employment)return fail('INVALID_STATE','ต้องจัดการภาระเรียนและงานก่อนย้าย');if(p.id===s.player.identity.currentProvinceId||s.finance.cashSatang<500000)return fail('INVALID_STATE','จังหวัดเดิมหรือเงินย้ายไม่พอ');s.player.identity.currentProvinceId=p.id;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'LIVING',amountSatang:-500000,sourceId:p.id,description:'ค่าเดินทางและย้ายที่อยู่',txSeq:72000+s.revision});s.timeline=prependTimeline(s.timeline,{id:'move-'+command.commandId,month:s.simulationMonth,ageYears:getAgeInYears(s.simulationMonth,s.player.birthMonth),type:'LIFE',title:'ย้ายไป '+p.nameTh,detail:''});s.revision++;return succeed(s,command.commandId,'ย้ายไป '+p.nameTh,[{type:'LIFE',message:'ย้ายที่อยู่สำเร็จ'}]);}
+    case 'MOVE_PROVINCE':{const s=structuredClone(currentState),p=THAI_PROVINCES.find(x=>x.id===command.provinceId);if(!p||getAgeInYears(s.simulationMonth,s.player.birthMonth)<18||s.player.govService||s.player.education.currentEnrollment||s.player.employment)return fail('INVALID_STATE','ต้องจัดการภาระเรียนและงานก่อนย้าย');if(p.id===s.player.identity.currentProvinceId||s.finance.cashSatang<500000)return fail('INVALID_STATE','จังหวัดเดิมหรือเงินย้ายไม่พอ');s.player.identity.currentProvinceId=p.id;s.finance.housing=undefined;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'LIVING',amountSatang:-500000,sourceId:p.id,description:'ค่าเดินทางและย้ายที่อยู่',txSeq:72000+s.revision});s.timeline=prependTimeline(s.timeline,{id:'move-'+command.commandId,month:s.simulationMonth,ageYears:getAgeInYears(s.simulationMonth,s.player.birthMonth),type:'LIFE',title:'ย้ายไป '+p.nameTh,detail:''});s.revision++;return succeed(s,command.commandId,'ย้ายไป '+p.nameTh,[{type:'LIFE',message:'ย้ายที่อยู่สำเร็จ'}]);}
     case 'ASSET_TRADE':case 'MARKET_TRADE':return tradeAsset(currentState,command);
     case 'CREATOR_ACTION':{const s=structuredClone(currentState);const result=creatorAction(s,command);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
-    case 'LIFE_ACTION':{const s=structuredClone(currentState);const result=lifeAction(s,command.action,command.targetId);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
+    case 'LIFE_ACTION':{const s=structuredClone(currentState);const result=['HOME_FAMILY','HOME_RENT','HOME_OWN','RENT_OUT','STOP_RENT'].includes(command.action)?housingAction(s,command.action,command.targetId):lifeAction(s,command.action,command.targetId);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
     case 'SOCIAL_ACTION':{const s=structuredClone(currentState);const result=socialAction(s,command);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
     case 'SET_ROUTINE':case 'SET_LIFESTYLE':case 'SET_DIET':case 'BANK_TRANSFER':
       return handleCoreCommand(currentState,command);
@@ -808,13 +810,14 @@ function tradeAsset(current:GameState,cmd:Extract<GameCommand,{type:'ASSET_TRADE
   if(cmd.action==='SELL'&&owned<n)return fail('INVALID_STATE','หน่วยลงทุนไม่พอ');
   amount=cmd.action==='BUY'?-value:value;h[a.id]=owned+(cmd.action==='BUY'?n:-n);name=a.name;
  }else if(cmd.action==='BUY'){
-  const a=ASSET_OFFERS.find(x=>x.id===cmd.targetId);if(!a)return fail('NOT_FOUND','ไม่พบทรัพย์สิน');
+  const a=findAssetOffer(s,cmd.targetId);if(!a)return fail('NOT_FOUND','ไม่พบทรัพย์สิน');
   if(age<a.minAge)return fail('AGE_REQUIREMENT_NOT_MET','อายุไม่ถึงเกณฑ์');
   if(s.finance.cashSatang<a.priceSatang)return fail('INSUFFICIENT_FUNDS','เงินไม่พอ');
   acquireAsset(s,a,'asset-'+s.revision+'-'+a.id,'PURCHASE');name=a.name;amount=-a.priceSatang;
  }else{
   const a=s.finance.assets?.find(x=>x.id===cmd.targetId);if(!a)return fail('NOT_FOUND','ไม่พบทรัพย์สิน');
   if(s.finance.loans.some(l=>l.collateralAssetId===a.id&&l.principalRemainingSatang>0))return fail('INVALID_STATE','ยังมีสินเชื่อคงค้าง');
+  if(s.finance.housing?.assetId===a.id)s.finance.housing={mode:'RENT',rentType:'ROOM'};
   name=a.name;amount=Math.floor(a.valueSatang*.95);s.finance.assets=s.finance.assets!.filter(x=>x.id!==a.id);
  }
  const msg=(cmd.action==='BUY'?'ซื้อ ':'ขาย ')+name+' '+formatThb(Math.abs(amount));

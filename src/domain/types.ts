@@ -110,6 +110,8 @@ export interface Person {
   core?: CoreStats;
   annualActivityCounts?: {year:number;counts:Record<string,number>};
   routines?: Record<string,TrainingRoutine>;
+  favoriteActivities?:string[];
+  achievements?:{month:number;name:string;skillId:string;result:string}[];
   lifestyle?: Lifestyle;
   employment?: EmploymentContract;
   careerExtras?: CareerExtras;
@@ -266,8 +268,9 @@ export interface LoanContract {
 }
 
 export type AssetKind='VALUABLE'|'HOUSE'|'CONDO'|'LAND'|'CAR'|'MOTORCYCLE'|'BICYCLE'|'BOAT'|'PLANE'|'HELICOPTER';
-export interface OwnedAsset {id:string;offerId:string;kind:AssetKind;name:string;detail:string;icon:string;valueSatang:number;acquiredMonth:number;condition?:number;mileage?:number;modelYear?:number;source:'PURCHASE'|'GIFT'}
+export interface OwnedAsset {id:string;offerId:string;kind:AssetKind;name:string;detail:string;icon:string;valueSatang:number;acquiredMonth:number;provinceId?:string;rentedOut?:boolean;condition?:number;mileage?:number;modelYear?:number;source:'PURCHASE'|'GIFT'}
 export interface FinanceState {
+  housing?:{mode:'FAMILY'|'RENT'|'OWN';assetId?:string;rentType?:'ROOM'|'CONDO'|'HOUSE'};
   assets?: OwnedAsset[];
   holdings?: Record<string,number>;
   market?: Record<string,{price:number;history:number[]}>;

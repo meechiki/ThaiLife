@@ -1,3 +1,4 @@
+import {housingCost} from '../../domain/housing.ts';
 import {provinceEconomy,childPocket} from '../../domain/economyBalance.ts';
 import {LIFESTYLES} from '../../domain/coreStats.ts';
 import {assetTotal} from '../../domain/assetInventory.ts';
@@ -46,7 +47,7 @@ export function FinancePanel({ state }: FinancePanelProps) {
         </div>
       </section>
 
-      <section className="pixel-card p-3 sm:p-4"><h2 className="font-bold">เศรษฐกิจจังหวัด · {province.name}</h2><p className="text-sm">ค่าจ้างเอกชน {Math.round(province.wage*100)}% · ค่าครองชีพ {Math.round(province.cost*100)}% · ตำแหน่งงาน {province.jobs.toFixed(2)} เท่า</p><p className="text-sm">{age<18?'ค่าขนมต่อเดือนโดยประมาณ '+formatThb(childPocket(state))+' · ใช้จ่ายปกติ 90%':'ค่าครองชีพเต็มต่อเดือน '+formatThb(Math.round(LIFESTYLES[state.player.lifestyle??'BASIC'].cost*100*province.cost*state.world.costOfLivingIndex/100))}</p><p className="text-xs">ตัวคูณเทียบฐานสมมุติของเกม ไม่ใช่สถิติจริง</p></section>
+      <section className="pixel-card p-3 sm:p-4"><h2 className="font-bold">เศรษฐกิจจังหวัด · {province.name}</h2><p className="text-sm">ค่าจ้างเอกชน {Math.round(province.wage*100)}% · ค่าครองชีพ {Math.round(province.cost*100)}% · ตำแหน่งงาน {province.jobs.toFixed(2)} เท่า</p><p className="text-sm">{age<18?'ค่าขนมต่อเดือนโดยประมาณ '+formatThb(childPocket(state))+' · ใช้จ่ายปกติ 90%':'ค่าครองชีพเต็มต่อเดือน '+formatThb(housingCost(state,Math.round(LIFESTYLES[state.player.lifestyle??'BASIC'].cost*100*province.cost*state.world.costOfLivingIndex/100)))}</p><p className="text-xs">ตัวคูณเทียบฐานสมมุติของเกม ไม่ใช่สถิติจริง</p></section>
       <section className="pixel-card p-3 sm:p-4">
         <h2 className="text-base font-bold mb-2">สมุดบัญชีรายรับ-รายจ่าย (Ledger ล่าสุด)</h2>
         <div className="space-y-1.5 max-h-[340px] overflow-y-auto pr-1">

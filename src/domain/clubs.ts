@@ -1,0 +1,2 @@
+export const CLUBS=[{name:'กีฬา',skill:'skill.running'},{name:'ฟุตบอล',skill:'skill.football'},{name:'ยูโด',skill:'skill.judo'},{name:'ดนตรี',skill:'skill.guitar'},{name:'วิทยาศาสตร์',skill:'skill.science'}] as const;
+export function clubSkill(club:string|undefined){return CLUBS.find(x=>x.name===club)?.skill;}
