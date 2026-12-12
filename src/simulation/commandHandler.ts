@@ -17,7 +17,7 @@ import {ASSET_OFFERS,acquireAsset,MARKET,marketPrice} from '../domain/assetInven
 import {socialAction} from '../domain/socialLife.ts';
 import {activityCount,countActivity,annualSkillGain,applyCoreActivity,ensureCore,parentSupports,LIFESTYLES} from '../domain/coreStats.ts';
 import { PART_TIME,FREELANCE,BUSINESSES,MANAGER_MONTHLY_COST } from '../content/careerExtras.ts';
-import { careerExtras,scheduleLoad } from '../domain/careerLoad.ts';
+import { careerExtras,scheduleLoad,paidLeave } from '../domain/careerLoad.ts';
 import { discoveryText } from '../domain/skills.ts';
 import { SKILL_DEFINITIONS } from '../content/education.ts';
 import { ensureHousehold, householdCanFund, householdSpend, isGuardian } from '../domain/family.ts';
@@ -791,9 +791,10 @@ function handleCareerAction(current:GameState,cmd:Extract<GameCommand,{type:'CAR
    if(cmd.action==='ASK_RAISE'&&!state.player.employment)return fail('INVALID_STATE','เงินเดือนราชการขึ้นตามระเบียบ');
    if(e.workActionsMonth!==state.simulationMonth){e.workActionsMonth=state.simulationMonth;e.workActions=[];}
    if(e.workActions?.includes(cmd.action))return fail('MONTHLY_LIMIT_REACHED','ทำรายการนี้แล้วในรอบนี้');
+   if(cmd.action==='REST'&&paidLeave(state).remaining<2)return fail('MONTHLY_LIMIT_REACHED','วันลาพักผ่อนคงเหลือไม่พอ');
    (e.workActions??=[]).push(cmd.action);
    if(cmd.action==='WORK_HARD'){job.performanceScore=Math.min(100,job.performanceScore+8);message='ตั้งใจทำงาน ผลงานดีขึ้น';}
-   else if(cmd.action==='REST'){state.player.stats.primary.stress.base=Math.max(0,state.player.stats.primary.stress.base-12);state.player.health.fatigue=Math.max(0,state.player.health.fatigue-15);message='ลาพักผ่อน';}
+   else if(cmd.action==='REST'){const leave=paidLeave(state);e.paidLeave={year:leave.year,daysUsed:leave.used+2};state.player.stats.primary.stress.base=Math.max(0,state.player.stats.primary.stress.base-12);state.player.health.fatigue=Math.max(0,state.player.health.fatigue-15);message='ลาพักผ่อน 2 วัน';}
    else{const emp=state.player.employment!;const r=nextRng(state.rngStates.npc);state.rngStates.npc=r.nextState;if(emp.performanceScore>=80&&state.simulationMonth-emp.startedMonth>=12&&r.value<.5){emp.monthlySalarySatang=Math.round(emp.monthlySalarySatang*1.05);message='ได้รับการปรับเงินเดือน';}else message='ยังไม่ได้รับการปรับเงินเดือน';}
    break;
   }
