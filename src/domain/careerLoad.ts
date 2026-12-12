@@ -21,3 +21,6 @@ export function scheduleLoad(s:GameState){
  const sleep=7*(getAgeInYears(s.simulationMonth,s.player.birthMonth)<6?11:getAgeInYears(s.simulationMonth,s.player.birthMonth)<18?9:8),personal=21,freeHours=Math.max(0,168-sleep-personal-total);
  return {sleep,personal,freeHours,study,main,part,freelance,business:businessHours,training,commute,internship,total,ratio:Math.min(1,total/70),overload:Math.max(0,total-55),label:total>=70?'หนักเกินไป':total>=56?'ตารางแน่น':total>=42?'ค่อนข้างยุ่ง':total>=21?'สมดุล':'ว่างมาก'};
 }
+
+/** Simplified game allowance, not Thai labour-law entitlement. */
+export function paidLeave(s:GameState){const year=Math.floor(s.simulationMonth/12),record=s.player.careerExtras?.paidLeave;const used=record?.year===year?record.daysUsed:0;return {year,used,remaining:Math.max(0,12-used),allowance:12};}
