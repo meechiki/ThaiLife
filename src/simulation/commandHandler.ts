@@ -1,3 +1,4 @@
+import {academicAction,requiresAdmission,validOffer} from '../domain/academic.ts';
 import {housingAction} from '../domain/housing.ts';
 import {findAssetOffer} from '../domain/assetInventory.ts';
 import {routineMonthlyCost,routineMinutes,careRoutine,extraPocketLimit,localSalary,localOpenings,provinceEconomy} from '../domain/economyBalance.ts';
@@ -98,7 +99,7 @@ export function executeCommand(currentState: GameState, command: GameCommand): C
     case 'MOVE_PROVINCE':{const s=structuredClone(currentState),p=THAI_PROVINCES.find(x=>x.id===command.provinceId);if(!p||getAgeInYears(s.simulationMonth,s.player.birthMonth)<18||s.player.govService||s.player.education.currentEnrollment||s.player.employment)return fail('INVALID_STATE','ต้องจัดการภาระเรียนและงานก่อนย้าย');if(p.id===s.player.identity.currentProvinceId||s.finance.cashSatang<500000)return fail('INVALID_STATE','จังหวัดเดิมหรือเงินย้ายไม่พอ');s.player.identity.currentProvinceId=p.id;s.finance.housing=undefined;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'LIVING',amountSatang:-500000,sourceId:p.id,description:'ค่าเดินทางและย้ายที่อยู่',txSeq:72000+s.revision});s.timeline=prependTimeline(s.timeline,{id:'move-'+command.commandId,month:s.simulationMonth,ageYears:getAgeInYears(s.simulationMonth,s.player.birthMonth),type:'LIFE',title:'ย้ายไป '+p.nameTh,detail:''});s.revision++;return succeed(s,command.commandId,'ย้ายไป '+p.nameTh,[{type:'LIFE',message:'ย้ายที่อยู่สำเร็จ'}]);}
     case 'ASSET_TRADE':case 'MARKET_TRADE':return tradeAsset(currentState,command);
     case 'CREATOR_ACTION':{const s=structuredClone(currentState);const result=creatorAction(s,command);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
-    case 'LIFE_ACTION':{const s=structuredClone(currentState);const result=['HOME_FAMILY','HOME_RENT','HOME_OWN','RENT_OUT','STOP_RENT'].includes(command.action)?housingAction(s,command.action,command.targetId):lifeAction(s,command.action,command.targetId);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
+    case 'LIFE_ACTION':{const s=structuredClone(currentState);const result=(command.action.startsWith('ADMISSION_')||['RETAKE','SCHOLARSHIP','TRANSFER'].includes(command.action))?academicAction(s,command.action,command.targetId):['HOME_FAMILY','HOME_RENT','HOME_OWN','RENT_OUT','STOP_RENT'].includes(command.action)?housingAction(s,command.action,command.targetId):lifeAction(s,command.action,command.targetId);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
     case 'SOCIAL_ACTION':{const s=structuredClone(currentState);const result=socialAction(s,command);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
     case 'SET_ROUTINE':case 'SET_LIFESTYLE':case 'SET_DIET':case 'BANK_TRANSFER':
       return handleCoreCommand(currentState,command);
@@ -398,6 +399,7 @@ function handleEnrollEducation(
     }
   }
 
+  if(requiresAdmission(prog)&&!validOffer(currentState,prog.id))return fail('MISSING_PREREQUISITE','ต้องผ่านรอบรับสมัครมหาวิทยาลัยก่อนยืนยันสิทธิ์');
   const intel = getEffectiveStat(currentState, 'intelligence');
   if (intel < prog.minIntelligence) {
     return fail('MISSING_PREREQUISITE', `ค่าความฉลาดไม่ถึงเกณฑ์รับเข้า (ต้องการ ${prog.minIntelligence})`);
@@ -417,6 +419,7 @@ function handleEnrollEducation(
   const state = structuredClone(currentState);
   if(transferring&&state.player.education.currentEnrollment){const old=state.player.education.currentEnrollment;state.player.education.transcripts.push({programId:old.programId,completedMonth:state.simulationMonth,finalGpa:old.gpa,graduated:false});}
   beginEducation(state,prog,funding);
+  if(state.player.education.admission)delete state.player.education.admission[prog.id];
   state.revision += 1;
   return succeed(state, command.commandId, `เข้าศึกษา ${prog.nameTh}`, [
     { type: 'EDUCATION', message: `เข้าศึกษาต่อ "${prog.nameTh}" เรียบร้อย` },

@@ -105,6 +105,7 @@ export interface Person {
     currentEnrollment?: EnrollmentRecord;
     transcripts: TranscriptRecord[];
     completedDegreeIds: string[];
+    admission?:Record<string,{route:string;month:number;score:number;accepted:boolean}>;
   };
   skills: Record<string, { xp: number; level: number; peakXp?:number; lastPracticeMonth?:number }>;
   core?: CoreStats;
@@ -157,6 +158,8 @@ export interface EnrollmentRecord {
   gpa: number;
   attendance: number; // 0-100
   club?:string;
+  academicIssues?:{id:string;term:number;kind:'0'|'ร'|'มส.';resolved:boolean}[];
+  termResults?:{term:number;gpa:number;attendance:number}[];
   usesStudentLoan: boolean; // กยศ.
   fundingSource?: 'FAMILY' | 'SELF' | 'SCHOLARSHIP' | 'LOAN';
 }

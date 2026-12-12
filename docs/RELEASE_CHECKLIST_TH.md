@@ -18,3 +18,6 @@ V13 verified deploy. V14 changes: regional property price, used car/motorcycle, 
 - UI/art: full pixel asset pack, original sprites and icons, all screens, mobile QA; improve readability and reduce clutter
 - Quality: security audit, save migration, performance, long-run scenario tests, mobile accessibility. 
 - Explicitly deferred: paid customization, achievements as optional objectives (competition records distinct), politics/crime career, dynamic body sprites, cloud save. Revisit only after main game.
+
+## V15 — education
+เพิ่มรอบรับสมัครมหาวิทยาลัย 4 รอบ (ปฏิทินและคะแนนจำลอง ไม่ใช่เกณฑ์ TCAS จริง), ผลเรียนค้าง 0/ร/มส. แบบรายภาคเรียนและแก้ผลก่อนจบ, สมัครทุนหลักสูตรปัจจุบัน, ย้ายหลักสูตรระดับพื้นฐานที่เทียบกันได้, Portfolio จากการแข่งขัน. ยังไม่ใช่ระบบรายวิชา/หน่วยกิตเต็ม, ไม่ใช่ปฏิทิน TCAS จริง, ไม่รองรับโอนหน่วยกิตอุดมศึกษาโดยละเอียด. ต้องตรวจ CI และ UX จริง.

@@ -1,3 +1,4 @@
+import {assessTerm,openIssues} from '../domain/academic.ts';
 import {clubSkill} from '../domain/clubs.ts';
 import {housingCost,settleRent} from '../domain/housing.ts';
 import {routineMonthlyCost,routineMinutes,careRoutine,localSalary} from '../domain/economyBalance.ts';
@@ -232,8 +233,10 @@ export function advanceSingleMonth(
       }
 
       if(enroll.monthsCompleted===previousMonths)enroll.gpa=previousGpa;
-      // Check graduation
-      if (enroll.monthsCompleted >= prog.durationMonths) {
+      if(enroll.monthsCompleted>previousMonths){const issue=assessTerm(enroll);if(issue){state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EDUCATION',title:'ผลการเรียนค้าง '+issue,detail:'ต้องแก้ผลการเรียนก่อนสำเร็จการศึกษา'});domainEvents.push({type:'EDUCATION',message:'ผลการเรียนค้าง '+issue});}}
+      // Outstanding results block graduation until resolved. Avoid repeated failed terms after completing the course duration.
+      if(enroll.monthsCompleted>prog.durationMonths)enroll.monthsCompleted=prog.durationMonths;
+      if (enroll.monthsCompleted >= prog.durationMonths && openIssues(enroll).length===0) {
         state.player.education.transcripts.push({
           programId: prog.id,
           completedMonth: nextMonth,

@@ -1,3 +1,4 @@
+import {ROUTES,requiresAdmission,validOffer,routeOpen,openIssues,canTransferSchool} from '../../domain/academic.ts';
 import { canTransferPrep } from '../../simulation/educationStage.ts';
 import { householdCanFund } from '../../domain/family.ts';
 import { useState } from 'react';
@@ -9,10 +10,11 @@ import type { GameState } from '../../domain/types.ts';
 
 interface EducationPanelProps {
   state: GameState;
+  onLife?:(action:string,id?:string)=>void;
   onEnroll: (programId: string, useStudentLoan: boolean, fundingSource?: 'FAMILY'|'SELF'|'SCHOLARSHIP') => void;
 }
 
-export function EducationPanel({ state, onEnroll }: EducationPanelProps) {
+export function EducationPanel({ state, onEnroll,onLife }: EducationPanelProps) {
   const [useLoan, setUseLoan] = useState(false);
   const [funding,setFunding]=useState<'FAMILY'|'SELF'|'SCHOLARSHIP'>('FAMILY');
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
@@ -38,6 +40,7 @@ export function EducationPanel({ state, onEnroll }: EducationPanelProps) {
           <p className="text-sm text-[var(--text-muted)]">ไม่ได้ลงทะเบียนเรียนในขณะนี้</p>
         )}
 
+        {current&&onLife&&<div className="space-y-2 mt-3"><h3 className="font-bold">ผลการเรียนและทุน</h3>{openIssues(current).length?openIssues(current).map(i=><div key={i.id} className="menu-row"><span className="flex-1 text-sm">ภาคเรียน {i.term} · {i.kind}</span><button className="pixel-btn" disabled={state.phase!=='ACTIVE'} onClick={()=>onLife('RETAKE',i.id)}>แก้ผลการเรียน</button></div>):<p className="text-sm">ไม่มีผลการเรียนค้าง</p>}{current.fundingSource!=='SCHOLARSHIP'&&<button className="pixel-btn" disabled={state.phase!=='ACTIVE'||current.gpa<3.25||current.attendance<85||intel<55} onClick={()=>onLife('SCHOLARSHIP')}>สมัครทุนค่าเล่าเรียน</button>}{current.termResults?.length? <details><summary>ผลรายภาคเรียน</summary>{current.termResults.map(t=><p key={t.term} className="text-xs">ภาคเรียน {t.term} · GPA {t.gpa.toFixed(2)} · เข้าเรียน {Math.round(t.attendance)}%</p>)}</details>:null}</div>}
         {state.player.education.completedDegreeIds.length > 0 && (
           <div className="mt-3">
             <div className="text-xs font-semibold text-[var(--text-muted)] mb-1">วุฒิการศึกษาที่ได้รับแล้ว:</div>
@@ -61,7 +64,7 @@ export function EducationPanel({ state, onEnroll }: EducationPanelProps) {
       {/* Available Programs */}
       <section className="pixel-card p-3 sm:p-4">
         <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
-          <h2 className="text-base font-bold">สมัครเรียนต่อ (ความฉลาดปัจจุบัน: {intel})</h2>
+          <h2 className="text-base font-bold">สมัครเรียนต่อ</h2>
           <label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
             <input
               type="checkbox"
@@ -84,7 +87,8 @@ export function EducationPanel({ state, onEnroll }: EducationPanelProps) {
             const intelOk = intel >= prog.minIntelligence;
             const loanAllowed = !useLoan || prog.allowsStudentLoan;
             const funded=useLoan || (funding==='FAMILY'?householdCanFund(state,prog.monthlyTuitionSatang):funding==='SCHOLARSHIP'?intel>=65:state.finance.cashSatang>=prog.monthlyTuitionSatang);
-            const disabled = !funded || state.phase !== 'ACTIVE' || (Boolean(current)&&!canTransferPrep(state,prog)) || (prog.id==='edu.pre_military'&&!canTransferPrep(state,prog)) || done || !ageOk || !reqOk || !intelOk || !loanAllowed;
+            const transfer=canTransferSchool(state,prog),admission=requiresAdmission(prog)&&!validOffer(state,prog.id);
+            const disabled = admission||!funded || state.phase !== 'ACTIVE' || (Boolean(current)&&!canTransferPrep(state,prog)&&!transfer) || (prog.id==='edu.pre_military'&&!canTransferPrep(state,prog)) || done || !ageOk || !reqOk || !intelOk || !loanAllowed;
 
             return (
               <div
@@ -95,18 +99,19 @@ export function EducationPanel({ state, onEnroll }: EducationPanelProps) {
                   <div className="text-sm font-bold">{prog.nameTh}</div>
                   <div className="text-xs text-[var(--text-muted)]">
                     ระยะเวลา {prog.durationMonths} เดือน · ค่าเทอม {formatThb(prog.monthlyTuitionSatang)}/ด. ·
-                    อายุ {prog.minAgeYears}–{prog.maxAgeYears} ปี · ฉลาดขั้นต่ำ {prog.minIntelligence}
+                    อายุ {prog.minAgeYears}–{prog.maxAgeYears} ปี · {intelOk?'ผ่านเกณฑ์พื้นฐาน':'ยังไม่ผ่านเกณฑ์พื้นฐาน'}
                     {prog.allowsStudentLoan ? ' · กู้ กยศ. ได้' : ''}
                   </div>
                 </div>
-                <button
+                {admission&&!current&&!done&&onLife&&<div className="w-full space-y-1"><p className="text-xs">รอบรับสมัครมหาวิทยาลัย (ปฏิทินจำลอง)</p>{ROUTES.map(r=><button type="button" key={r.id} className="pixel-btn text-xs mr-1" disabled={!routeOpen(state,r.id)||!intelOk||state.phase!=='ACTIVE'} onClick={()=>onLife('ADMISSION_'+r.id,prog.id)}>{r.name}</button>)}{state.player.education.admission?.[prog.id]&&<p className="text-xs">ผลล่าสุด: {state.player.education.admission[prog.id].accepted?'ผ่าน':'ไม่ผ่าน'}</p>}</div>}
+                {transfer&&onLife?<button className="pixel-btn" disabled={state.phase!=='ACTIVE'} onClick={()=>onLife('TRANSFER',prog.id)}>ย้ายสถานศึกษา</button>:<button
                   type="button"
                   disabled={disabled}
                   onClick={() => onEnroll(prog.id, useLoan && prog.allowsStudentLoan,funding)}
                   className="pixel-btn px-3 py-1.5 text-xs bg-[var(--accent-green)] text-white"
                 >
-                  {done ? 'จบแล้ว' : !funded ? 'ทุน/เงินไม่พอ' : canTransferPrep(state,prog) ? 'สมัครเปลี่ยนสาย' : 'สมัครเรียน'}
-                </button>
+                  {done ? 'จบแล้ว' : admission?'รอผลการคัดเลือก':!funded ? 'ทุน/เงินไม่พอ' : canTransferPrep(state,prog) ? 'สมัครเปลี่ยนสาย' : 'สมัครเรียน'}
+                </button>}
               </div>
             );
           })}
