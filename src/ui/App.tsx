@@ -23,13 +23,14 @@ import { CareerHub } from './components/CareerHub.tsx';
 import { AssetsHub } from './components/AssetsHub.tsx';
 import { PeopleHub } from './components/PeopleHub.tsx';
 import { FinancePanel } from './components/FinancePanel.tsx';
+import { ProfileHubPanel } from './components/ProfileHubPanel.tsx';
 import { FamilyHealthPanel } from './components/FamilyHealthPanel.tsx';
 
-type MainTabKey = 'LIFE' | 'ACTIVITIES' | 'MENU' | 'EDUCATION' | 'CAREER' | 'FINANCE' | 'HEALTH' | 'RELATIONSHIPS' | 'SKILLS' | 'SETTINGS';
+type MainTabKey = 'LIFE' | 'ACTIVITIES' | 'MENU' | 'EDUCATION' | 'CAREER' | 'FINANCE' | 'HEALTH' | 'RELATIONSHIPS' | 'SKILLS' | 'PROFILE' | 'SETTINGS';
 const DESTINATIONS = [
   { key: 'SKILLS', label: 'ความสามารถ', detail: 'ทักษะที่เคยฝึกฝน', icon: '✦' },
   { key: 'FINANCE', label: 'การเงินและสินทรัพย์', detail: 'เงินสด เงินฝาก และหนี้สิน', icon: '💰' },
-  { key: 'HEALTH', label: 'สุขภาพ', detail: 'สภาพร่างกายและการพักฟื้น', icon: '♥' },
+  { key: 'PROFILE', label: 'ประวัติตัวละคร', detail: 'ประวัติการศึกษาและอาชีพ', icon: '📄' },
 ] as const;
 
 export function App() {
@@ -41,6 +42,9 @@ export function App() {
   const cmdSeq = useRef(1);
   const commandInFlight = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [lastActivity,setLastActivity]=useState(false);
+  const [activityKey,setActivityKey]=useState(0);
+  const activityScroll=useRef(0);
   const [stat,setStat]=useState<CoreStatKey|null>(null);
   const [period,setPeriod]=useState<1|3|6|12>(12);
   const [skillResult,setSkillResult] = useState<{id:string;improved:boolean}|null>(null);
@@ -85,6 +89,7 @@ export function App() {
     }
     setState(result.state);
     if(cmd.type==='APPLY_ACTIVITY'){
+      if(activeTab==='ACTIVITIES'){setLastActivity(true);activityScroll.current=scrollRef.current?.scrollTop??0;}
       const id=ACTIVITIES.find(a=>a.id===cmd.activityId)?.skillXp?.skillId;
       if(id)setSkillResult({id,improved:(result.state.player.skills[id]?.xp??0)>(state.player.skills[id]?.xp??0)});
       else setActiveTab('LIFE');
@@ -113,7 +118,7 @@ export function App() {
     if (readOnlyTab || commandInFlight.current) { showToast('แท็บนี้เป็นแบบอ่านอย่างเดียว'); return; }
     const fresh = await startNewHardcoreLifeAndSave(`seed-${Date.now()}`, 0);
     setState(fresh);
-    setSkillResult(null);
+    setSkillResult(null);setLastActivity(false);setActivityKey(k=>k+1);
     setActiveTab('LIFE');
     setSaveStatus('บันทึกแล้ว ✓');
     showToast('สุ่มชีวิตใหม่เรียบร้อยแล้ว!');
@@ -126,13 +131,14 @@ export function App() {
   useEffect(() => {
     const el=scrollRef.current;if(!el)return;
     if(activeTab==='LIFE')el.scrollTo(0,el.scrollHeight);
+    else if(activeTab==='ACTIVITIES')el.scrollTo(0,activityScroll.current);
     else el.scrollTo(0,0);
   }, [activeTab,state?.simulationMonth,state?.pendingEvents[0]?.eventInstanceId]);
   const navigate = (tab: MainTabKey) => setActiveTab(tab);
 
   if (!state) return <div className="min-h-screen flex items-center justify-center">กำลังเตรียมโลกจำลอง…</div>;
   const current = DESTINATIONS.find((d) => d.key === activeTab);
-  const selected = activeTab === 'EDUCATION' ? 'CAREER' : activeTab === 'FINANCE' || activeTab === 'SKILLS' || activeTab === 'HEALTH' ? 'MENU' : activeTab;
+  const selected = activeTab === 'EDUCATION' ? 'CAREER' : activeTab === 'FINANCE' || activeTab === 'SKILLS' || activeTab === 'HEALTH' || activeTab==='PROFILE' ? 'MENU' : activeTab;
   const blocked = readOnlyTab || busy || state.phase !== 'ACTIVE';
   const commandBase = () => ({commandId: nextCmdId(), actorId: state.playerId, expectedRevision: state.revision});
 
@@ -145,21 +151,22 @@ export function App() {
           <button type="button" className="pixel-btn px-3 text-sm" onClick={() => navigate(current ? 'MENU' : 'LIFE')}>‹ กลับ</button>
           <h2 className="text-lg font-bold">{current?.label ?? 'ตั้งค่า'}</h2>
         </div>}
-        {activeTab === 'LIFE' && <TimelineView state={state} onNavigateTab={navigate} />}
-        {activeTab === 'ACTIVITIES' && <ActivitiesPanel state={state} busy={busy || readOnlyTab}
-          onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} onRoutine={(activityId,days,minutes)=>runCommand({type:'SET_ROUTINE',...commandBase(),activityId,days,minutes})} onDiet={diet=>runCommand({type:'SET_DIET',...commandBase(),diet})} />}
+        {activeTab==='LIFE'&&lastActivity&&<button className="pixel-btn" disabled={blocked} onClick={()=>navigate('ACTIVITIES')}>↶ กลับกิจกรรมล่าสุด</button>}{activeTab === 'LIFE' && <TimelineView state={state} onNavigateTab={navigate} />}
+        <div hidden={activeTab!=='ACTIVITIES'}><ActivitiesPanel key={activityKey} state={state} busy={busy || readOnlyTab}
+          onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} onRoutine={(activityId,days,minutes)=>runCommand({type:'SET_ROUTINE',...commandBase(),activityId,days,minutes})} onDiet={diet=>runCommand({type:'SET_DIET',...commandBase(),diet})} /></div>
         {activeTab!=='LIFE' && activeTab!=='SETTINGS' && !current && <button type="button" className="journal-back" onClick={()=>navigate('LIFE')}>‹ บันทึกชีวิต</button>}
-        {activeTab==='MENU'&&<AssetsHub state={state} onPersonal={navigate} busy={blocked} onBank={(direction,amountSatang)=>runCommand({type:'BANK_TRANSFER',...commandBase(),direction,amountSatang})} onLifestyle={lifestyle=>runCommand({type:'SET_LIFESTYLE',...commandBase(),lifestyle})}/>}
+        {activeTab==='MENU'&&<AssetsHub state={state} onPersonal={navigate} busy={blocked} onBank={(direction,amountSatang)=>runCommand({type:'BANK_TRANSFER',...commandBase(),direction,amountSatang})} onLifestyle={lifestyle=>runCommand({type:'SET_LIFESTYLE',...commandBase(),lifestyle})} onTrade={(action,targetId)=>runCommand({type:'ASSET_TRADE',...commandBase(),action,targetId})} onMarket={(action,targetId,units)=>runCommand({type:'MARKET_TRADE',...commandBase(),action,targetId,units})}/>}
         {(activeTab==='CAREER'||activeTab==='EDUCATION')&&<CareerHub key={activeTab} state={state} initialSection={activeTab==='EDUCATION'?'education':undefined} busy={blocked}
           onEnroll={(programId,useStudentLoan,fundingSource)=>runCommand({type:'ENROLL_EDUCATION',...commandBase(),programId,useStudentLoan,fundingSource})}
           onApplyJob={careerId=>runCommand({type:'APPLY_JOB',...commandBase(),careerId})}
           onTakeGovExam={examId=>runCommand({type:'TAKE_GOV_EXAM',...commandBase(),examId})}
           onResign={()=>runCommand({type:'RESIGN_JOB',...commandBase()})}
           onCareerAction={(action,targetId)=>runCommand({type:'CAREER_ACTION',...commandBase(),action,targetId})}/>}
+        {activeTab==='PROFILE'&&<ProfileHubPanel state={state}/>}
         {activeTab === 'SKILLS' && <SkillsPanel state={state}/>}
         {activeTab === 'FINANCE' && <FinancePanel state={state} />}
         {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}
-        {activeTab === 'RELATIONSHIPS' && <PeopleHub state={state} busy={busy||readOnlyTab} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} />}
+        {activeTab === 'RELATIONSHIPS' && <PeopleHub state={state} busy={busy||readOnlyTab} onSocial={(action,targetId)=>runCommand({type:'SOCIAL_ACTION',...commandBase(),action,targetId})} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} />}
         {activeTab === 'SETTINGS' && <SaveManagerPanel state={state} saveStatus={saveStatus} readOnly={readOnlyTab || busy}
           onExport={() => exportCurrentSaveJson(state)}
           onImport={async rawJson => {
@@ -175,7 +182,7 @@ export function App() {
           <button type="button" aria-current={selected==='CAREER'?'page':undefined} onClick={()=>navigate('CAREER')}>อาชีพ</button>
           <button type="button" aria-current={selected==='RELATIONSHIPS'?'page':undefined} onClick={()=>navigate('RELATIONSHIPS')}>ผู้คน</button>
           <div className="age-stack"><button type="button" className="age-button" disabled={blocked} onClick={()=>runCommand({type:'ADVANCE_TIME',...commandBase(),months:period})}>เพิ่มอายุ {period===12?'1 ปี':period+' เดือน'}</button><select aria-label="ช่วงเวลา" value={period} disabled={blocked} onChange={e=>setPeriod(Number(e.target.value) as 1|3|6|12)}><option value={12}>1 ปี</option><option value={6}>6 เดือน</option><option value={3}>3 เดือน</option><option value={1}>1 เดือน</option></select></div>
-          <button type="button" aria-current={selected==='ACTIVITIES'?'page':undefined} onClick={()=>navigate('ACTIVITIES')}>กิจกรรม</button>
+          <button type="button" aria-current={selected==='ACTIVITIES'?'page':undefined} onClick={()=>{if(activeTab!=='ACTIVITIES'){setActivityKey(k=>k+1);activityScroll.current=0;}navigate('ACTIVITIES')}}>กิจกรรม</button>
           <button type="button" aria-current={selected==='MENU'?'page':undefined} onClick={()=>navigate('MENU')}>สินทรัพย์</button>
         </nav>
       </footer>

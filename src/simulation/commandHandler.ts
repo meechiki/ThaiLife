@@ -1,3 +1,5 @@
+import {ASSET_OFFERS,acquireAsset,MARKET,marketPrice} from '../domain/assetInventory.ts';
+import {socialAction} from '../domain/socialLife.ts';
 import {activityCount,countActivity,annualSkillGain,applyCoreActivity,ensureCore,parentSupports,LIFESTYLES} from '../domain/coreStats.ts';
 import { PART_TIME,FREELANCE,BUSINESSES,MANAGER_MONTHLY_COST } from '../content/careerExtras.ts';
 import { careerExtras,scheduleLoad } from '../domain/careerLoad.ts';
@@ -82,6 +84,8 @@ export function executeCommand(currentState: GameState, command: GameCommand): C
   }
 
   switch (command.type) {
+    case 'ASSET_TRADE':case 'MARKET_TRADE':return tradeAsset(currentState,command);
+    case 'SOCIAL_ACTION':{const s=structuredClone(currentState);const result=socialAction(s,command);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
     case 'SET_ROUTINE':case 'SET_LIFESTYLE':case 'SET_DIET':case 'BANK_TRANSFER':
       return handleCoreCommand(currentState,command);
     case 'ADVANCE_TIME':
@@ -147,6 +151,9 @@ function handleResolveEventChoice(
 
   let state = structuredClone(currentState);
   const eff = choice.effects;
+  if(eff.giftAssetId){const a=ASSET_OFFERS.find(a=>a.id===eff.giftAssetId);if(a)acquireAsset(state,a,'gift-'+pending.eventInstanceId,'GIFT');}
+  if(eff.relationshipChange){const r=state.social.relationships.find(r=>r.personId===eff.relationshipChange!.personId&&r.alive);if(r)r.affinity=Math.max(-100,Math.min(100,r.affinity+eff.relationshipChange.delta));}
+  if(eff.memoryNote)for(const r of state.social.relationships.filter(isGuardian)){r.memories.unshift(eff.memoryNote);r.affinity=Math.min(100,r.affinity+4);}
   const schoolOutcome = eff.educationChoice ? resolveSchoolChoice(state,pending.eventId,eff.educationChoice) : undefined;
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
   if(eff.routineOffer){
@@ -748,4 +755,28 @@ function handleCoreCommand(current:GameState,cmd:Extract<GameCommand,{type:'SET_
  if(!message)return fail('INVALID_STATE','คำสั่งไม่ถูกต้อง');
  s.timeline=prependTimeline(s.timeline,{id:'core-'+cmd.commandId,month:s.simulationMonth,ageYears:age,type:'LIFE',title:message,detail:''});
  s.revision++;return succeed(s,cmd.commandId,message,[{type:'LIFE',message}]);
+}
+
+function tradeAsset(current:GameState,cmd:Extract<GameCommand,{type:'ASSET_TRADE'|'MARKET_TRADE'}>):CommandResult{
+ const s=structuredClone(current),age=getAgeInYears(s.simulationMonth,s.player.birthMonth);let name:string,amount:number;
+ if(cmd.action!=='BUY'&&cmd.action!=='SELL')return fail('INVALID_STATE','คำสั่งไม่ถูกต้อง');
+ if(cmd.type==='MARKET_TRADE'){
+  const a=MARKET.find(x=>x.id===cmd.targetId),n=cmd.units;if(!a||age<18||!Number.isSafeInteger(n)||n<1)return fail('INVALID_STATE','จำนวนหรืออายุไม่ถูกต้อง');
+  const value=marketPrice(s,a.id)*n;if(!Number.isSafeInteger(value))return fail('INVALID_STATE','มูลค่าเกินกำหนด');
+  const h=s.finance.holdings??(s.finance.holdings={}),owned=h[a.id]??0;
+  if(cmd.action==='BUY'&&s.finance.cashSatang<value)return fail('INSUFFICIENT_FUNDS','เงินไม่พอ');
+  if(cmd.action==='SELL'&&owned<n)return fail('INVALID_STATE','หน่วยลงทุนไม่พอ');
+  amount=cmd.action==='BUY'?-value:value;h[a.id]=owned+(cmd.action==='BUY'?n:-n);name=a.name;
+ }else if(cmd.action==='BUY'){
+  const a=ASSET_OFFERS.find(x=>x.id===cmd.targetId);if(!a)return fail('NOT_FOUND','ไม่พบทรัพย์สิน');
+  if(age<a.minAge)return fail('AGE_REQUIREMENT_NOT_MET','อายุไม่ถึงเกณฑ์');
+  if(s.finance.cashSatang<a.priceSatang)return fail('INSUFFICIENT_FUNDS','เงินไม่พอ');
+  acquireAsset(s,a,'asset-'+s.revision+'-'+a.id,'PURCHASE');name=a.name;amount=-a.priceSatang;
+ }else{
+  const a=s.finance.assets?.find(x=>x.id===cmd.targetId);if(!a)return fail('NOT_FOUND','ไม่พบทรัพย์สิน');
+  name=a.name;amount=Math.floor(a.valueSatang*.95);s.finance.assets=s.finance.assets!.filter(x=>x.id!==a.id);
+ }
+ const msg=(cmd.action==='BUY'?'ซื้อ ':'ขาย ')+name+' '+formatThb(Math.abs(amount));
+ s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'ASSET',amountSatang:amount,sourceId:cmd.targetId,description:msg,txSeq:50000+s.revision});
+ s.timeline=prependTimeline(s.timeline,{id:'trade-'+cmd.commandId,month:s.simulationMonth,ageYears:age,type:'FINANCE',title:msg,detail:''});s.revision++;return succeed(s,cmd.commandId,msg,[{type:'FINANCE',message:msg}]);
 }

@@ -1,3 +1,4 @@
+import {advanceAssets} from '../domain/assetInventory.ts';
 import {coreLifeEvent} from './coreEvents.ts';
 import {ACTIVITIES} from '../content/activities.ts';
 import {advanceCore,applyCoreActivity,payRoutine,LIFESTYLES,ensureCore} from '../domain/coreStats.ts';
@@ -145,6 +146,7 @@ export function advanceSingleMonth(
   state.world.unemploymentRate = Math.max(0.008, Math.min(0.08, 0.015 + (100 - state.world.economyIndex) * 0.001));
 
   advanceHousehold(state);
+  advanceAssets(state);
   const sideIncome=settleCareerMonth(state,domainEvents);
   advanceCore(state);
   for(const r of Object.values(state.player.routines??{})){

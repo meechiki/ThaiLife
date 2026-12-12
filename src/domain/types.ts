@@ -233,6 +233,7 @@ export type LedgerCategory =
   | 'INTEREST'
   | 'HEALTH'
   | 'ACTIVITY'
+  | 'ASSET'
   | 'EVENT';
 
 export interface LedgerEntry {
@@ -255,7 +256,12 @@ export interface LoanContract {
   missedPayments: number;
 }
 
+export type AssetKind='VALUABLE'|'HOUSE'|'CONDO'|'LAND'|'CAR'|'MOTORCYCLE'|'BICYCLE'|'BOAT'|'PLANE'|'HELICOPTER';
+export interface OwnedAsset {id:string;offerId:string;kind:AssetKind;name:string;detail:string;icon:string;valueSatang:number;acquiredMonth:number;source:'PURCHASE'|'GIFT'}
 export interface FinanceState {
+  assets?: OwnedAsset[];
+  holdings?: Record<string,number>;
+  market?: Record<string,{price:number;history:number[]}>;
   cashSatang: number;
   bankDepositSatang: number;
   loans: LoanContract[];
@@ -333,6 +339,8 @@ export interface EventEffect {
   logText: string;
   educationChoice?: string;
   routineOffer?: string;
+  giftAssetId?: string;
+  relationshipChange?: {personId:string;delta:number};
   financialRelief?: 'FAMILY'|'FRUGAL'|'BANK'|'ACCEPT';
 }
 
@@ -450,6 +458,9 @@ export type GameCommand =
   | { type:'SET_ROUTINE'; commandId:string; actorId:string; expectedRevision:number; activityId:string; days:number; minutes:number }
   | { type:'SET_LIFESTYLE'; commandId:string; actorId:string; expectedRevision:number; lifestyle:Lifestyle }
   | { type:'SET_DIET'; commandId:string; actorId:string; expectedRevision:number; diet:Diet }
+  | { type:'ASSET_TRADE'; commandId:string; actorId:string; expectedRevision:number; action:'BUY'|'SELL'; targetId:string }
+  | { type:'MARKET_TRADE'; commandId:string; actorId:string; expectedRevision:number; action:'BUY'|'SELL'; targetId:string;units:number }
+  | { type:'SOCIAL_ACTION'; commandId:string; actorId:string; expectedRevision:number; action:'MEET'|'ADOPT'|'DATE'|'MARRY'|'BREAKUP'|'CHILD';targetId?:string }
   | { type:'BANK_TRANSFER'; commandId:string; actorId:string; expectedRevision:number; direction:'DEPOSIT'|'WITHDRAW'; amountSatang:number }
   | { type: 'ADVANCE_MONTH'; commandId: string; actorId: string; expectedRevision: number }
   | { type: 'ADVANCE_YEAR'; commandId: string; actorId: string; expectedRevision: number }

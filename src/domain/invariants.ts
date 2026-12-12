@@ -22,6 +22,8 @@ export function verifyStateInvariants(state: GameState): string[] {
   const household = state.social.household;
   if (household && [household.cashSatang,household.debtSatang,household.monthlyIncomeSatang,household.monthlyExpensesSatang].some(v => !Number.isSafeInteger(v) || v < 0)) errors.push('Invalid household finances');
 
+  if((state.finance.assets??[]).some(a=>!Number.isSafeInteger(a.valueSatang)||a.valueSatang<0))errors.push('Invalid asset value');
+  if(Object.values(state.finance.holdings??{}).some(n=>!Number.isSafeInteger(n)||n<0))errors.push('Invalid holdings');
   if (!Number.isInteger(state.finance.cashSatang)) {
     errors.push('cashSatang must be an integer');
   }
@@ -62,6 +64,7 @@ export function computeSimpleStateHash(state: GameState): string {
     rngStates: state.rngStates,
     cashSatang: state.finance.cashSatang,
     bankDepositSatang: state.finance.bankDepositSatang,
+    assets:state.finance.assets,holdings:state.finance.holdings,market:state.finance.market,
     primaryStats: state.player.stats.primary,
     skills: state.player.skills,
     completedDegrees: state.player.education.completedDegreeIds,
