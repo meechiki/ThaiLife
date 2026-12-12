@@ -155,3 +155,17 @@ select:focus-visible {
 .pending-return {display:block;width:100%;font-size:12px;color:#fff3df;padding:4px 0 10px;cursor:pointer;}
 @media(max-width:360px){.life-identity{grid-template-columns:52px minmax(0,1fr) auto;gap:6px}.life-avatar{width:52px}.life-balance{max-width:88px}.life-balance strong{font-size:12px}.life-person h1{font-size:13px}.life-person p{font-size:11px}.life-nav{gap:3px}.life-nav button{font-size:11px}.life-nav .age-button{font-size:12px}}
 @media(min-width:640px){.life-header{padding:20px 24px}.life-identity{grid-template-columns:84px minmax(0,1fr) auto;gap:16px}.life-avatar{width:84px;min-height:90px}.life-person h1{font-size:20px}.life-person p{font-size:15px}.life-balance{max-width:220px}.life-balance strong{font-size:24px}.life-balance span{font-size:22px}.life-nav button{font-size:15px}.life-nav .age-button{font-size:19px}.game-journal-content{padding:24px 28px}}
+
+/* Blocking, native decision modal. Long school choice lists scroll inside the dialog. */
+.decision-popup {position:fixed;inset:0;margin:auto;width:min(calc(100% - 32px),430px);max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;background:var(--bg-surface);color:var(--text-main);border:3px solid var(--border-pixel);box-shadow:5px 5px 0 #423329;padding:0;}
+.decision-popup::backdrop {background:#2c251e80;}
+.decision-inner {padding:20px;display:flex;flex-direction:column;gap:12px;}
+.decision-meta {display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--text-muted);font-size:12px;}
+.decision-meta span:first-child {background:#f0dfb3;padding:3px 7px;color:#594536;font-weight:700;}
+.decision-inner h2 {font-size:19px;font-weight:750;line-height:1.4;}
+.decision-description {font-size:14px;line-height:1.65;}
+.decision-choices {display:flex;flex-direction:column;gap:8px;}
+.decision-choice {min-height:46px;text-align:left;padding:10px 12px;background:var(--bg-surface-alt);border:2px solid var(--border-pixel);font-size:14px;font-weight:600;cursor:pointer;}
+.decision-choice:disabled {opacity:.55;cursor:not-allowed;}
+.decision-choice small {display:block;color:var(--danger);font-size:12px;}
+.decision-hint {font-size:12px;color:var(--text-muted);text-align:center;}

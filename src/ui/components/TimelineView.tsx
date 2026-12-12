@@ -1,12 +1,9 @@
 import { getEffectiveStat } from '../../domain/invariants.ts';
-import { formatThb } from '../../domain/money.ts';
-import { formatThaiDate, getAgeInYears } from '../../domain/time.ts';
+import { getAgeInYears } from '../../domain/time.ts';
 import type { GameState, TimelineEntry } from '../../domain/types.ts';
 
 interface TimelineViewProps {
   state: GameState;
-  busy: boolean;
-  onResolveChoice: (eventInstanceId: string, choiceId: string) => void;
   onNavigateTab: (tab: 'ACTIVITIES' | 'EDUCATION' | 'CAREER') => void;
 }
 
@@ -52,8 +49,6 @@ function getNextStepAdvice(state: GameState): {
 
 export function TimelineView({
   state,
-  busy,
-  onResolveChoice,
   onNavigateTab,
 }: TimelineViewProps) {
   const pending = state.pendingEvents[0];
@@ -84,48 +79,6 @@ export function TimelineView({
           </button>
         )}
       </div>}
-
-      {/* Prominent Pending Event Dialogue */}
-      {pending && (
-        <section
-          className="pixel-highlight p-4 border-[var(--accent-gold)]"
-          role="dialog"
-          aria-label={pending.title}
-        >
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--accent-gold)] text-[#2E2118]">
-              เหตุการณ์สำคัญ
-            </span>
-            <span className="text-xs text-[var(--text-muted)]">
-              {formatThaiDate(pending.triggeredMonth)}
-            </span>
-          </div>
-          <h2 className="text-base sm:text-lg font-bold mb-1">{pending.title}</h2>
-          <p className="text-sm text-[var(--text-muted)] mb-3">{pending.description}</p>
-          <div className="flex flex-col gap-2">
-            {pending.choices.map((ch) => {
-              const notEnoughCash =
-                ch.minCashSatang !== undefined && state.finance.cashSatang < ch.minCashSatang;
-              return (
-                <button
-                  key={ch.id}
-                  type="button"
-                  disabled={notEnoughCash || busy}
-                  onClick={() => onResolveChoice(pending.eventInstanceId, ch.id)}
-                  className="pixel-btn px-3.5 py-2.5 text-left text-sm bg-[var(--bg-surface-alt)] hover:brightness-95"
-                >
-                  <div>{ch.label}</div>
-                  {notEnoughCash && ch.minCashSatang !== undefined && (
-                    <div className="text-xs text-[var(--danger)] mt-0.5">
-                      เงินสดไม่พอ (ต้องการ {formatThb(ch.minCashSatang)})
-                    </div>
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </section>
-      )}
 
       <section className="life-journal" aria-label="บันทึกชีวิต">
         {years.map(([age, entries]) => <article className="journal-year" key={age}>

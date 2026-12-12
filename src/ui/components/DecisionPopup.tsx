@@ -1,0 +1,46 @@
+import { useEffect, useRef } from 'react';
+import { formatThb } from '../../domain/money.ts';
+import { formatThaiDate } from '../../domain/time.ts';
+import type { GameState } from '../../domain/types.ts';
+
+interface Props {
+  state: GameState;
+  busy: boolean;
+  onResolveChoice: (eventInstanceId: string, choiceId: string) => void;
+}
+
+/** A mandatory life decision: the engine stays paused until a choice succeeds. */
+export function DecisionPopup({ state, busy, onResolveChoice }: Props) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const pending = state.pendingEvents[0];
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!dialog || !pending) return;
+    if (!dialog.open) dialog.showModal();
+    dialog.scrollTop = 0;
+    return () => { if (dialog.open) dialog.close(); };
+  }, [pending?.eventInstanceId]);
+  if (!pending || state.phase !== 'AWAITING_EVENT') return null;
+  return (
+    <dialog ref={ref} className="decision-popup" aria-labelledby="decision-title"
+      onCancel={e => e.preventDefault()}>
+      <div className="decision-inner">
+        <div className="decision-meta"><span>เหตุการณ์สำคัญ</span><span>{formatThaiDate(pending.triggeredMonth)}</span></div>
+        <h2 id="decision-title">{pending.title}</h2>
+        <p className="decision-description">{pending.description}</p>
+        <div className="decision-choices">
+          {pending.choices.map(choice => {
+            const insufficient = choice.minCashSatang !== undefined && state.finance.cashSatang < choice.minCashSatang;
+            return <button key={choice.id} type="button" className="decision-choice"
+              disabled={busy || insufficient}
+              onClick={() => onResolveChoice(pending.eventInstanceId, choice.id)}>
+              <span>{choice.label}</span>
+              {insufficient && <small>เงินไม่พอ (ต้องการ {formatThb(choice.minCashSatang!)})</small>}
+            </button>;
+          })}
+        </div>
+        <p className="decision-hint">{busy ? 'กำลังดำเนินการ…' : 'เลือกคำตอบเพื่อดำเนินชีวิตต่อ'}</p>
+      </div>
+    </dialog>
+  );
+}

@@ -12,6 +12,7 @@ import { acquireTabLock } from '../infrastructure/tabLock.ts';
 import { HeaderBar } from './components/HeaderBar.tsx';
 import { LifeSummaryModal } from './components/LifeSummaryModal.tsx';
 import { SaveManagerPanel } from './components/SaveManagerModal.tsx';
+import { DecisionPopup } from './components/DecisionPopup.tsx';
 import { TimelineView } from './components/TimelineView.tsx';
 
 import { ACTIVITIES } from '../content/activities.ts';
@@ -83,6 +84,7 @@ export function App() {
     if(cmd.type==='APPLY_ACTIVITY'){
       const id=ACTIVITIES.find(a=>a.id===cmd.activityId)?.skillXp?.skillId;
       if(id)setSkillResult({id,improved:(result.state.player.skills[id]?.xp??0)>(state.player.skills[id]?.xp??0)});
+      else setActiveTab('LIFE');
     }
     if (cmd.type === 'ADVANCE_YEAR' || cmd.type === 'RESOLVE_EVENT_CHOICE') setActiveTab('LIFE');
     if (saveWarning) {
@@ -116,8 +118,11 @@ export function App() {
 
   const scrollRef = useRef<HTMLElement>(null);
   useEffect(() => {
+    if(state?.phase==='AWAITING_EVENT' && state.pendingEvents.length){setActiveTab('LIFE');setSkillResult(null);}
+  }, [state?.phase,state?.pendingEvents[0]?.eventInstanceId]);
+  useEffect(() => {
     const el=scrollRef.current;if(!el)return;
-    if(activeTab==='LIFE'&&!state?.pendingEvents.length)el.scrollTo(0,el.scrollHeight);
+    if(activeTab==='LIFE')el.scrollTo(0,el.scrollHeight);
     else el.scrollTo(0,0);
   }, [activeTab,state?.simulationMonth,state?.pendingEvents[0]?.eventInstanceId]);
   const navigate = (tab: MainTabKey) => {
@@ -140,8 +145,7 @@ export function App() {
           <button type="button" className="pixel-btn px-3 text-sm" onClick={() => navigate(current ? 'MENU' : 'LIFE')}>‹ กลับ</button>
           <h2 className="text-lg font-bold">{current?.label ?? 'ตั้งค่า'}</h2>
         </div>}
-        {activeTab === 'LIFE' && <TimelineView state={state} onNavigateTab={navigate} busy={busy || readOnlyTab}
-          onResolveChoice={(eventInstanceId, choiceId) => runCommand({type:'RESOLVE_EVENT_CHOICE', ...commandBase(), eventInstanceId, choiceId})} />}
+        {activeTab === 'LIFE' && <TimelineView state={state} onNavigateTab={navigate} />}
         {activeTab === 'ACTIVITIES' && <ActivitiesPanel state={state} busy={busy || readOnlyTab}
           onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} />}
         {activeTab!=='LIFE' && activeTab!=='SETTINGS' && !current && <button type="button" className="journal-back" onClick={()=>navigate('LIFE')}>‹ บันทึกชีวิต</button>}
@@ -176,7 +180,6 @@ export function App() {
           onResetNewLife={handleStartNewLife} />}
       </main>
       <footer className="game-footer life-footer">
-        {state.phase==='AWAITING_EVENT'&&<button className="pending-return" onClick={()=>navigate('LIFE')}>มีเหตุการณ์รอการตัดสินใจ · กลับบันทึกชีวิต</button>}
         <nav className="life-nav" aria-label="เมนูหลัก">
           <button type="button" aria-current={selected==='CAREER'?'page':undefined} onClick={()=>navigate('CAREER')}>อาชีพ</button>
           <button type="button" aria-current={selected==='RELATIONSHIPS'?'page':undefined} onClick={()=>navigate('RELATIONSHIPS')}>ผู้คน</button>
@@ -185,7 +188,8 @@ export function App() {
           <button type="button" aria-current={selected==='MENU'?'page':undefined} onClick={()=>navigate('MENU')}>สินทรัพย์</button>
         </nav>
       </footer>
-      {skillResult&&<SkillResult id={skillResult.id} xp={state.player.skills[skillResult.id]?.xp??0} improved={skillResult.improved} onClose={()=>setSkillResult(null)}/>}
+      {skillResult&&<SkillResult id={skillResult.id} xp={state.player.skills[skillResult.id]?.xp??0} improved={skillResult.improved} onClose={()=>{setSkillResult(null);setActiveTab('LIFE');}}/>}
+      {state.phase==='AWAITING_EVENT'&&state.pendingEvents.length>0&&<DecisionPopup state={state} busy={busy||readOnlyTab} onResolveChoice={(eventInstanceId,choiceId)=>runCommand({type:'RESOLVE_EVENT_CHOICE',...commandBase(),eventInstanceId,choiceId})}/>}
       <LifeSummaryModal state={state} onStartNewLife={handleStartNewLife} />
     </div>
   );
