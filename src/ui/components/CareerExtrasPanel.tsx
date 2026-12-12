@@ -18,7 +18,7 @@ export function CareerExtrasPanel({state,busy,onAction,section}:Props){
  }
  if(section==='freelance'){
  const current=FREELANCE.find(j=>j.id===e.freelance?.jobId);
- return <CategoryPage title="งานฟรีแลนซ์"><p className="text-sm">งานที่ส่งสำเร็จ {e.freelanceCompleted} งาน · รับทีละโปรเจกต์</p><div className="skill-bar" aria-label="ชื่อเสียงฟรีแลนซ์"><div className="skill-bar-fill" style={{width:e.freelanceReputation+'%'}}/></div>{current?row(current.name,current.icon,'กำลังทำงาน · ส่งงานเมื่อเวลาเดิน',btn('ยกเลิก','CANCEL_FREELANCE')):FREELANCE.map(j=>{const ok=!j.skill||(state.player.skills[j.skill]?.level??0)>=(j.minLevel??0);return row(j.name,j.icon,formatThb(freelancePay(state,j.id))+' / งาน · '+(ok?'พร้อมรับงาน':'ต้องฝึกทักษะเพิ่ม'),btn('รับงาน','ACCEPT_FREELANCE',j.id,age<j.minAge||!ok||gov));})}</CategoryPage>;
+ return <CategoryPage title="งานฟรีแลนซ์"><p className="text-sm">งานที่ส่งสำเร็จ {e.freelanceCompleted} งาน · รับงานประจำรายเดือนหรือโปรเจกต์</p><div className="skill-bar" aria-label="ชื่อเสียงฟรีแลนซ์"><div className="skill-bar-fill" style={{width:e.freelanceReputation+'%'}}/></div>{current?row(current.name,current.icon,e.freelance?.recurring?'ลูกค้าประจำ · รับงานทุกเดือน':'กำลังทำงาน · ส่งงานเมื่อเวลาเดิน',btn('ยกเลิก','CANCEL_FREELANCE')):FREELANCE.map(j=>{const ok=!j.skill||(state.player.skills[j.skill]?.level??0)>=(j.minLevel??0);return row(j.name,j.icon,formatThb(freelancePay(state,j.id))+' / งาน · '+(ok?'พร้อมรับงาน':'ต้องฝึกทักษะเพิ่ม'),btn('รับงานประจำ','ACCEPT_RECURRING',j.id,age<j.minAge||!ok||gov));})}</CategoryPage>;
  }
  if(section==='business'){
  const current=BUSINESSES.find(j=>j.id===e.business?.businessId);

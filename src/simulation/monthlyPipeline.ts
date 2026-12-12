@@ -1,3 +1,5 @@
+import {advanceCreator} from '../domain/creator.ts';
+import {ASSET_OFFERS,acquireAsset} from '../domain/assetInventory.ts';
 import {advanceAssets} from '../domain/assetInventory.ts';
 import {coreLifeEvent} from './coreEvents.ts';
 import {ACTIVITIES} from '../content/activities.ts';
@@ -147,6 +149,7 @@ export function advanceSingleMonth(
 
   advanceHousehold(state);
   advanceAssets(state);
+  advanceCreator(state);
   const sideIncome=settleCareerMonth(state,domainEvents);
   advanceCore(state);
   for(const r of Object.values(state.player.routines??{})){
@@ -529,11 +532,12 @@ export function advanceSingleMonth(
 
   if (!school && eventRoll.value < triggerThreshold) {
     const eligible = LIFE_EVENTS.filter((evt) => {
+      if(!eligibleContext(state,evt))return false;
       if (evt.weight <= 0) return false;
       if (evt.unique && state.triggeredUniqueEvents.includes(evt.id)) return false;
       if (ageYears < evt.minAgeYears || ageYears > evt.maxAgeYears) return false;
       const lastTrig = state.eventCooldowns[evt.id];
-      if (lastTrig !== undefined && nextMonth - lastTrig < evt.cooldownMonths) return false;
+      if (lastTrig !== undefined && nextMonth - lastTrig < Math.max(72,evt.cooldownMonths)) return false;
       if (evt.requiresEmployed && !state.player.employment && !state.player.govService) return false;
       if (evt.requiresGovBranch && state.player.govService?.branch !== evt.requiresGovBranch) return false;
       if (evt.requiresEconomyBelow !== undefined && state.world.economyIndex >= evt.requiresEconomyBelow) return false;
@@ -557,8 +561,8 @@ export function advanceSingleMonth(
         choices: evt.choices,
         remainingYearTicksAfter,
       };
-      state.pendingEvents = [pending];
-      state.phase = 'AWAITING_EVENT';
+      if(evt.choices.length===1&&!evt.choices[0].minCashSatang&&!evt.choices[0].effects.followUpEventId){state=applyAutomaticEvent(state,pending);domainEvents.push({type:'EVENT',message:evt.choices[0].effects.logText});}
+      else{state.pendingEvents = [pending];state.phase = 'AWAITING_EVENT';}
     }
   }
 
@@ -571,4 +575,22 @@ export function advanceSingleMonth(
   // Step 7: Commit revision
   state.revision += 1;
   return { state, domainEvents };
+}
+
+export function eligibleContext(s:GameState,e:EventDefinition){
+ const alive=s.social.relationships.filter(r=>r.alive),p=s.player;
+ if(e.id==='evt.old_friend_reunion'&&!alive.some(r=>r.relation==='FRIEND'))return false;
+ if(e.id==='evt.v3.gift_watch'&&!p.education.transcripts.some(t=>t.graduated&&s.simulationMonth-t.completedMonth<=12))return false;
+ if(e.id==='evt.economy_downturn'&&s.world.economyIndex>=97)return false;
+ switch(e.context){case 'SCHOOL':return !!p.education.currentEnrollment;case 'FAMILY':return alive.some(r=>r.relation==='FATHER'||r.relation==='MOTHER');case 'STRESS':return getEffectiveStat(s,'stress')>=60||scheduleLoad(s).total>=70;case 'VEHICLE':return (s.finance.assets??[]).some(a=>a.kind==='CAR'||a.kind==='MOTORCYCLE');case 'SAVINGS':return s.finance.cashSatang>0;case 'PARTNER':return alive.some(r=>['PARTNER','SPOUSE'].includes(r.relation));case 'CHILD':return alive.some(r=>r.relation==='CHILD'&&r.ageMonths<216);case 'PET':return alive.some(r=>r.relation==='PET');case 'ROUTINE':return Object.keys(p.routines??{}).length>0;case 'BUSINESS':return !!p.careerExtras?.business;case 'FREELANCE':return !!p.careerExtras?.freelance;case 'HEALTHY':return getEffectiveStat(s,'health')>=75;case 'DEBT':return s.finance.cashSatang<0||s.finance.loans.length>0;default:return true;}
+}
+export function applyAutomaticEvent(s:GameState,p:PendingEventInstance){
+ const eff=p.choices[0].effects;let state=s;
+ if(eff.cashDeltaSatang)state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'EVENT',amountSatang:eff.cashDeltaSatang,sourceId:p.eventId,description:p.title,txSeq:8800});
+ for(const [k,d] of Object.entries(eff.statDeltas??{}))if(d!==undefined)state=applyStatDelta(state,k as PrimaryStatKey|SecondaryStatKey,d);
+ for(const [k,d] of Object.entries(eff.skillXpDeltas??{}))state=addSkillXp(state,k,d);
+ if(eff.giftAssetId){const a=ASSET_OFFERS.find(a=>a.id===eff.giftAssetId);if(a)acquireAsset(state,a,'gift-'+p.eventInstanceId,'GIFT');}
+ if(eff.addConditionId==='cond.sprained_ankle')state.player.health.conditions.push({id:'cond.sprained_ankle',name:'ข้อเท้าแพลง',severity:'MILD',startedMonth:state.simulationMonth,remainingMonths:2,blocksPhysicalActivities:true,monthlyTreatmentCostSatang:30000});
+ state.timeline=appendTimeline(state.timeline,{month:state.simulationMonth,ageYears:getAgeInYears(state.simulationMonth,state.player.birthMonth),type:'EVENT',title:p.title,detail:eff.logText});
+ return state;
 }

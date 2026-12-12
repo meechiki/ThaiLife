@@ -112,6 +112,7 @@ export interface Person {
   lifestyle?: Lifestyle;
   employment?: EmploymentContract;
   careerExtras?: CareerExtras;
+  creator?: Record<string,{followers:number;posts:number;lastPostYear:number;incomeSatang:number}>;
   workHistory: WorkHistoryRecord[];
   govService?: GovernmentServiceRecord;
   health: {
@@ -135,14 +136,14 @@ export interface CoreStats {
 }
 export interface CareerExtras {
   partTime?: { jobId:string; startedMonth:number };
-  freelance?: { jobId:string; acceptedMonth:number };
+  freelance?: { jobId:string; acceptedMonth:number; recurring?:boolean };
   business?: { businessId:string; startedMonth:number; manager:boolean };
   freelanceCompleted:number;
   freelanceReputation:number;
   workActionsMonth?:number;
   workActions?:string[];
 }
-export type CareerAction = 'START_PARTTIME'|'QUIT_PARTTIME'|'ACCEPT_FREELANCE'|'CANCEL_FREELANCE'|'OPEN_BUSINESS'|'CLOSE_BUSINESS'|'HIRE_MANAGER'|'FIRE_MANAGER'|'WORK_HARD'|'REST'|'ASK_RAISE';
+export type CareerAction = 'START_PARTTIME'|'QUIT_PARTTIME'|'ACCEPT_FREELANCE'|'ACCEPT_RECURRING'|'CANCEL_FREELANCE'|'OPEN_BUSINESS'|'CLOSE_BUSINESS'|'HIRE_MANAGER'|'FIRE_MANAGER'|'WORK_HARD'|'REST'|'ASK_RAISE';
 export interface EnrollmentRecord {
   programId: string;
   enrolledMonth: number;
@@ -341,6 +342,9 @@ export interface EventEffect {
   routineOffer?: string;
   giftAssetId?: string;
   relationshipChange?: {personId:string;delta:number};
+  attendanceDelta?:number;
+  performanceDelta?:number;
+  condition?:{id:string;name:string;months:number;costSatang:number};
   financialRelief?: 'FAMILY'|'FRUGAL'|'BANK'|'ACCEPT';
 }
 
@@ -446,6 +450,7 @@ export interface EventDefinition {
   minAgeYears: number;
   maxAgeYears: number;
   requiresEmployed?: boolean;
+  context?: 'SCHOOL'|'FAMILY'|'STRESS'|'VEHICLE'|'SAVINGS'|'PARTNER'|'CHILD'|'PET'|'ROUTINE'|'BUSINESS'|'FREELANCE'|'HEALTHY'|'DEBT';
   requiresGovBranch?: GovBranch;
   requiresEconomyBelow?: number;
   choices: EventChoice[];
@@ -460,6 +465,7 @@ export type GameCommand =
   | { type:'SET_DIET'; commandId:string; actorId:string; expectedRevision:number; diet:Diet }
   | { type:'ASSET_TRADE'; commandId:string; actorId:string; expectedRevision:number; action:'BUY'|'SELL'; targetId:string }
   | { type:'MARKET_TRADE'; commandId:string; actorId:string; expectedRevision:number; action:'BUY'|'SELL'; targetId:string;units:number }
+  | { type:'CREATOR_ACTION'; commandId:string; actorId:string; expectedRevision:number; platform:string; action:'CREATE'|'POST' }
   | { type:'SOCIAL_ACTION'; commandId:string; actorId:string; expectedRevision:number; action:'MEET'|'ADOPT'|'DATE'|'MARRY'|'BREAKUP'|'CHILD';targetId?:string }
   | { type:'BANK_TRANSFER'; commandId:string; actorId:string; expectedRevision:number; direction:'DEPOSIT'|'WITHDRAW'; amountSatang:number }
   | { type: 'ADVANCE_MONTH'; commandId: string; actorId: string; expectedRevision: number }

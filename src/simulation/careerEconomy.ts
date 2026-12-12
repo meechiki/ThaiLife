@@ -56,7 +56,7 @@ export function settleCareerMonth(s:GameState,events:DomainEvent[]){
    if(good){const pay=freelancePay(s,j.id);book(pay,j.id,'ค่าจ้างฟรีแลนซ์ '+j.name,'FREELANCE');extraGross+=pay;e.freelanceCompleted++;e.freelanceReputation=clampStat(e.freelanceReputation+4);journal('ส่งงาน '+j.name+' สำเร็จ','ได้รับ '+formatThb(pay));}
    else{e.freelanceReputation=clampStat(e.freelanceReputation-6);journal('ส่งงาน '+j.name+' ไม่สำเร็จ','ไม่ได้รับค่าจ้าง');}
   }
-  e.freelance=undefined;
+  if(!e.freelance?.recurring)e.freelance=undefined;
  }
  if(e.business){
   const j=BUSINESSES.find(j=>j.id===e.business?.businessId);

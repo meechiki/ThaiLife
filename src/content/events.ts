@@ -5,6 +5,7 @@ export const LIFE_EVENTS: readonly EventDefinition[] = [
   // --- CHAIN 1: ทุนการศึกษา & โครงงานวิทยาศาสตร์ (3 ขั้น) ---
   {
     id: 'evt.chain_science_1',
+    context:'SCHOOL',
     type: 'CHAIN',
     title: 'ชวนเข้าชมรมโครงงานวิทยาศาสตร์',
     description: 'คุณครูชวนคุณเข้าร่วมทีมแข่งขันโครงงานระดับจังหวัด แต่ต้องใช้เวลาหลังเลิกเรียนพอสมควร',
@@ -95,6 +96,7 @@ export const LIFE_EVENTS: readonly EventDefinition[] = [
   // --- CHAIN 2: ทางแยกชีวิตวัย 22-25 (เอกชน vs ราชการ) ---
   {
     id: 'evt.chain_crossroad_1',
+    requiresEmployed:true,
     type: 'CHAIN',
     title: 'ทางแยกสำคัญ: งานบริษัทเทคฯ หรือ เตรียมสอบราชการ',
     description: 'รุ่นพี่ชวนไปสัมภาษณ์สตาร์ทอัพเงินเดือนดี แต่ครอบครัวอยากให้ลองเตรียมตัวสอบรับราชการเพื่อความมั่นคง',
@@ -153,6 +155,7 @@ export const LIFE_EVENTS: readonly EventDefinition[] = [
   // --- CHAIN 3: วิกฤตสุขภาพ & การฟื้นฟู ---
   {
     id: 'evt.chain_burnout_1',
+    context:'STRESS',
     type: 'CHAIN',
     title: 'สัญญาณเตือนภาวะหมดไฟ (Burnout)',
     description: 'ช่วงนี้คุณทำงานและเรียนหนักติดต่อกันจนเริ่มปวดหลังเรื้อรังและนอนไม่หลับ',
@@ -233,6 +236,7 @@ export const LIFE_EVENTS: readonly EventDefinition[] = [
   },
   {
     id: 'evt.child_sports_day',
+    context:'SCHOOL',
     type: 'LIFE_STAGE',
     title: 'งานกีฬาสีประจำปีโรงเรียน',
     description: 'ครูพละชวนคุณลงแข่งวิ่งผลัด 4×100 เมตรในงานกีฬาสี',
@@ -250,12 +254,13 @@ export const LIFE_EVENTS: readonly EventDefinition[] = [
       {
         id: 'cheer_team',
         label: 'ช่วยเป็นกองเชียร์และดูแลน้ำดื่ม',
-        effects: { statDeltas: { communication: 3, charisma: 2 }, logText: 'ช่วยงานกองเชียร์และได้เพื่อนใหม่หลายคน' },
+        effects: { statDeltas: { communication: 3, charisma: 2 }, logText: 'ช่วยงานกองเชียร์และได้ฝึกพูดคุยกับเพื่อนร่วมโรงเรียน' },
       },
     ],
   },
   {
     id: 'evt.teen_tutor',
+    context:'SCHOOL',
     type: 'LIFE_STAGE',
     title: 'ติวเข้มก่อนสอบเข้ามัธยม/มหาวิทยาลัย',
     description: 'เพื่อนชวนไปติวกลุ่มช่วงวันหยุดเพื่อเตรียมสอบแข่งขัน',
@@ -280,6 +285,7 @@ export const LIFE_EVENTS: readonly EventDefinition[] = [
   },
   {
     id: 'evt.teen_parttime_cafe',
+    context:'SCHOOL',
     type: 'LIFE_STAGE',
     title: 'โอกาสฝึกงานพาร์ทไทม์ช่วงปิดเทอม',
     description: 'ร้านคาเฟ่แถวบ้านประกาศรับเด็กพาร์ทไทม์ช่วงปิดเทอม',
@@ -303,6 +309,7 @@ export const LIFE_EVENTS: readonly EventDefinition[] = [
   },
   {
     id: 'evt.songkran_home',
+    context:'FAMILY',
     type: 'FAMILY',
     title: 'เทศกาลสงกรานต์กลับบ้านเยี่ยมครอบครัว',
     description: 'ถึงช่วงวันหยุดยาวสงกรานต์ ครอบครัวรอคุณกลับไปรดน้ำดำหัวที่บ้าน',
@@ -351,6 +358,7 @@ export const LIFE_EVENTS: readonly EventDefinition[] = [
   },
   {
     id: 'evt.traffic_fine',
+    context:'VEHICLE',
     type: 'RANDOM',
     title: 'ใบสั่งจราจรไม่คาดคิด',
     description: 'คุณเผลอจอดในจุดห้ามจอดชั่วคราว โดนเจ้าหน้าที่ออกใบสั่งปรับ 500 บาท',
@@ -373,7 +381,7 @@ export const LIFE_EVENTS: readonly EventDefinition[] = [
     title: 'ถูกรางวัลเลขท้าย 2 ตัว!',
     description: 'สลากกินแบ่งรัฐบาลที่คุณซื้อไว้บังเอิญถูกรางวัลเลขท้าย 2 ตัว รับเงินรางวัล 2,000 บาท',
     priority: 30,
-    weight: 10,
+    weight: 0,
     cooldownMonths: 24,
     minAgeYears: 20,
     maxAgeYears: 90,
@@ -533,6 +541,7 @@ export const LIFE_EVENTS: readonly EventDefinition[] = [
   },
   {
     id: 'evt.health_checkup_good',
+    context:'HEALTHY',
     type: 'HEALTH',
     title: 'ผลตรวจสุขภาพประจำปีดีเยี่ยม',
     description: 'แพทย์ชมว่าค่าความดันและผลเลือดของคุณอยู่ในเกณฑ์ดีมาก',
@@ -700,4 +709,26 @@ export const LIFE_EVENTS: readonly EventDefinition[] = [
       },
     ],
   },
+  {"id":"evt.v3.school_absence","type":"RANDOM","title":"ครูเรียกคุยเรื่องขาดเรียน","description":"ครูถามว่าคุณจัดการภาระเรียนกับกิจกรรมไหวหรือไม่","minAgeYears":7,"maxAgeYears":25,"context":"SCHOOL","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"plan","label":"จัดตารางและตั้งใจเข้าเรียน","effects":{"logText":"จัดตารางและตั้งใจเข้าเรียน","attendanceDelta":8,"statDeltas":{"discipline":3,"stress":3}}},{"id":"ignore","label":"ยังไม่เปลี่ยนแผน","effects":{"logText":"ยังไม่เปลี่ยนแผน","attendanceDelta":-5,"statDeltas":{"stress":-2}}}]},
+  {"id":"evt.v3.school_report","type":"RANDOM","title":"โอกาสปรับปรุงผลการเรียน","description":"ครูให้เวลาทบทวนบทเรียนเพิ่มเติม","minAgeYears":7,"maxAgeYears":25,"context":"SCHOOL","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"study","label":"ใช้เวลาทบทวนและส่งงาน","effects":{"logText":"ใช้เวลาทบทวนและส่งงาน","attendanceDelta":5,"statDeltas":{"intelligence":3,"stress":4}}},{"id":"rest","label":"พักผ่อนและยอมรับผลเดิม","effects":{"logText":"พักผ่อนและยอมรับผลเดิม","statDeltas":{"happiness":3,"stress":-3}}}]},
+  {"id":"evt.v3.school_club","type":"RANDOM","title":"เพื่อนชวนเข้าชมรม","description":"โรงเรียนกำลังเปิดรับสมาชิกชมรม","minAgeYears":7,"maxAgeYears":22,"context":"SCHOOL","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"join","label":"ลองเข้าร่วมชมรมวิทยาศาสตร์","effects":{"logText":"ลองเข้าร่วมชมรมวิทยาศาสตร์","routineOffer":"act.science","statDeltas":{"happiness":2}}},{"id":"no","label":"ยังไม่สมัคร","effects":{"logText":"ยังไม่สมัคร","statDeltas":{"stress":-2}}}],"unique":true},
+  {"id":"evt.v3.sport_opportunity","type":"RANDOM","title":"โอกาสฝึกกับนักกีฬารุ่นพี่","description":"รุ่นพี่ชวนเข้าร่วมการฝึกพิเศษ","minAgeYears":8,"maxAgeYears":30,"context":"ROUTINE","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"train","label":"ฝึกและเรียนรู้เทคนิค","effects":{"logText":"ฝึกและเรียนรู้เทคนิค","statDeltas":{"fitness":3,"agility":3,"stress":3}}},{"id":"rest","label":"พักฟื้นตามตาราง","effects":{"logText":"พักฟื้นตามตาราง","statDeltas":{"health":3,"stress":-3}}}]},
+  {"id":"evt.v3.friend_project","type":"RANDOM","title":"ทำงานกลุ่มกับเพื่อน","description":"สมาชิกกลุ่มขอให้คุณช่วยจัดการงาน","minAgeYears":10,"maxAgeYears":25,"context":"SCHOOL","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"lead","label":"รับหน้าที่ประสานงาน","effects":{"logText":"รับหน้าที่ประสานงาน","statDeltas":{"leadership":4,"communication":3,"stress":4}}},{"id":"support","label":"ช่วยเฉพาะงานส่วนของตัวเอง","effects":{"logText":"ช่วยเฉพาะงานส่วนของตัวเอง","statDeltas":{"discipline":2,"stress":-1}}}]},
+  {"id":"evt.v3.family_time","type":"RANDOM","title":"ผู้ปกครองอยากใช้เวลาด้วยกัน","description":"ช่วงนี้ครอบครัวไม่ค่อยได้ทำกิจกรรมร่วมกัน","minAgeYears":6,"maxAgeYears":65,"context":"FAMILY","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"visit","label":"จัดเวลาให้ครอบครัว","effects":{"logText":"จัดเวลาให้ครอบครัว","memoryNote":"ใช้เวลาร่วมกัน","statDeltas":{"happiness":5,"stress":-3}}},{"id":"busy","label":"ขอเลื่อนไปวันอื่น","effects":{"logText":"ขอเลื่อนไปวันอื่น","statDeltas":{"stress":2}}}]},
+  {"id":"evt.v3.parent_health","type":"RANDOM","title":"ผู้ปกครองอยากตรวจสุขภาพ","description":"ครอบครัวขอให้คุณช่วยจัดการเรื่องนัดตรวจ","minAgeYears":18,"maxAgeYears":75,"context":"FAMILY","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"help","label":"ช่วยค่าเดินทางและตรวจสุขภาพ","effects":{"logText":"ช่วยค่าเดินทางและตรวจสุขภาพ","cashDeltaSatang":-100000,"memoryNote":"ช่วยดูแลผู้ปกครอง","statDeltas":{"happiness":3}},"minCashSatang":100000},{"id":"contact","label":"ช่วยประสานงานโดยไม่จ่ายเงิน","effects":{"logText":"ช่วยประสานงานโดยไม่จ่ายเงิน","memoryNote":"ช่วยประสานงานให้ครอบครัว","statDeltas":{"communication":2}}}]},
+  {"id":"evt.v3.gift_ring","type":"RANDOM","title":"ของขวัญจากครอบครัว","description":"ญาติเตรียมของขวัญเล็ก ๆ ให้ในวันสำคัญ","minAgeYears":6,"maxAgeYears":35,"context":"FAMILY","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"accept","label":"รับแหวนเป็นของขวัญ","effects":{"logText":"รับแหวนเป็นของขวัญ","giftAssetId":"ring","statDeltas":{"happiness":5}}}],"unique":true},
+  {"id":"evt.v3.gift_watch","type":"RANDOM","title":"ของขวัญวันสำเร็จการศึกษา","description":"ครอบครัวอยากมอบนาฬิกาเป็นที่ระลึก","minAgeYears":18,"maxAgeYears":26,"context":"FAMILY","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"accept","label":"รับนาฬิกา","effects":{"logText":"รับนาฬิกา","giftAssetId":"watch","statDeltas":{"happiness":5}}}],"unique":true},
+  {"id":"evt.v3.new_role","type":"RANDOM","title":"หัวหน้าเสนอหน้าที่เพิ่ม","description":"คุณได้รับโอกาสรับผิดชอบงานสำคัญ","minAgeYears":20,"maxAgeYears":60,"priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"accept","label":"รับผิดชอบงานเพิ่ม","effects":{"logText":"รับผิดชอบงานเพิ่ม","performanceDelta":8,"statDeltas":{"stress":8,"leadership":3}}},{"id":"decline","label":"ทำงานตามหน้าที่เดิม","effects":{"logText":"ทำงานตามหน้าที่เดิม","statDeltas":{"stress":-3}}}],"requiresEmployed":true},
+  {"id":"evt.v3.work_error","type":"RANDOM","title":"เกิดข้อผิดพลาดในการทำงาน","description":"คุณต้องตัดสินใจว่าจะรับมือกับข้อผิดพลาดอย่างไร","minAgeYears":18,"maxAgeYears":65,"priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"report","label":"รายงานและแก้ปัญหา","effects":{"logText":"รายงานและแก้ปัญหา","performanceDelta":4,"statDeltas":{"integrity":4,"stress":4}}},{"id":"delay","label":"ผัดวันแก้ไข","effects":{"logText":"ผัดวันแก้ไข","performanceDelta":-8,"statDeltas":{"stress":3}}}],"requiresEmployed":true},
+  {"id":"evt.v3.training_course","type":"RANDOM","title":"นายจ้างเสนออบรมเพิ่มเติม","description":"มีหลักสูตรพัฒนาทักษะสำหรับพนักงาน","minAgeYears":18,"maxAgeYears":60,"priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"join","label":"เข้าร่วมอบรม","effects":{"logText":"เข้าร่วมอบรม","performanceDelta":3,"statDeltas":{"intelligence":3,"technicalSkill":3,"stress":2}}},{"id":"no","label":"ไม่เข้าร่วม","effects":{"logText":"ไม่เข้าร่วม","statDeltas":{"stress":-2}}}],"requiresEmployed":true},
+  {"id":"evt.v3.vehicle_service","type":"RANDOM","title":"ยานพาหนะต้องตรวจเช็ก","description":"พบอาการสึกหรอจากการใช้งาน","minAgeYears":18,"maxAgeYears":85,"context":"VEHICLE","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"repair","label":"ตรวจเช็กและซ่อมบำรุง","effects":{"logText":"ตรวจเช็กและซ่อมบำรุง","cashDeltaSatang":-250000,"statDeltas":{"stress":-2}},"minCashSatang":250000},{"id":"delay","label":"เลื่อนการตรวจเช็ก","effects":{"logText":"เลื่อนการตรวจเช็ก","statDeltas":{"stress":4}}}]},
+  {"id":"evt.v3.partner_time","type":"RANDOM","title":"คนรักอยากมีเวลาให้กัน","description":"คนรักบอกว่าช่วงนี้พบกันน้อยลง","minAgeYears":15,"maxAgeYears":85,"context":"PARTNER","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"talk","label":"จัดเวลาและพูดคุยกัน","effects":{"logText":"จัดเวลาและพูดคุยกัน","statDeltas":{"happiness":5,"stress":-4}}},{"id":"busy","label":"ขอจัดการงานก่อน","effects":{"logText":"ขอจัดการงานก่อน","statDeltas":{"stress":3,"happiness":-2}}}]},
+  {"id":"evt.v3.child_school","type":"RANDOM","title":"ลูกขออุปกรณ์การเรียน","description":"ลูกต้องการของใช้สำหรับเรียน","minAgeYears":20,"maxAgeYears":85,"context":"CHILD","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"buy","label":"สนับสนุนอุปกรณ์","effects":{"logText":"สนับสนุนอุปกรณ์","cashDeltaSatang":-150000,"statDeltas":{"happiness":4}},"minCashSatang":150000},{"id":"reuse","label":"ใช้ของเดิมเท่าที่มี","effects":{"logText":"ใช้ของเดิมเท่าที่มี","statDeltas":{"financialLiteracy":2}}}]},
+  {"id":"evt.v3.pet_check","type":"RANDOM","title":"สัตว์เลี้ยงถึงกำหนดตรวจสุขภาพ","description":"สัตว์เลี้ยงควรได้รับการดูแลตามวัย","minAgeYears":18,"maxAgeYears":90,"context":"PET","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"vet","label":"พาไปตรวจสุขภาพ","effects":{"logText":"พาไปตรวจสุขภาพ","cashDeltaSatang":-80000,"statDeltas":{"happiness":3,"stress":-2}},"minCashSatang":80000},{"id":"watch","label":"สังเกตอาการที่บ้าน","effects":{"logText":"สังเกตอาการที่บ้าน","statDeltas":{"stress":2}}}]},
+  {"id":"evt.v3.debt_plan","type":"RANDOM","title":"ทบทวนแผนชำระหนี้","description":"ค่าใช้จ่ายกับภาระหนี้ทำให้การเงินตึงตัว","minAgeYears":18,"maxAgeYears":90,"context":"DEBT","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"reduce","label":"ลดระดับค่าครองชีพ","effects":{"logText":"ลดระดับค่าครองชีพ","financialRelief":"FRUGAL","statDeltas":{"discipline":3}}},{"id":"keep","label":"ยังใช้ชีวิตแบบเดิม","effects":{"logText":"ยังใช้ชีวิตแบบเดิม","statDeltas":{"stress":5}}}]},
+  {"id":"evt.v3.stress_sleep","type":"RANDOM","title":"นอนไม่หลับจากภาระงาน","description":"ความเครียดเริ่มรบกวนการพักผ่อน","minAgeYears":15,"maxAgeYears":80,"context":"STRESS","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"rest","label":"จัดเวลาพักและผ่อนคลาย","effects":{"logText":"จัดเวลาพักและผ่อนคลาย","statDeltas":{"stress":-12,"health":3}}},{"id":"push","label":"ฝืนทำงานต่อ","effects":{"logText":"ฝืนทำงานต่อ","statDeltas":{"stress":8,"health":-4},"condition":{"id":"cond.insomnia","name":"นอนไม่หลับ","months":3,"costSatang":20000}}}]},
+  {"id":"evt.v3.business_cost","type":"RANDOM","title":"ต้นทุนกิจการเพิ่มขึ้น","description":"ผู้จัดหาสินค้าเสนอราคาสูงขึ้น","minAgeYears":20,"maxAgeYears":85,"context":"BUSINESS","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"pay","label":"ลงทุนปรับปรุงการจัดการ","effects":{"logText":"ลงทุนปรับปรุงการจัดการ","cashDeltaSatang":-500000,"statDeltas":{"financialLiteracy":4,"stress":-2}},"minCashSatang":500000},{"id":"cut","label":"ลดรายจ่ายและปรับแผน","effects":{"logText":"ลดรายจ่ายและปรับแผน","statDeltas":{"financialLiteracy":2,"stress":4}}}]},
+  {"id":"evt.v3.freelance_client","type":"RANDOM","title":"ลูกค้าขอแก้งาน","description":"ลูกค้าต้องการให้ปรับรายละเอียดเพิ่มเติม","minAgeYears":15,"maxAgeYears":80,"context":"FREELANCE","priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"revise","label":"ยอมปรับงานเพิ่มเติม","effects":{"logText":"ยอมปรับงานเพิ่มเติม","statDeltas":{"communication":4,"stress":4}}},{"id":"discuss","label":"เจรจาขอบเขตงาน","effects":{"logText":"เจรจาขอบเขตงาน","statDeltas":{"communication":2,"financialLiteracy":2}}}]},
+  {"id":"evt.v3.elder_activity","type":"RANDOM","title":"ชวนทำกิจกรรมชุมชน","description":"เพื่อนวัยใกล้กันชวนออกกำลังกายเบา ๆ","minAgeYears":60,"maxAgeYears":100,"priority":40,"weight":14,"cooldownMonths":96,"choices":[{"id":"join","label":"เข้าร่วมกิจกรรม","effects":{"logText":"เข้าร่วมกิจกรรม","statDeltas":{"health":3,"happiness":5}}},{"id":"rest","label":"พักอยู่บ้าน","effects":{"logText":"พักอยู่บ้าน","statDeltas":{"stress":-4}}}]},
+  {"id":"evt.v3.health_check","type":"RANDOM","title":"ผลตรวจพบความดันสูง","description":"แพทย์แนะนำให้ติดตามสุขภาพอย่างต่อเนื่อง","minAgeYears":40,"maxAgeYears":90,"priority":40,"weight":14,"cooldownMonths":72,"choices":[{"id":"care","label":"เริ่มดูแลและติดตามผล","effects":{"logText":"เริ่มดูแลและติดตามผล","cashDeltaSatang":-60000,"condition":{"id":"cond.hypertension","name":"ความดันโลหิตสูง","months":120,"costSatang":30000},"statDeltas":{"health":-2}},"minCashSatang":60000},{"id":"delay","label":"ยังไม่เข้ารับการติดตาม","effects":{"logText":"ยังไม่เข้ารับการติดตาม","condition":{"id":"cond.hypertension","name":"ความดันโลหิตสูง","months":120,"costSatang":0},"statDeltas":{"health":-6,"stress":4}}}],"unique":true},
 ];

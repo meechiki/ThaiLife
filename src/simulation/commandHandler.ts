@@ -1,3 +1,4 @@
+import {creatorAction} from '../domain/creator.ts';
 import {ASSET_OFFERS,acquireAsset,MARKET,marketPrice} from '../domain/assetInventory.ts';
 import {socialAction} from '../domain/socialLife.ts';
 import {activityCount,countActivity,annualSkillGain,applyCoreActivity,ensureCore,parentSupports,LIFESTYLES} from '../domain/coreStats.ts';
@@ -85,6 +86,7 @@ export function executeCommand(currentState: GameState, command: GameCommand): C
 
   switch (command.type) {
     case 'ASSET_TRADE':case 'MARKET_TRADE':return tradeAsset(currentState,command);
+    case 'CREATOR_ACTION':{const s=structuredClone(currentState);const result=creatorAction(s,command);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
     case 'SOCIAL_ACTION':{const s=structuredClone(currentState);const result=socialAction(s,command);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
     case 'SET_ROUTINE':case 'SET_LIFESTYLE':case 'SET_DIET':case 'BANK_TRANSFER':
       return handleCoreCommand(currentState,command);
@@ -153,9 +155,15 @@ function handleResolveEventChoice(
   const eff = choice.effects;
   if(eff.giftAssetId){const a=ASSET_OFFERS.find(a=>a.id===eff.giftAssetId);if(a)acquireAsset(state,a,'gift-'+pending.eventInstanceId,'GIFT');}
   if(eff.relationshipChange){const r=state.social.relationships.find(r=>r.personId===eff.relationshipChange!.personId&&r.alive);if(r)r.affinity=Math.max(-100,Math.min(100,r.affinity+eff.relationshipChange.delta));}
+  if(eff.attendanceDelta&&state.player.education.currentEnrollment)state.player.education.currentEnrollment.attendance=Math.max(0,Math.min(100,state.player.education.currentEnrollment.attendance+eff.attendanceDelta));
+  if(eff.performanceDelta){const job=state.player.govService??state.player.employment;if(job)job.performanceScore=Math.max(0,Math.min(100,job.performanceScore+eff.performanceDelta));}
+  if(eff.condition&&!state.player.health.conditions.some(c=>c.id===eff.condition!.id))state.player.health.conditions.push({id:eff.condition.id,name:eff.condition.name,severity:'MODERATE',startedMonth:state.simulationMonth,remainingMonths:eff.condition.months,blocksPhysicalActivities:false,monthlyTreatmentCostSatang:eff.condition.costSatang});
   if(eff.memoryNote)for(const r of state.social.relationships.filter(isGuardian)){r.memories.unshift(eff.memoryNote);r.affinity=Math.min(100,r.affinity+4);}
   const schoolOutcome = eff.educationChoice ? resolveSchoolChoice(state,pending.eventId,eff.educationChoice) : undefined;
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
+  if(pending.eventId==='evt.v3.partner_time'){const partner=state.social.relationships.find(r=>r.alive&&['PARTNER','SPOUSE'].includes(r.relation));if(partner)partner.affinity=Math.max(-100,Math.min(100,partner.affinity+(choice.id==='talk'?6:-5)));}
+  if(pending.eventId==='evt.v3.child_school'){const child=state.social.relationships.find(r=>r.alive&&r.relation==='CHILD');if(child)child.affinity=Math.min(100,child.affinity+(choice.id==='buy'?5:1));}
+  if(pending.eventId==='evt.v3.pet_check'){const pet=state.social.relationships.find(r=>r.alive&&r.relation==='PET');if(pet)pet.health=Math.max(0,Math.min(100,(pet.health??80)+(choice.id==='vet'?8:-2)));}
   if(eff.routineOffer){
    const a=ACTIVITIES.find(a=>a.id===eff.routineOffer);
    if(a&&ageYears<18&&ageYears>=a.minAgeYears&&ageYears<=a.maxAgeYears&&householdCanFund(state,a.costSatang*4)){
@@ -682,13 +690,13 @@ function handleCareerAction(current:GameState,cmd:Extract<GameCommand,{type:'CAR
    if(!e.partTime)return fail('INVALID_STATE','ยังไม่มีงานพาร์ทไทม์');
    const j=PART_TIME.find(j=>j.id===e.partTime?.jobId);record('พาร์ทไทม์ '+(j?.name??e.partTime.jobId),j?.name??'นายจ้าง',e.partTime.startedMonth);e.partTime=undefined;message='ลาออกจากงานพาร์ทไทม์';break;
   }
-  case 'ACCEPT_FREELANCE':{
+  case 'ACCEPT_FREELANCE':case 'ACCEPT_RECURRING':{
    const j=FREELANCE.find(j=>j.id===cmd.targetId);if(!j)return fail('NOT_FOUND','ไม่พบงาน');
    if(age<j.minAge)return fail('AGE_REQUIREMENT_NOT_MET','อายุไม่ถึงเกณฑ์');
    if(state.player.govService)return fail('INVALID_STATE','งานเสริมระหว่างรับราชการต้องได้รับอนุญาต เกมยังไม่รองรับ');
    if(e.freelance)return fail('INVALID_STATE','มีงานที่รอส่งอยู่แล้ว');
    if(j.skill&&(state.player.skills[j.skill]?.level??0)<(j.minLevel??0))return fail('MISSING_PREREQUISITE','ต้องฝึกทักษะเพิ่มเติม');
-   e.freelance={jobId:j.id,acceptedMonth:state.simulationMonth};message='รับงาน '+j.name+' รอส่งงานเมื่อเวลาเดิน';break;
+   e.freelance={jobId:j.id,acceptedMonth:state.simulationMonth,recurring:cmd.action==='ACCEPT_RECURRING'};message='รับงาน '+j.name+' รอส่งงานเมื่อเวลาเดิน';break;
   }
   case 'CANCEL_FREELANCE':if(!e.freelance)return fail('INVALID_STATE','ไม่มีงานที่รับไว้');e.freelance=undefined;e.freelanceReputation=Math.max(0,e.freelanceReputation-3);message='ยกเลิกงานฟรีแลนซ์';break;
   case 'OPEN_BUSINESS':{
