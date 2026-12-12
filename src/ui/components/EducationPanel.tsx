@@ -16,6 +16,7 @@ interface EducationPanelProps {
 
 export function EducationPanel({ state, onEnroll,onLife }: EducationPanelProps) {
   const [useLoan, setUseLoan] = useState(false);
+  const [bachelorOpen,setBachelorOpen]=useState(false);
   const [funding,setFunding]=useState<'FAMILY'|'SELF'|'SCHOLARSHIP'>('FAMILY');
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
   const intel = getEffectiveStat(state, 'intelligence');
@@ -23,6 +24,8 @@ export function EducationPanel({ state, onEnroll,onLife }: EducationPanelProps) 
   const currentProg = current ? EDUCATION_PROGRAMS.find((p) => p.id === current.programId) : undefined;
 
   const availablePrograms=EDUCATION_PROGRAMS.filter(p=>ageYears>=p.minAgeYears&&ageYears<=p.maxAgeYears&&p.requiredDegreeIds.every(r=>hasEquivalentDegree(state.player.education.completedDegreeIds,r))&&!hasEquivalentDegree(state.player.education.completedDegreeIds,p.qualificationId??p.id)&&p.id!==current?.programId&&(!current||canTransferPrep(state,p)||canTransferSchool(state,p)));
+  const bachelorPrograms=availablePrograms.filter(p=>p.level==='BACHELOR');
+  const shownPrograms=availablePrograms.filter(p=>bachelorOpen?p.level==='BACHELOR':p.level!=='BACHELOR');
   const canLoan=availablePrograms.some(p=>p.allowsStudentLoan);
   const loan=canLoan&&useLoan;
   const payer=ageYears<15?'FAMILY':funding;
@@ -82,7 +85,9 @@ export function EducationPanel({ state, onEnroll,onLife }: EducationPanelProps) 
 
         <div className="space-y-2">
           {ageYears>=15&&<label className="block text-sm">ผู้รับผิดชอบค่าเรียน <select className="pixel-btn px-2" value={funding} onChange={e=>setFunding(e.target.value as typeof funding)}><option value="FAMILY">ขอผู้ปกครอง</option><option value="SELF">จ่ายเอง</option><option value="SCHOLARSHIP">ทุนเรียนดี</option></select></label>}
-          {availablePrograms.map((prog) => {
+          {bachelorPrograms.length>0&&<button type="button" className="menu-row w-full border-b text-left" onClick={()=>setBachelorOpen(v=>!v)}><span className="menu-icon">🎓</span><span className="flex-1"><strong>{bachelorOpen?'‹ กลับไปเลือกระดับการศึกษา':'ปริญญาตรี'}</strong>{!bachelorOpen&&<span className="block text-xs">เลือกสาขาและหลักสูตร · {bachelorPrograms.length} ตัวเลือก</span>}</span><span>{bachelorOpen?'':'›'}</span></button>}
+          {bachelorOpen&&<h3 className="font-bold">เลือกสาขาและหลักสูตรปริญญาตรี</h3>}
+          {shownPrograms.map((prog) => {
             const done = hasEquivalentDegree(state.player.education.completedDegreeIds,prog.qualificationId??prog.id);
             const ageOk = ageYears >= prog.minAgeYears && ageYears <= prog.maxAgeYears;
             const reqOk = prog.requiredDegreeIds.every((r) =>
