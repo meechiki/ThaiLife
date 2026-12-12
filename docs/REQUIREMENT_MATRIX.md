@@ -27,7 +27,7 @@
 | **REQ-13** | เศรษฐกิจระดับประเทศ/จังหวัด (77 จังหวัด, กลุ่มค่าภูมิภาค, เงินเฟ้อ, ดอกเบี้ย, อัตราว่างงาน) | `Original GDD` / `Proposed` | `simulation`, `content` | `WorldEconomy`, `Province` | ภาวะถดถอยกระทบอัตราว่างงาน/ค่าครองชีพจริง | **P4** |
 | **REQ-14** | สุขภาพ โรค อาการบาดเจ็บ และกิจกรรมทั่วไป (แยก Fatigue กับ Fitness) | `Original GDD` / `Proposed` | `simulation`, `content` | `HealthCondition`, `ActivityDefinition` | บาดเจ็บจำกัดกิจกรรม, ค่ารักษาหักบัญชีจริง | **P5** |
 | **REQ-15** | ครอบครัวพื้นฐาน + NPC พื้นฐาน + จบชีวิตพร้อม Life Summary | `Confirmed` / `Proposed` | `simulation`, `ui` | `RelationshipEdge`, `deceasedAt` | AC-10 (ตายแล้วหยุดทุกการกระทำ แสดงสรุปชีวิต) | **P5** |
-| **REQ-16** | Dynamic Events & Event Chains (40+ เหตุการณ์, 3+ chains ใน MVP) | `Proposed` | `simulation`, `content` | `EventDefinition`, `EventInstance` | AC-06 (เลือกซ้ำ/โหลดซ้ำไม่เกิดผลซ้ำ) | **P2–P5** |
+| **REQ-16** | Contextual Random Events (ไม่มี scripted chain; ลดซ้ำและ popup) | `Confirmed` | `simulation`, `content` | `EventDefinition`, `EventInstance` | AC-06 (เลือกซ้ำ/โหลดซ้ำไม่เกิดผลซ้ำ) | **P2–P5** |
 | **REQ-17** | ระบบรุ่นลูก/มรดก (Estate Settlement & Legacy Play) | `Confirmed (Deferred)` | `simulation`, `domain` | `EstateRecord`, `Ownership` | เล่นต่อรุ่นลูกโดยคง `worldId` และประวัติโลก | **P6** |
 | **REQ-18** | ลงทุน/อสังหาฯ, ธุรกิจ (Micro–Conglomerate), กีฬาอาชีพ, การเมือง/กฎหมาย | `Original GDD` | `simulation`, `content` | `AssetInstance`, `BusinessInstance` | ทดสอบเฉพาะกลุ่มเมื่อเปิดระยะขยาย | **P6** |
 | **REQ-19** | Cloud Save & Authentication | `Confirmed (Deferred)` | `infrastructure` | `CloudAdapter`, `AuthSession` | Conflict resolution ไม่ merge เงิน/เวลาอัตโนมัติ | **P6** |
