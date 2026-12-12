@@ -1,0 +1,21 @@
+import {it,expect} from 'vitest';
+import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
+import {THAI_PROVINCES} from '../src/content/provinces.ts';
+import {creditQuote,financeAsset} from '../src/domain/assetCredit.ts';
+import {recordLedgerTransaction} from '../src/domain/money.ts';
+it('quotes expensive assets, validates terms and records secured debt',()=>{
+ const s=createNewHardcoreLife({seed:'credit',provinces:THAI_PROVINCES,startingAgeYears:25});
+ expect(creditQuote(s,'bike')).toBeNull();
+ expect(creditQuote(s,'plane')?.percent).toBe(30);
+ expect(creditQuote(s,'gold-necklace|20|12')?.months).toBe(12);
+ expect(creditQuote(s,'car|0|60')).toBeNull();
+ expect(creditQuote(s,'car|20|999')).toBeNull();
+ expect(creditQuote(s,'car|20|84')!.payment).toBeLessThan(creditQuote(s,'car|20|36')!.payment);
+ s.player.employment={careerId:'fixture',levelIndex:0,companyName:'fixture',monthlySalarySatang:10000000,startedMonth:s.simulationMonth,performanceScore:75};
+ s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'EVENT',amountSatang:10000000,sourceId:'fixture',description:'fixture',txSeq:999});
+ const q=creditQuote(s,'gold-necklace|20|12')!;
+ expect(q.eligible).toBe(true);
+ const cash=s.finance.cashSatang,a=financeAsset(s,'gold-necklace|20|12')!;
+ expect(s.finance.cashSatang).toBe(cash-q.down);
+ expect(s.finance.loans.at(-1)).toMatchObject({collateralAssetId:a.id,principalRemainingSatang:q.principal,monthlyPaymentSatang:q.payment});
+});
