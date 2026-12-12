@@ -142,7 +142,7 @@ export interface CoreStats {
 export interface CareerExtras {
   partTime?: { jobId:string; startedMonth:number };
   freelance?: { jobId:string; acceptedMonth:number; recurring?:boolean };
-  business?: { businessId:string; startedMonth:number; manager:boolean; balanceSatang?:number; employees?:number; branches?:number; stock?:number; marketing?:number; revenueSatang?:number; costSatang?:number };
+  business?: { businessId:string; startedMonth:number; manager:boolean; balanceSatang?:number; employees?:number; branches?:number; stock?:number; marketing?:number; revenueSatang?:number; costSatang?:number;priceFactor?:number;competition?:number;unitsSold?:number };
   internship?:{startedMonth:number;remainingMonths:number;programId:string};
   internshipCompleted?:number;
   freelanceCompleted:number;
@@ -276,7 +276,7 @@ export interface FinanceState {
   housing?:{mode:'FAMILY'|'RENT'|'OWN';assetId?:string;rentType?:'ROOM'|'CONDO'|'HOUSE'};
   assets?: OwnedAsset[];
   holdings?: Record<string,number>;
-  market?: Record<string,{price:number;history:number[]}>;
+  market?: Record<string,{price:number;history:number[];revenueSatang?:number;profitSatang?:number;debtSatang?:number;equitySatang?:number;news?:string;bankrupt?:boolean;distressMonths?:number}>;
   cashSatang: number;
   bankDepositSatang: number;
   loans: LoanContract[];
