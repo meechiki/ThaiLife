@@ -18,7 +18,7 @@ export function LifeSummaryModal({ state, onStartNewLife }: LifeSummaryModalProp
       <div className="pixel-card max-w-md w-full p-5 space-y-4">
         <div className="flex items-center gap-3">
           <div className="border-2 border-[var(--border-pixel)] rounded overflow-hidden">
-            <PixelSprite state={state} size={64} reduceMotion />
+            <PixelSprite state={state} size={64} />
           </div>
           <div>
             <span className="text-xs px-2 py-0.5 rounded bg-[var(--danger)] text-white font-bold">

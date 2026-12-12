@@ -9,32 +9,34 @@ import {
 import type { GameCommand, GameState } from '../domain/types.ts';
 import { ACTIVE_SAVE_ID } from '../infrastructure/indexedDbSave.ts';
 import { acquireTabLock } from '../infrastructure/tabLock.ts';
-import { ActionsHubPanel } from './components/ActionsHubPanel.tsx';
-import { CareerFinanceHubPanel } from './components/CareerFinanceHubPanel.tsx';
 import { HeaderBar } from './components/HeaderBar.tsx';
 import { LifeSummaryModal } from './components/LifeSummaryModal.tsx';
-import { ProfileHubPanel } from './components/ProfileHubPanel.tsx';
-import { SaveManagerModal } from './components/SaveManagerModal.tsx';
+import { SaveManagerPanel } from './components/SaveManagerModal.tsx';
 import { TimelineView } from './components/TimelineView.tsx';
 
-type MainTabKey = 'LIFE' | 'ACTIONS' | 'CAREER_MONEY' | 'PROFILE';
+import { ActivitiesPanel } from './components/ActivitiesPanel.tsx';
+import { EducationPanel } from './components/EducationPanel.tsx';
+import { CareerPanel } from './components/CareerPanel.tsx';
+import { FinancePanel } from './components/FinancePanel.tsx';
+import { FamilyHealthPanel } from './components/FamilyHealthPanel.tsx';
 
-const MAIN_TABS: Array<{ key: MainTabKey; icon: string; label: string }> = [
-  { key: 'LIFE', icon: '🏠', label: 'ชีวิต' },
-  { key: 'ACTIONS', icon: '🎯', label: 'กิจกรรม & เรียน' },
-  { key: 'CAREER_MONEY', icon: '💼', label: 'งาน & เงิน' },
-  { key: 'PROFILE', icon: '👤', label: 'ตัวฉัน' },
-];
+type MainTabKey = 'LIFE' | 'ACTIVITIES' | 'MENU' | 'EDUCATION' | 'CAREER' | 'FINANCE' | 'HEALTH' | 'RELATIONSHIPS' | 'SETTINGS';
+const MAIN_TABS = [
+  { key: 'LIFE', label: 'ชีวิต' }, { key: 'ACTIVITIES', label: 'กิจกรรม' }, { key: 'MENU', label: 'เมนู' },
+] as const;
+const DESTINATIONS = [
+  { key: 'EDUCATION', label: 'การศึกษา', detail: 'โรงเรียน มหาวิทยาลัย และทักษะ', icon: '🎓' },
+  { key: 'CAREER', label: 'อาชีพ', detail: 'สมัครงานและสอบราชการ', icon: '💼' },
+  { key: 'FINANCE', label: 'การเงิน', detail: 'รายรับ รายจ่าย และหนี้สิน', icon: '💰' },
+  { key: 'HEALTH', label: 'สุขภาพ', detail: 'สภาพร่างกายและการพักฟื้น', icon: '♥' },
+  { key: 'RELATIONSHIPS', label: 'ความสัมพันธ์', detail: 'ครอบครัวและคนรู้จัก', icon: '👥' },
+] as const;
 
 export function App() {
   const [state, setState] = useState<GameState | null>(null);
   const [activeTab, setActiveTab] = useState<MainTabKey>('LIFE');
-  const [subTabHint, setSubTabHint] = useState<string | undefined>(undefined);
   const [saveStatus, setSaveStatus] = useState('กำลังโหลด...');
   const [toast, setToast] = useState<string | null>(null);
-  const [darkMode, setDarkMode] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
-  const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [readOnlyTab, setReadOnlyTab] = useState(false);
   const cmdSeq = useRef(1);
 
@@ -60,13 +62,6 @@ export function App() {
     return () => lock.release();
   }, []);
 
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', darkMode);
-  }, [darkMode]);
-
-  useEffect(() => {
-    document.documentElement.classList.toggle('reduce-motion', reduceMotion);
-  }, [reduceMotion]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -95,6 +90,7 @@ export function App() {
   const nextCmdId = () => `ui-${Date.now()}-${cmdSeq.current++}`;
 
   const handleStartNewLife = async () => {
+    if (readOnlyTab) { showToast('แท็บนี้เป็นแบบอ่านอย่างเดียว'); return; }
     const fresh = await startNewHardcoreLifeAndSave(`seed-${Date.now()}`, 0);
     setState(fresh);
     setActiveTab('LIFE');
@@ -102,202 +98,69 @@ export function App() {
     showToast('สุ่มชีวิตใหม่เรียบร้อยแล้ว!');
   };
 
-  if (!state) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-4">
-        <div className="pixel-card p-6 text-center">
-          <div className="text-lg font-bold mb-1">ThaiLife — ชีวิตนี้เลือกเอง</div>
-          <div className="text-sm text-[var(--text-muted)]">กำลังเตรียมโลกจำลอง...</div>
-        </div>
-      </div>
-    );
-  }
+  const scrollRef = useRef<HTMLElement>(null);
+  useEffect(() => { scrollRef.current?.scrollTo(0, 0); }, [activeTab, state?.pendingEvents[0]?.eventInstanceId]);
+  const navigate = (tab: MainTabKey) => setActiveTab(tab);
+
+  if (!state) return <div className="min-h-screen flex items-center justify-center">กำลังเตรียมโลกจำลอง…</div>;
+  const current = DESTINATIONS.find((d) => d.key === activeTab);
+  const selected = activeTab === 'LIFE' || activeTab === 'ACTIVITIES' ? activeTab : 'MENU';
+  const blocked = readOnlyTab || state.phase !== 'ACTIVE';
+  const commandBase = () => ({commandId: nextCmdId(), actorId: state.playerId, expectedRevision: state.revision});
 
   return (
-    <div className="min-h-screen max-w-3xl mx-auto p-3 sm:p-5 pb-24 sm:pb-12">
-      <HeaderBar
-        state={state}
-        saveStatus={saveStatus}
-        reduceMotion={reduceMotion}
-        onOpenSettings={() => setActiveTab('PROFILE')}
-      />
-
-      {toast && (
-        <div
-          role="status"
-          className="pixel-card px-3.5 py-2.5 mb-3 text-xs sm:text-sm font-semibold bg-[var(--accent-gold)] text-[#2E2118]"
-        >
-          {toast}
-        </div>
-      )}
-
-      {/* Desktop/Tablet 4-Tab Navigation */}
-      <nav className="hidden sm:grid grid-cols-4 gap-2 mb-3" aria-label="เมนูหลัก">
-        {MAIN_TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setActiveTab(t.key)}
-            className={`pixel-btn px-3 py-2 text-sm ${
-              activeTab === t.key
-                ? 'bg-[var(--accent-green)] text-white'
-                : 'bg-[var(--bg-surface)] text-[var(--text-main)]'
-            }`}
-          >
-            {t.icon} {t.label}
-          </button>
-        ))}
-      </nav>
-
-      {/* Main Content */}
-      <main>
-        {activeTab === 'LIFE' && (
-          <TimelineView
-            state={state}
-            onNavigateTab={(tab, sub) => {
-              setSubTabHint(sub);
-              setActiveTab(tab);
-            }}
-            onAdvanceMonth={() =>
-              runCommand({
-                type: 'ADVANCE_MONTH',
-                commandId: nextCmdId(),
-                actorId: state.playerId,
-                expectedRevision: state.revision,
-              })
-            }
-            onAdvanceYear={() =>
-              runCommand({
-                type: 'ADVANCE_YEAR',
-                commandId: nextCmdId(),
-                actorId: state.playerId,
-                expectedRevision: state.revision,
-              })
-            }
-            onResolveChoice={(eventInstanceId, choiceId) =>
-              runCommand({
-                type: 'RESOLVE_EVENT_CHOICE',
-                commandId: nextCmdId(),
-                actorId: state.playerId,
-                eventInstanceId,
-                choiceId,
-                expectedRevision: state.revision,
-              })
-            }
-          />
-        )}
-
-        {activeTab === 'ACTIONS' && (
-          <ActionsHubPanel
-            state={state}
-            initialSubTab={subTabHint}
-            onApplyActivity={(activityId) =>
-              runCommand({
-                type: 'APPLY_ACTIVITY',
-                commandId: nextCmdId(),
-                actorId: state.playerId,
-                activityId,
-                expectedRevision: state.revision,
-              })
-            }
-            onEnroll={(programId, useStudentLoan) =>
-              runCommand({
-                type: 'ENROLL_EDUCATION',
-                commandId: nextCmdId(),
-                actorId: state.playerId,
-                programId,
-                useStudentLoan,
-                expectedRevision: state.revision,
-              })
-            }
-          />
-        )}
-
-        {activeTab === 'CAREER_MONEY' && (
-          <CareerFinanceHubPanel
-            state={state}
-            initialSubTab={subTabHint}
-            onApplyJob={(careerId) =>
-              runCommand({
-                type: 'APPLY_JOB',
-                commandId: nextCmdId(),
-                actorId: state.playerId,
-                careerId,
-                expectedRevision: state.revision,
-              })
-            }
-            onTakeGovExam={(examId) =>
-              runCommand({
-                type: 'TAKE_GOV_EXAM',
-                commandId: nextCmdId(),
-                actorId: state.playerId,
-                examId,
-                expectedRevision: state.revision,
-              })
-            }
-            onResign={() =>
-              runCommand({
-                type: 'RESIGN_JOB',
-                commandId: nextCmdId(),
-                actorId: state.playerId,
-                expectedRevision: state.revision,
-              })
-            }
-          />
-        )}
-
-        {activeTab === 'PROFILE' && (
-          <ProfileHubPanel
-            state={state}
-            darkMode={darkMode}
-            reduceMotion={reduceMotion}
-            onToggleDark={() => setDarkMode((d) => !d)}
-            onToggleMotion={() => setReduceMotion((m) => !m)}
-            onOpenSaveModal={() => setSaveModalOpen(true)}
-          />
-        )}
+    <div className="game-shell">
+      <HeaderBar state={state} saveStatus={saveStatus} onOpenSettings={() => navigate('SETTINGS')} />
+      {toast && <div role="status" className="game-toast">{toast}</div>}
+      <main ref={scrollRef} className="game-content">
+        {(current || activeTab === 'SETTINGS') && <div className="flex items-center gap-3 mb-4">
+          <button type="button" className="pixel-btn px-3 text-sm" onClick={() => navigate(current ? 'MENU' : 'LIFE')}>‹ กลับ</button>
+          <h2 className="text-lg font-bold">{current?.label ?? 'ตั้งค่า'}</h2>
+        </div>}
+        {activeTab === 'LIFE' && <TimelineView state={state} onNavigateTab={navigate}
+          onResolveChoice={(eventInstanceId, choiceId) => runCommand({type:'RESOLVE_EVENT_CHOICE', ...commandBase(), eventInstanceId, choiceId})} />}
+        {activeTab === 'ACTIVITIES' && <ActivitiesPanel state={state}
+          onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} />}
+        {activeTab === 'MENU' && <section className="pixel-card p-4">
+          <h2 className="text-lg font-bold mb-3">เมนูชีวิต</h2>
+          <div className="divide-y divide-[var(--border-soft)]">
+            {DESTINATIONS.map(d => <button key={d.key} type="button" className="menu-row" onClick={() => navigate(d.key)}>
+              <span className="menu-icon" aria-hidden="true">{d.icon}</span>
+              <span className="flex-1"><span className="block font-semibold">{d.label}</span><span className="block text-sm text-[var(--text-muted)]">{d.detail}</span></span>
+              <span aria-hidden="true">›</span>
+            </button>)}
+          </div>
+        </section>}
+        {activeTab === 'EDUCATION' && <EducationPanel state={state}
+          onEnroll={(programId, useStudentLoan) => runCommand({type:'ENROLL_EDUCATION', ...commandBase(), programId, useStudentLoan})} />}
+        {activeTab === 'CAREER' && <CareerPanel state={state}
+          onApplyJob={(careerId) => runCommand({type:'APPLY_JOB', ...commandBase(), careerId})}
+          onTakeGovExam={(examId) => runCommand({type:'TAKE_GOV_EXAM', ...commandBase(), examId})}
+          onResign={() => runCommand({type:'RESIGN_JOB', ...commandBase()})} />}
+        {activeTab === 'FINANCE' && <FinancePanel state={state} />}
+        {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}
+        {activeTab === 'RELATIONSHIPS' && <FamilyHealthPanel state={state} section="relationships" />}
+        {activeTab === 'SETTINGS' && <SaveManagerPanel state={state} saveStatus={saveStatus} readOnly={readOnlyTab}
+          onExport={() => exportCurrentSaveJson(state)}
+          onImport={async rawJson => {
+            if (readOnlyTab) return {ok:false, errorTh:'แท็บนี้เป็นแบบอ่านอย่างเดียว'};
+            const res = await importSaveJsonSafely(rawJson);
+            if (res.ok) {setState(res.state); setSaveStatus('บันทึกแล้ว ✓'); return {ok:true};}
+            return res;
+          }}
+          onResetNewLife={handleStartNewLife} />}
       </main>
-
+      <footer className="game-footer">
+        {activeTab === 'LIFE' && <div className="time-controls">
+          {state.phase === 'AWAITING_EVENT' && <p className="col-span-2 text-xs text-center text-[var(--text-muted)]">เลือกคำตอบของเหตุการณ์ก่อนเดินเวลาต่อ</p>}
+          <button type="button" className="pixel-btn" disabled={blocked} onClick={() => runCommand({type:'ADVANCE_MONTH', ...commandBase()})}>+1 เดือน</button>
+          <button type="button" className="pixel-btn-primary bg-[var(--accent-green)] text-white" disabled={blocked} onClick={() => runCommand({type:'ADVANCE_YEAR', ...commandBase()})}>+1 ปี</button>
+        </div>}
+        <nav className="game-nav" aria-label="เมนูหลัก">
+          {MAIN_TABS.map(t => <button key={t.key} type="button" aria-current={activeTab !== 'SETTINGS' && selected === t.key ? 'page' : undefined} onClick={() => navigate(t.key)}>{t.label}</button>)}
+        </nav>
+      </footer>
       <LifeSummaryModal state={state} onStartNewLife={handleStartNewLife} />
-
-      <SaveManagerModal
-        open={saveModalOpen}
-        state={state}
-        onClose={() => setSaveModalOpen(false)}
-        onExport={() => exportCurrentSaveJson(state)}
-        onImport={async (rawJson) => {
-          const res = await importSaveJsonSafely(rawJson);
-          if (res.ok) {
-            setState(res.state);
-            setSaveStatus('บันทึกแล้ว ✓');
-            return { ok: true };
-          }
-          return res;
-        }}
-        onResetNewLife={handleStartNewLife}
-      />
-
-      {/* Spacious 4-Tab Mobile Bottom Navigation Bar */}
-      <nav
-        className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-surface)] border-t border-[var(--border-soft)] shadow-[0_-2px_10px_rgba(0,0,0,0.08)] grid grid-cols-4 gap-1 px-2 py-1.5"
-        aria-label="เมนูมือถือ"
-      >
-        {MAIN_TABS.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => setActiveTab(t.key)}
-            className={`min-h-[48px] rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-0.5 ${
-              activeTab === t.key
-                ? 'bg-[var(--accent-green)] text-white'
-                : 'text-[var(--text-main)]'
-            }`}
-          >
-            <span className="text-base leading-none">{t.icon}</span>
-            <span className="text-[11px] leading-none">{t.label}</span>
-          </button>
-        ))}
-      </nav>
     </div>
   );
 }

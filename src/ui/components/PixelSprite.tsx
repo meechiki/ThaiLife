@@ -4,14 +4,13 @@ import { getAgeInYears } from '../../domain/time.ts';
 interface PixelSpriteProps {
   state: GameState;
   size?: 64 | 128;
-  reduceMotion?: boolean;
 }
 
 /**
  * 16-bit Layered Pixel Art Character Sprite (SVG 16x16 pixel grid scaled cleanly).
  * Renders skin tone, hair, age posture, health mood, and uniform (Civil / Military / Police / Private).
  */
-export function PixelSprite({ state, size = 64, reduceMotion = false }: PixelSpriteProps) {
+export function PixelSprite({ state, size = 64 }: PixelSpriteProps) {
   const { player } = state;
   const ageYears = getAgeInYears(state.simulationMonth, player.birthMonth);
   const skin = player.appearance.skinTone;
@@ -51,7 +50,7 @@ export function PixelSprite({ state, size = 64, reduceMotion = false }: PixelSpr
       height={size}
       viewBox="0 0 16 16"
       shapeRendering="crispEdges"
-      className={`pixel-art ${!reduceMotion && !isDeceased ? 'animate-pixel-bob' : ''}`}
+      className="pixel-art"
       aria-label={`ภาพตัวละคร ${player.identity.firstName}`}
     >
       {/* Background sky/room tile */}

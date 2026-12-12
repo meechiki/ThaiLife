@@ -5,17 +5,14 @@ import type { GameState } from '../../domain/types.ts';
 
 interface TimelineViewProps {
   state: GameState;
-  onAdvanceMonth: () => void;
-  onAdvanceYear: () => void;
   onResolveChoice: (eventInstanceId: string, choiceId: string) => void;
-  onNavigateTab: (tab: 'ACTIONS' | 'CAREER_MONEY', subTab?: string) => void;
+  onNavigateTab: (tab: 'ACTIVITIES' | 'EDUCATION' | 'CAREER') => void;
 }
 
 function getNextStepAdvice(state: GameState): {
   text: string;
   ctaLabel?: string;
-  targetTab?: 'ACTIONS' | 'CAREER_MONEY';
-  subTab?: string;
+  targetTab?: 'ACTIVITIES' | 'EDUCATION' | 'CAREER';
 } {
   const age = getAgeInYears(state.simulationMonth, state.player.birthMonth);
   const enrolled = Boolean(state.player.education.currentEnrollment);
@@ -29,8 +26,7 @@ function getNextStepAdvice(state: GameState): {
     return {
       text: 'ความเครียดสูงมาก แนะนำให้แวะพักผ่อนหรือเล่นกีฬา/ดนตรี',
       ctaLabel: 'ไปทำกิจกรรม',
-      targetTab: 'ACTIONS',
-      subTab: 'ACTIVITIES',
+      targetTab: 'ACTIVITIES',
     };
   }
   if (age < 3) {
@@ -40,49 +36,43 @@ function getNextStepAdvice(state: GameState): {
     return {
       text: `อายุ ${age} ปีแล้ว! เข้าไปสมัครเรียนตามระดับชั้นได้เลย`,
       ctaLabel: 'สมัครเรียน',
-      targetTab: 'ACTIONS',
-      subTab: 'EDUCATION',
+      targetTab: 'EDUCATION',
     };
   }
   if (age >= 18 && !working) {
     return {
       text: 'อายุ 18+ แล้ว เลือกเรียนต่อ ป.ตรี หรือไปสมัครงาน/สอบราชการได้เลย',
       ctaLabel: 'หางาน / สอบราชการ',
-      targetTab: 'CAREER_MONEY',
-      subTab: 'CAREER',
+      targetTab: 'CAREER',
     };
   }
   return {
     text: 'ใช้พลังทำกิจกรรมพัฒนาตัวเอง หรือกด "+1 เดือน / +1 ปี" เพื่อเดินหน้าต่อ',
     ctaLabel: 'เลือกกิจกรรม',
-    targetTab: 'ACTIONS',
-    subTab: 'ACTIVITIES',
+    targetTab: 'ACTIVITIES',
   };
 }
 
 export function TimelineView({
   state,
-  onAdvanceMonth,
-  onAdvanceYear,
   onResolveChoice,
   onNavigateTab,
 }: TimelineViewProps) {
   const pending = state.pendingEvents[0];
-  const isBlocked = state.phase !== 'ACTIVE';
   const advice = getNextStepAdvice(state);
 
   return (
     <div className="space-y-3">
       {/* Clean Next Step Banner */}
-      <div className="pixel-card px-3.5 py-2.5 flex items-center justify-between gap-2">
+      <div className="pixel-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
         <div className="text-xs sm:text-sm">
-          <span className="font-bold text-[var(--accent-green)]">💡 แนะนำ: </span>
+          <span className="font-bold text-[var(--accent-green)]"></span>
           <span>{advice.text}</span>
         </div>
         {advice.ctaLabel && advice.targetTab && (
           <button
             type="button"
-            onClick={() => onNavigateTab(advice.targetTab!, advice.subTab)}
+            onClick={() => onNavigateTab(advice.targetTab!)}
             className="pixel-btn px-3 py-1.5 text-xs bg-[var(--bg-surface-alt)] shrink-0"
           >
             {advice.ctaLabel} →
@@ -132,37 +122,16 @@ export function TimelineView({
         </section>
       )}
 
-      {/* Primary Time Controls */}
-      <div className="flex items-center gap-2.5">
-        <button
-          type="button"
-          disabled={isBlocked}
-          onClick={onAdvanceMonth}
-          className="pixel-btn-primary flex-1 py-3 text-sm bg-[var(--accent-green)] text-white"
-        >
-          +1 เดือน
-        </button>
-        <button
-          type="button"
-          disabled={isBlocked}
-          onClick={onAdvanceYear}
-          className="pixel-btn-primary flex-1 py-3 text-sm bg-[var(--accent-gold)] text-[#2E2118]"
-        >
-          +1 ปี (หยุดเมื่อมีเหตุการณ์)
-        </button>
-      </div>
-
       {/* Clean Life Timeline Log */}
       <section className="pixel-card p-3.5 sm:p-4">
         <div className="flex justify-between items-center mb-2.5">
-          <h2 className="text-sm font-bold text-[var(--text-muted)]">บันทึกชีวิต</h2>
-          <span className="text-xs text-[var(--text-muted)]">เศรษฐกิจ {state.world.economyIndex}</span>
+          <h2 className="text-base font-bold">บันทึกชีวิต</h2>
         </div>
-        <div className="space-y-2 max-h-[380px] overflow-y-auto pr-1">
+        <div className="space-y-2 divide-y divide-[var(--border-soft)]">
           {state.timeline.map((item) => (
             <div
               key={item.id}
-              className="px-3 py-2.5 rounded-lg bg-[var(--bg-surface-alt)]"
+              className="py-3"
             >
               <div className="flex justify-between items-center text-[11px] text-[var(--text-muted)] mb-0.5">
                 <span>

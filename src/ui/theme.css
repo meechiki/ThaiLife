@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --bg-page: #F6EFE2;
-  --bg-surface: #FFFDF8;
-  --bg-surface-alt: #EFE5D2;
+  --bg-page: #F4F3EB;
+  --bg-surface: #FFFEFA;
+  --bg-surface-alt: #F0EEE6;
   --border-pixel: #594536;
   --border-soft: rgba(89, 69, 54, 0.2);
-  --accent-green: #287D46;
+  --accent-green: #496B47;
   --accent-gold: #E8B83E;
   --accent-sky: #5FA8E6;
   --text-main: #2E2118;
@@ -14,19 +14,6 @@
   --danger: #C23B2B;
 }
 
-.dark {
-  --bg-page: #1A1512;
-  --bg-surface: #251E19;
-  --bg-surface-alt: #322821;
-  --border-pixel: #A68A72;
-  --border-soft: rgba(166, 138, 114, 0.22);
-  --accent-green: #3AA660;
-  --accent-gold: #F2C95C;
-  --accent-sky: #75B9F0;
-  --text-main: #F6EFE2;
-  --text-muted: #BCA895;
-  --danger: #E05A47;
-}
 
 body {
   background-color: var(--bg-page);
@@ -45,7 +32,7 @@ body {
 .pixel-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-soft);
-  box-shadow: 0 2px 8px rgba(46, 33, 24, 0.06);
+  box-shadow: none;
   border-radius: 12px;
 }
 
@@ -63,24 +50,20 @@ body {
   border: 1px solid var(--border-soft);
   border-radius: 10px;
   font-weight: 600;
-  transition: transform 80ms ease, filter 120ms ease;
+  
   cursor: pointer;
 }
 
 .pixel-btn-primary {
   min-height: 44px;
   border: 2px solid var(--border-pixel);
-  box-shadow: 2px 2px 0px var(--border-pixel);
+  box-shadow: none;
   border-radius: 10px;
   font-weight: 700;
-  transition: transform 80ms ease;
+  
   cursor: pointer;
 }
 
-.pixel-btn:active:not(:disabled),
-.pixel-btn-primary:active:not(:disabled) {
-  transform: translateY(1px);
-}
 
 .pixel-btn:disabled,
 .pixel-btn-primary:disabled {
@@ -102,15 +85,18 @@ select:focus-visible {
   image-rendering: crisp-edges;
 }
 
-@keyframes pixel-bob {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-2px); }
-}
 
-.animate-pixel-bob {
-  animation: pixel-bob 1.6s steps(2, end) infinite;
-}
-
-.reduce-motion .animate-pixel-bob {
-  animation: none !important;
-}
+.game-shell { height: 100vh; height: 100dvh; max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; background: var(--bg-page); overflow: hidden; }
+.game-header { flex: none; padding: 14px 16px; background: var(--bg-surface); border-bottom: 1px solid var(--border-soft); }
+.game-content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
+.game-footer { flex: none; background: var(--bg-surface); border-top: 1px solid var(--border-soft); padding-bottom: env(safe-area-inset-bottom, 0px); }
+.game-nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-top: 1px solid var(--border-soft); }
+.game-nav button { min-height: 52px; font-size: 14px; font-weight: 600; color: var(--text-muted); border-bottom: 3px solid transparent; cursor: pointer; }
+.game-nav button[aria-current="page"] { color: var(--accent-green); border-bottom-color: var(--accent-green); }
+.time-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 16px; }
+.time-controls button { min-height: 48px; }
+.menu-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; text-align: left; padding: 12px 4px; cursor: pointer; }
+.menu-row:hover { background: var(--bg-surface-alt); }
+.menu-icon { width: 32px; text-align: center; font-size: 20px; flex: none; }
+.game-toast { flex: none; padding: 8px 16px; background: var(--bg-surface-alt); font-size: 13px; }
+@media(min-width: 640px) { .game-shell { border-inline: 1px solid var(--border-soft); } .game-header, .game-content { padding: 20px 24px; } }

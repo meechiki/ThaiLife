@@ -43,12 +43,15 @@ function getCategoryLabel(cat: ActivityDefinition['category']): string {
 
 export function ActivitiesPanel({ state, onApplyActivity }: ActivitiesPanelProps) {
   const [filter, setFilter] = useState<CategoryFilter>('ALL');
+  const [showAllAges, setShowAllAges] = useState(false);
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
   const energy = getEffectiveStat(state, 'energy');
   const injured = state.player.health.conditions.some((c) => c.blocksPhysicalActivities);
 
   const filtered = ACTIVITIES.filter((act) => {
+    if (!showAllAges && (ageYears < act.minAgeYears || ageYears > act.maxAgeYears)) return false;
     if (filter === 'ALL') return true;
+    if (filter === 'SOCIAL') return act.category === 'SOCIAL' || act.category === 'LEISURE';
     if (filter === 'LEARN') return act.category === 'EDUCATION' || act.category === 'SKILL';
     return act.category === filter;
   });
@@ -62,27 +65,14 @@ export function ActivitiesPanel({ state, onApplyActivity }: ActivitiesPanelProps
         </span>
       </div>
 
-      {/* Category Filter Tabs */}
-      <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="หมวดหมู่กิจกรรม">
-        {CATEGORY_TABS.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            aria-selected={filter === tab.key}
-            onClick={() => setFilter(tab.key)}
-            className={`pixel-btn px-2.5 py-1.5 text-xs ${
-              filter === tab.key
-                ? 'bg-[var(--accent-green)] text-white'
-                : 'bg-[var(--bg-surface-alt)] text-[var(--text-main)]'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <label className="text-sm flex items-center gap-2">ประเภท <select className="pixel-btn px-3 bg-[var(--bg-surface)]" value={filter} onChange={e => setFilter(e.target.value as CategoryFilter)}>
+          {CATEGORY_TABS.map(tab => <option key={tab.key} value={tab.key}>{tab.label}</option>)}
+        </select></label>
+        <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={showAllAges} onChange={e => setShowAllAges(e.target.checked)} /> แสดงทุกวัย</label>
       </div>
-
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      {filtered.length === 0 && <p className="text-sm text-[var(--text-muted)]">ยังไม่มีกิจกรรมที่เหมาะกับช่วงวัยในหมวดนี้</p>}
+      <div className="grid grid-cols-1 gap-2">
         {filtered.map((act) => {
           const used = state.player.activityCountsThisMonth[act.id] ?? 0;
           const ageOut = ageYears < act.minAgeYears || ageYears > act.maxAgeYears;
@@ -106,7 +96,7 @@ export function ActivitiesPanel({ state, onApplyActivity }: ActivitiesPanelProps
               type="button"
               disabled={disabled}
               onClick={() => onApplyActivity(act.id)}
-              className="pixel-btn p-3 text-left bg-[var(--bg-surface-alt)] flex flex-col justify-between gap-1.5"
+              className="pixel-btn p-3 text-left bg-[var(--bg-surface)] flex flex-col justify-between gap-1.5"
             >
               <div>
                 <div className="flex justify-between items-start gap-2">
@@ -115,7 +105,7 @@ export function ActivitiesPanel({ state, onApplyActivity }: ActivitiesPanelProps
                     {used}/{act.maxPerMonth}
                   </span>
                 </div>
-                <div className="text-[11px] font-semibold text-[var(--accent-green)] mt-0.5">
+                <div className="text-xs text-[var(--text-muted)] mt-0.5">
                   {getCategoryLabel(act.category)}
                 </div>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">{act.description}</p>

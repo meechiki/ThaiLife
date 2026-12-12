@@ -2,26 +2,24 @@ import { useRef, useState } from 'react';
 import type { GameState } from '../../domain/types.ts';
 
 interface SaveManagerModalProps {
-  open: boolean;
+  saveStatus: string;
+  readOnly: boolean;
   state: GameState;
-  onClose: () => void;
   onExport: () => Promise<string>;
   onImport: (rawJson: string) => Promise<{ ok: true } | { ok: false; errorTh: string }>;
   onResetNewLife: () => void;
 }
 
-export function SaveManagerModal({
-  open,
+export function SaveManagerPanel({
+  saveStatus,
+  readOnly,
   state,
-  onClose,
   onExport,
   onImport,
   onResetNewLife,
 }: SaveManagerModalProps) {
   const [msg, setMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-
-  if (!open) return null;
 
   const handleExport = async () => {
     const json = await onExport();
@@ -38,6 +36,7 @@ export function SaveManagerModal({
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    if (readOnly || !window.confirm('นำเข้าไฟล์นี้แทนเซฟปัจจุบันหรือไม่?')) { e.target.value = ''; return; }
     const text = await file.text();
     const res = await onImport(text);
     if (res.ok) {
@@ -49,31 +48,9 @@ export function SaveManagerModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
-      <div className="pixel-card max-w-md w-full p-5 space-y-4">
-        <div className="flex justify-between items-center">
-          <h2 className="text-lg font-bold">จัดการเซฟและสำรองข้อมูล</h2>
-          <button
-            type="button"
-            onClick={onClose}
-            className="pixel-btn px-3 py-1 text-xs bg-[var(--bg-surface-alt)]"
-          >
-            ปิด
-          </button>
-        </div>
-
-        <div className="p-3 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] text-xs space-y-1">
-          <div>
-            <strong>โหมดบันทึก:</strong> Hardcore Ironman (Autosave ในเบราว์เซอร์ IndexedDB)
-          </div>
-          <div>
-            <strong>Revision ปัจจุบัน:</strong> {state.revision} · Seed: <code>{state.seed}</code>
-          </div>
-          <p className="text-[var(--text-muted)] pt-1">
-            * เซฟในเครื่องจะหายได้หากล้างข้อมูลเบราว์เซอร์ แนะนำให้ Export ไฟล์สำรองไว้เสมอ
-          </p>
-        </div>
-
+    <section className="pixel-card p-4 space-y-4">
+        <h2 className="text-base font-bold">บันทึกและสำรองข้อมูล</h2>
+        <p className="text-sm text-[var(--text-muted)]">สถานะ: {saveStatus} · เกมบันทึกอัตโนมัติบนเบราว์เซอร์ แนะนำให้สำรองไฟล์ก่อนล้างข้อมูลหรือเปลี่ยนเครื่อง</p>
         {msg && (
           <div className="p-2 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] text-xs font-semibold">
             {msg}
@@ -86,15 +63,16 @@ export function SaveManagerModal({
             onClick={handleExport}
             className="pixel-btn py-2 text-sm bg-[var(--accent-green)] text-white"
           >
-            📥 Export ไฟล์เซฟ (.json)
+            ดาวน์โหลดไฟล์สำรอง (.json)
           </button>
 
           <button
             type="button"
+            disabled={readOnly}
             onClick={() => fileRef.current?.click()}
-            className="pixel-btn py-2 text-sm bg-[var(--accent-gold)] text-[#2E2118]"
+            className="pixel-btn py-2 text-sm bg-[var(--bg-surface)]"
           >
-            📤 Import ไฟล์เซฟ (.json)
+            นำเข้าไฟล์สำรอง
           </button>
           <input
             ref={fileRef}
@@ -106,16 +84,15 @@ export function SaveManagerModal({
 
           <button
             type="button"
+            disabled={readOnly}
             onClick={() => {
-              onResetNewLife();
-              onClose();
+              if (window.confirm('เริ่มชีวิตใหม่และแทนที่เซฟเดิมหรือไม่?')) onResetNewLife();
             }}
-            className="pixel-btn py-2 text-sm bg-[var(--danger)] text-white mt-2"
+            className="pixel-btn py-2 text-sm bg-[var(--bg-surface)] text-[var(--danger)] mt-2"
           >
-            🔄 เริ่มชีวิตใหม่ (สุ่ม Seed ใหม่)
+            เริ่มชีวิตใหม่
           </button>
         </div>
-      </div>
-    </div>
+    </section>
   );
 }
