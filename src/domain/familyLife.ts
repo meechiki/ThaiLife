@@ -17,8 +17,9 @@ export function familyLifeAction(s:GameState,action:string,id?:string):{ok:boole
  s.social.relationships.push(r);message='แมตช์กับ '+r.name;log(s,message,'เริ่มจากทำความรู้จัก ไม่ได้เป็นแฟนโดยอัตโนมัติ');return {ok:true,message};
  }
  if(action==='INTIMACY'){
- const person=s.social.relationships.find(r=>r.personId===id&&r.alive&&['PARTNER','SPOUSE'].includes(r.relation));
+ const person=s.social.relationships.find(r=>r.personId===id?.split('|')[0]&&r.alive&&['PARTNER','SPOUSE'].includes(r.relation));
  if(a<18||!person||person.ageMonths<216)return bad('กิจกรรมนี้สำหรับคู่รักที่เป็นผู้ใหญ่ทั้งสองคน');
+ const method=id?.split('|')[1]??'CONDOM';if(!['CONDOM','PILL','BOTH','NONE'].includes(method))return bad('ไม่พบวิธีคุมกำเนิด');
  const key='intimacy:'+person.personId+':'+s.simulationMonth;
  if(s.triggeredUniqueEvents.includes(key))return bad('เดือนนี้ทำกิจกรรมนี้แล้ว');
  s.triggeredUniqueEvents.push(key);
@@ -27,18 +28,24 @@ export function familyLifeAction(s:GameState,action:string,id?:string):{ok:boole
  s.player.stats.primary.happiness.base=clampStat(s.player.stats.primary.happiness.base+2);
  message='มีเพศสัมพันธ์กับ '+person.name;
  person.memories=[message,...person.memories].slice(0,12);
- log(s,message,(person.relation==='SPOUSE'?'คู่สมรส':'คนรัก')+' · ยินยอมทั้งสองฝ่าย · ใช้การป้องกัน');
+ const methods={CONDOM:'ใช้ถุงยาง',PILL:'ใช้ยาคุม',BOTH:'ใช้ถุงยางและยาคุม',NONE:'ไม่ได้คุมกำเนิด'} as const;
+ const female=s.player.identity.gender==='FEMALE',male=s.player.identity.gender==='MALE';
+ const carrierAge=female?a:Math.floor(person.ageMonths/12);
+ const risk=method==='NONE'?.18:method==='CONDOM'?.025:method==='PILL'?.015:.003;
+ const pregnant=!s.player.pregnancy&&carrierAge>=18&&carrierAge<=45&&((female&&person.gender==='MALE')||(male&&person.gender==='FEMALE'))&&rng(s,key+':pregnancy')<risk;
+ if(pregnant)s.player.pregnancy={partnerId:person.personId,carrier:female?'PLAYER':'PARTNER',dueMonth:s.simulationMonth+9};
+ log(s,message,(person.relation==='SPOUSE'?'คู่สมรส':'คนรัก')+' · ยินยอมทั้งสองฝ่าย · '+methods[method as keyof typeof methods]+(pregnant?' · ตั้งครรภ์ (จำลอง)':''));
  return {ok:true,message};
  }
  if(s.triggeredUniqueEvents.includes(mark))return bad('ปีนี้ทำรายการนี้แล้ว');
  if(action==='COHABIT'){if(a<18||!p||p.affinity<75)return bad('ยังไม่พร้อมอยู่ด้วยกัน');if(p.cohabiting)return bad('พักด้วยกันอยู่แล้ว');p.cohabiting=true;message='ย้ายมาอยู่กับ '+p.name;}
  else if(action==='COHABIT_END'){if(!p?.cohabiting)return bad('ยังไม่ได้อยู่ด้วยกัน');p.cohabiting=false;message='แยกที่พัก';}
  else if(action==='PLAN_BABY'){
- if(a<20||a>60||!p||p.relation!=='SPOUSE'||p.affinity<80||s.player.pregnancy)return bad('ยังไม่พร้อมวางแผนมีลูก');
+ if(a<18||a>60||!p||p.ageMonths<216||p.affinity<80||s.player.pregnancy)return bad('ยังไม่พร้อมวางแผนมีลูก');
  const playerFemale=s.player.identity.gender==='FEMALE',partnerFemale=p.gender==='FEMALE';
  if(!(playerFemale&&p.gender==='MALE'||partnerFemale&&s.player.identity.gender==='MALE'))return bad('คู่รักนี้สามารถวางแผนรับเลี้ยงลูกบุญธรรมได้');
  const carrier=playerFemale?'PLAYER':'PARTNER';const carrierAge=carrier==='PLAYER'?a:Math.floor(p.ageMonths/12);
- if(carrierAge<20||carrierAge>45||s.finance.cashSatang<500000)return bad('อายุผู้ตั้งครรภ์หรือเงินเตรียมตัวไม่ผ่านเกณฑ์จำลอง');
+ if(carrierAge<18||carrierAge>45||s.finance.cashSatang<500000)return bad('อายุผู้ตั้งครรภ์หรือเงินเตรียมตัวไม่ผ่านเกณฑ์จำลอง');
  if(rng(s,mark)<.7){s.player.pregnancy={partnerId:p.personId,carrier,dueMonth:s.simulationMonth+9};message='เริ่มตั้งครรภ์ · กำหนดคลอดประมาณ 9 เดือน';}else message='ยังไม่ตั้งครรภ์ในรอบนี้';
  }
  else if(action==='CHILD_SUPPORT'){if(!child||child.ageMonths<180||child.ageMonths>=300)return bad('ยังไม่อยู่ในวัยวางแผนเรียนหรือทำงาน');if(child.childSupport)return bad('สนับสนุนอยู่แล้ว');if(s.finance.cashSatang<300000)return bad('เงินไม่พอ');s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'EDUCATION',amountSatang:-300000,sourceId:child.personId,description:'สนับสนุนการเรียนและอาชีพของลูก',txSeq:98000+s.revision});child.childSupport=true;child.affinity=Math.min(100,child.affinity+6);message='สนับสนุนแผนชีวิตของ '+child.name;}
