@@ -18,6 +18,10 @@ describe('career v3',()=>{
   const before=r.state.finance.cashSatang;r.state.simulationMonth++;settleCareerMonth(r.state,[]);
   expect(r.state.finance.cashSatang).toBeGreaterThan(before);
  });
+ it('uses the same capped youth working hours as the wage calculation',()=>{
+   const r=command(create(16),'START_PARTTIME','admin');expect(r.ok).toBe(true);if(r.ok)expect(scheduleLoad(r.state).part).toBe(12);
+   const a=command(create(20),'START_PARTTIME','admin');expect(a.ok).toBe(true);if(a.ok)expect(scheduleLoad(a.state).part).toBe(20);
+ });
  it('freelance project requires time and cannot be accepted twice',()=>{
   const s=create(20);const r=command(s,'ACCEPT_FREELANCE','dogwalk');expect(r.ok).toBe(true);if(!r.ok)return;
   expect(r.state.finance.cashSatang).toBe(s.finance.cashSatang);expect(command(r.state,'ACCEPT_FREELANCE','petsit').ok).toBe(false);

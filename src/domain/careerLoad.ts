@@ -1,3 +1,4 @@
+import { getAgeInYears } from './time.ts';
 import { EDUCATION_PROGRAMS } from '../content/education.ts';
 import { PART_TIME,FREELANCE,BUSINESSES } from '../content/careerExtras.ts';
 import type { GameState,CareerExtras } from './types.ts';
@@ -6,7 +7,8 @@ export function scheduleLoad(s:GameState){
  const e=careerExtras(s), program=EDUCATION_PROGRAMS.find(p=>p.id===s.player.education.currentEnrollment?.programId);
  const study=program?(program.studyHoursPerWeek??(program.level==='KINDERGARTEN'?20:program.level==='PRIMARY'?25:['LOWER_SEC','UPPER_SEC','VOCATIONAL','HIGHER_VOCATIONAL'].includes(program.level)?35:30)):0;
  const main=s.player.employment||s.player.govService?40:0;
- const part=PART_TIME.find(p=>p.id===e.partTime?.jobId)?.hours??0;
+ const partHours=PART_TIME.find(p=>p.id===e.partTime?.jobId)?.hours??0;
+ const part=getAgeInYears(s.simulationMonth,s.player.birthMonth)<18?Math.min(12,partHours):partHours;
  const freelance=FREELANCE.find(p=>p.id===e.freelance?.jobId)?.hours??0;
  const business=BUSINESSES.find(p=>p.id===e.business?.businessId)?.hours??0;
  const businessHours=e.business?.manager?Math.ceil(business/3):business;

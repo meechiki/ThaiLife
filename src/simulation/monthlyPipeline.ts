@@ -1,3 +1,4 @@
+import { scheduleLoad } from '../domain/careerLoad.ts';
 import { settleCareerMonth } from './careerEconomy.ts';
 import { MAX_SKILL_XP, XP_PER_LEVEL, talentMultiplier } from '../domain/skills.ts';
 import { advanceHousehold, householdSpend } from '../domain/family.ts';
@@ -430,7 +431,7 @@ export function advanceSingleMonth(
   }
 
   // Step 4d: Health, Fatigue recovery, Conditions & Mortality check
-  state.player.health.fatigue = Math.max(0, state.player.health.fatigue - 25);
+  state.player.health.fatigue = Math.max(0, state.player.health.fatigue - (scheduleLoad(state).overload>0?8:25));
   state.player.stats.primary.energy.base = 100;
 
   // Recover health conditions

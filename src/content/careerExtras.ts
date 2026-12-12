@@ -1,10 +1,10 @@
 export const PART_TIME = [
- {id:'cafe',name:'ร้านกาแฟ',icon:'☕',hours:12,rate:80,adultRate:95,minAge:15},
- {id:'retail',name:'ร้านสะดวกซื้อ',icon:'🏪',hours:16,rate:75,adultRate:95,minAge:15},
- {id:'restaurant',name:'ร้านอาหาร',icon:'🍜',hours:20,rate:80,adultRate:100,minAge:15},
- {id:'boardgame',name:'ร้านบอร์ดเกม',icon:'🎲',hours:12,rate:85,adultRate:105,minAge:15},
- {id:'cinema',name:'โรงภาพยนตร์ (กะกลางวัน)',icon:'🎬',hours:16,rate:80,adultRate:95,minAge:15},
- {id:'admin',name:'แอดมิน',icon:'💻',hours:20,rate:90,adultRate:120,minAge:15},
+ {id:'cafe',name:'ร้านกาแฟ',icon:'☕',hours:12,rate:80,minAge:15},
+ {id:'retail',name:'ร้านสะดวกซื้อ',icon:'🏪',hours:16,rate:75,minAge:15},
+ {id:'restaurant',name:'ร้านอาหาร',icon:'🍜',hours:20,rate:80,minAge:15},
+ {id:'boardgame',name:'ร้านบอร์ดเกม',icon:'🎲',hours:12,rate:85,minAge:15},
+ {id:'cinema',name:'โรงภาพยนตร์ (กะกลางวัน)',icon:'🎬',hours:16,rate:80,minAge:15},
+ {id:'admin',name:'แอดมิน',icon:'💻',hours:20,rate:90,minAge:15},
 ] as const;
 export interface FreelanceDefinition {id:string;name:string;icon:string;hours:number;pay:number;minAge:number;skill?:string;minLevel?:number}
 export const FREELANCE:readonly FreelanceDefinition[]=[

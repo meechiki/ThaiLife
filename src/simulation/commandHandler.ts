@@ -494,6 +494,8 @@ function handleTakeGovExam(
   currentState: GameState,
   command: Extract<GameCommand, { type: 'TAKE_GOV_EXAM' }>
 ): CommandResult {
+  const side=careerExtras(currentState);
+  if(side.partTime||side.freelance||side.business)return fail('INVALID_STATE','กรุณาจัดการงานเสริมและกิจการก่อนสมัครรับราชการ ระบบยังไม่รองรับการขออนุญาตทำงานควบคู่');
   const exam = GOV_EXAMS.find((e) => e.id === command.examId);
   if (!exam) return fail('NOT_FOUND', 'ไม่พบประกาศสอบราชการที่เลือก');
 
@@ -685,7 +687,7 @@ function handleCareerAction(current:GameState,cmd:Extract<GameCommand,{type:'CAR
   }
  }
  if(!message)return fail('INVALID_STATE','คำสั่งไม่ถูกต้อง');
- if(scheduleLoad(state).total>112)return fail('INVALID_STATE','ตารางชีวิตเต็มเกินกว่าที่จะจัดสรรเวลาได้');
+ if(scheduleLoad(state).total>112&&scheduleLoad(state).total>scheduleLoad(current).total)return fail('INVALID_STATE','ตารางชีวิตเต็มเกินกว่าที่จะจัดสรรเวลาได้');
  state.timeline=prependTimeline(state.timeline,{id:'career-action-'+cmd.commandId,month:state.simulationMonth,ageYears:age,type:'CAREER',title:message,detail:''});
  state.revision++;
  return succeed(state,cmd.commandId,message,[{type:'CAREER',message}]);
