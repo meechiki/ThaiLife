@@ -51,7 +51,7 @@ export const EDUCATION_PROGRAMS: readonly EducationProgram[] = [
     minAgeYears: 12,
     maxAgeYears: 18,
     requiredDegreeIds: ['edu.primary'],
-    minIntelligence: 15,
+    minIntelligence: 0,
     allowsStudentLoan: false,
   },
   {
@@ -63,7 +63,7 @@ export const EDUCATION_PROGRAMS: readonly EducationProgram[] = [
     minAgeYears: 15,
     maxAgeYears: 25,
     requiredDegreeIds: ['edu.lower_sec'],
-    minIntelligence: 25,
+    minIntelligence: 0,
     allowsStudentLoan: true,
   },
   {
@@ -149,6 +149,7 @@ export const EDUCATION_PROGRAMS: readonly EducationProgram[] = [
   {"id":"edu.sport_school","nameTh":"โรงเรียนกีฬา (มัธยมปลาย)","level":"UPPER_SEC","durationMonths":36,"monthlyTuitionSatang":50000,"minAgeYears":15,"maxAgeYears":19,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":20,"allowsStudentLoan":false,"qualificationId":"edu.upper_sec","schoolType":"เฉพาะทาง"},
   {"id":"edu.arts_school","nameTh":"วิทยาลัยนาฏศิลป (มัธยมปลาย)","level":"UPPER_SEC","durationMonths":36,"monthlyTuitionSatang":150000,"minAgeYears":15,"maxAgeYears":20,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":25,"allowsStudentLoan":true,"qualificationId":"edu.upper_sec","schoolType":"เฉพาะทาง"},
   {"id":"edu.military_music","nameTh":"ดุริยางค์ทหาร (สายการศึกษา)","level":"SPECIALIZED","durationMonths":36,"monthlyTuitionSatang":0,"minAgeYears":15,"maxAgeYears":20,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":40,"allowsStudentLoan":false,"qualificationId":"edu.vocational","schoolType":"เฉพาะทาง"},
+  {"id":"edu.pre_military","nameTh":"โรงเรียนเตรียมทหาร (หลัง ม.4)","level":"SPECIALIZED","durationMonths":24,"monthlyTuitionSatang":0,"minAgeYears":16,"maxAgeYears":18,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":65,"allowsStudentLoan":false,"qualificationId":"edu.pre_military","schoolType":"เฉพาะทาง"},
   {"id":"edu.nursing","nameTh":"พยาบาลศาสตรบัณฑิต","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":500000,"minAgeYears":18,"maxAgeYears":35,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":60,"allowsStudentLoan":true,"qualificationId":"edu.nursing","schoolType":"เฉพาะทาง"},
   {"id":"edu.military_nursing","nameTh":"วิทยาลัยพยาบาลเหล่าทัพ / ตำรวจ","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":350000,"minAgeYears":18,"maxAgeYears":25,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":65,"allowsStudentLoan":true,"qualificationId":"edu.military_nursing","schoolType":"เฉพาะทาง"},
   {"id":"edu.nursing_assistant","nameTh":"หลักสูตรผู้ช่วยพยาบาล","level":"SPECIALIZED","durationMonths":12,"monthlyTuitionSatang":300000,"minAgeYears":18,"maxAgeYears":55,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":35,"allowsStudentLoan":false,"qualificationId":"edu.nursing_assistant","schoolType":"เฉพาะทาง"},

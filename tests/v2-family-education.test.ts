@@ -3,7 +3,8 @@ import { createNewHardcoreLife } from '../src/domain/characterGen.ts';
 import { THAI_PROVINCES } from '../src/content/provinces.ts';
 import { executeCommand } from '../src/simulation/commandHandler.ts';
 import { advanceSingleMonth } from '../src/simulation/monthlyPipeline.ts';
-import { hasEquivalentDegree } from '../src/content/education.ts';
+import { canTransferPrep } from '../src/simulation/educationStage.ts';
+import { EDUCATION_PROGRAMS, hasEquivalentDegree } from '../src/content/education.ts';
 describe('Family and education V2',()=>{
  it('birth has zero personal cash and a separate household',()=>{
    const s=createNewHardcoreLife({seed:'family-v2',provinces:THAI_PROVINCES});
@@ -29,6 +30,14 @@ describe('Family and education V2',()=>{
  it('maps vocational qualifications without treating every specialized certificate as a bachelor',()=>{
    expect(hasEquivalentDegree(['edu.dual_voc'],'edu.upper_sec')).toBe(true);
    expect(hasEquivalentDegree(['edu.nursing_assistant'],'edu.bachelor_gov')).toBe(false);
+ });
+ it('prep military is gated by completed M4 study and simulated qualifications',()=>{
+   const s=createNewHardcoreLife({seed:'prep-test',provinces:THAI_PROVINCES});
+   s.simulationMonth=192;s.player.identity.gender='MALE';s.player.stats.primary.intelligence.base=90;s.player.stats.primary.fitness.base=90;
+   const p=EDUCATION_PROGRAMS.find(p=>p.id==='edu.pre_military')!;
+   expect(canTransferPrep(s,p)).toBe(false);
+   s.player.education.currentEnrollment={programId:'edu.upper_sec',enrolledMonth:180,monthsCompleted:12,gpa:3.5,attendance:95,usesStudentLoan:false};
+   expect(canTransferPrep(s,p)).toBe(true);
  });
  it('talking to a parent updates relationship and preserves cash',()=>{
    const s=createNewHardcoreLife({seed:'relation-v2',provinces:THAI_PROVINCES});

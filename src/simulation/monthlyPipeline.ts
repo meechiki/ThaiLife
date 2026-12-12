@@ -142,6 +142,8 @@ export function advanceSingleMonth(
     const enroll = state.player.education.currentEnrollment;
     const prog = EDUCATION_PROGRAMS.find((p) => p.id === enroll.programId);
     if (prog) {
+      const previousGpa = enroll.gpa;
+      const previousMonths = enroll.monthsCompleted;
       enroll.monthsCompleted += 1;
       const intel = getEffectiveStat(state, 'intelligence');
       const disc = getEffectiveStat(state, 'discipline');
@@ -185,6 +187,7 @@ export function advanceSingleMonth(
         } else { enroll.monthsCompleted -= 1; domainEvents.push({type:'EDUCATION',message:'เงินค่าเรียนไม่พอ เดือนนี้พักการเรียน'}); }
       }
 
+      if(enroll.monthsCompleted===previousMonths)enroll.gpa=previousGpa;
       // Check graduation
       if (enroll.monthsCompleted >= prog.durationMonths) {
         state.player.education.transcripts.push({
@@ -428,7 +431,9 @@ export function advanceSingleMonth(
   // Recover health conditions
   const remainingConds = [];
   for (const cond of state.player.health.conditions) {
-    if (cond.monthlyTreatmentCostSatang > 0) {
+    if (cond.monthlyTreatmentCostSatang > 0 && ageYears < 18) {
+      householdSpend(state,cond.monthlyTreatmentCostSatang);
+    } else if (cond.monthlyTreatmentCostSatang > 0) {
       state.finance = recordLedgerTransaction(state.finance, {
         month: nextMonth,
         category: 'HEALTH',

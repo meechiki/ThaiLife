@@ -8,12 +8,17 @@ import type { EducationProgram, EventChoice, GameState, PendingEventInstance } f
 const find=(id:string)=>EDUCATION_PROGRAMS.find(p=>p.id===id);
 const age=(s:GameState)=>getAgeInYears(s.simulationMonth,s.player.birthMonth);
 const done=(s:GameState,id:string)=>hasEquivalentDegree(s.player.education.completedDegreeIds,id);
+export function canTransferPrep(s:GameState,p:EducationProgram):boolean {
+ const e=s.player.education.currentEnrollment;
+ return p.id==='edu.pre_military' && !!e && find(e.programId)?.level==='UPPER_SEC' && e.monthsCompleted>=12 && age(s)>=16 && age(s)<=18 && s.player.identity.gender==='MALE' && getEffectiveStat(s,'intelligence')>=65 && getEffectiveStat(s,'fitness')>=65;
+}
 export function canApplyProgram(s:GameState,p:EducationProgram):boolean {
+ if(p.id==='edu.pre_military')return canTransferPrep(s,p);
  return age(s)>=p.minAgeYears&&age(s)<=p.maxAgeYears&&!done(s,p.qualificationId??p.id)&&p.requiredDegreeIds.every(id=>done(s,id))&&getEffectiveStat(s,'intelligence')>=p.minIntelligence;
 }
 export function beginEducation(s:GameState,p:EducationProgram,funding:'FAMILY'|'SELF'|'SCHOLARSHIP'|'LOAN'):void {
  s.player.education.currentEnrollment={programId:p.id,enrolledMonth:s.simulationMonth,monthsCompleted:0,gpa:3,attendance:95,usesStudentLoan:funding==='LOAN',fundingSource:funding};
- s.timeline=[{id:'edu-'+s.simulationMonth+'-'+p.id,month:s.simulationMonth,ageYears:age(s),type:'EDUCATION',title:'เข้าเรียน '+p.nameTh,detail:funding==='FAMILY'?'ครอบครัวดูแลค่าเรียน':funding==='SCHOLARSHIP'?'ได้รับทุนการศึกษา':funding==='LOAN'?'ใช้ กยศ.':'ชำระด้วยตนเอง'},...s.timeline].slice(0,120);
+ s.timeline=[{id:'edu-'+s.simulationMonth+'-'+p.id,month:s.simulationMonth,ageYears:age(s),type:'EDUCATION' as const,title:'เข้าเรียน '+p.nameTh,detail:funding==='FAMILY'?'ครอบครัวดูแลค่าเรียน':funding==='SCHOLARSHIP'?'ได้รับทุนการศึกษา':funding==='LOAN'?'ใช้ กยศ.':'ชำระด้วยตนเอง'},...s.timeline].slice(0,120);
 }
 function autoEnroll(s:GameState,ids:string[],allowHome:boolean):void {
  ensureHousehold(s);
@@ -21,7 +26,7 @@ function autoEnroll(s:GameState,ids:string[],allowHome:boolean):void {
  const draw=pickWeighted(s.rngStates.npc,[...eligible.map(p=>({p,weight:p.monthlyTuitionSatang>0?18:60})),...(allowHome?[{p:undefined,weight:18}]:[])],x=>x.weight);
  s.rngStates.npc=draw.nextState;
  if(draw.item?.p)beginEducation(s,draw.item.p,'FAMILY');
- else s.timeline=[{id:'edu-home-'+s.simulationMonth,month:s.simulationMonth,ageYears:age(s),type:'EDUCATION',title:'เรียนรู้ที่บ้าน',detail:'ผู้ปกครองเลือกดูแลก่อนวัยเรียนที่บ้าน'},...s.timeline].slice(0,120);
+ else s.timeline=[{id:'edu-home-'+s.simulationMonth,month:s.simulationMonth,ageYears:age(s),type:'EDUCATION' as const,title:'เรียนรู้ที่บ้าน',detail:'ผู้ปกครองเลือกดูแลก่อนวัยเรียนที่บ้าน'},...s.timeline].slice(0,120);
 }
 export function schoolMilestone(s:GameState,remainingYearTicksAfter:number):PendingEventInstance|undefined {
  const a=age(s); const current=s.player.education.currentEnrollment;

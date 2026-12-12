@@ -1,3 +1,4 @@
+import { canTransferPrep } from '../../simulation/educationStage.ts';
 import { householdCanFund } from '../../domain/family.ts';
 import { useState } from 'react';
 import { EDUCATION_PROGRAMS, SKILL_DEFINITIONS, hasEquivalentDegree } from '../../content/education.ts';
@@ -83,7 +84,7 @@ export function EducationPanel({ state, onEnroll }: EducationPanelProps) {
             const intelOk = intel >= prog.minIntelligence;
             const loanAllowed = !useLoan || prog.allowsStudentLoan;
             const funded=useLoan || (funding==='FAMILY'?householdCanFund(state,prog.monthlyTuitionSatang):funding==='SCHOLARSHIP'?intel>=65:state.finance.cashSatang>=prog.monthlyTuitionSatang);
-            const disabled = !funded || state.phase !== 'ACTIVE' || Boolean(current) || done || !ageOk || !reqOk || !intelOk || !loanAllowed;
+            const disabled = !funded || state.phase !== 'ACTIVE' || (Boolean(current)&&!canTransferPrep(state,prog)) || (prog.id==='edu.pre_military'&&!canTransferPrep(state,prog)) || done || !ageOk || !reqOk || !intelOk || !loanAllowed;
 
             return (
               <div
@@ -104,7 +105,7 @@ export function EducationPanel({ state, onEnroll }: EducationPanelProps) {
                   onClick={() => onEnroll(prog.id, useLoan && prog.allowsStudentLoan,funding)}
                   className="pixel-btn px-3 py-1.5 text-xs bg-[var(--accent-green)] text-white"
                 >
-                  {done ? 'จบแล้ว' : !funded ? 'ทุน/เงินไม่พอ' : 'สมัครเรียน'}
+                  {done ? 'จบแล้ว' : !funded ? 'ทุน/เงินไม่พอ' : canTransferPrep(state,prog) ? 'สมัครเปลี่ยนสาย' : 'สมัครเรียน'}
                 </button>
               </div>
             );

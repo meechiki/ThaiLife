@@ -110,7 +110,10 @@ export function App() {
 
   const scrollRef = useRef<HTMLElement>(null);
   useEffect(() => { scrollRef.current?.scrollTo(0, 0); }, [activeTab, state?.pendingEvents[0]?.eventInstanceId]);
-  const navigate = (tab: MainTabKey) => setActiveTab(tab);
+  const navigate = (tab: MainTabKey) => {
+    if(tab==='CAREER' && state && (state.player.education.currentEnrollment || (state.simulationMonth-state.player.birthMonth<216&&!state.player.employment&&!state.player.govService))) setActiveTab('EDUCATION');
+    else setActiveTab(tab);
+  };
 
   if (!state) return <div className="min-h-screen flex items-center justify-center">กำลังเตรียมโลกจำลอง…</div>;
   const current = DESTINATIONS.find((d) => d.key === activeTab);
@@ -141,8 +144,8 @@ export function App() {
             </button>)}
           </div>
         </section>}
-        {(activeTab === 'CAREER'||activeTab === 'EDUCATION') && <div className="space-y-3"><div className="grid grid-cols-2 gap-2"><button className="pixel-btn" onClick={()=>navigate('EDUCATION')}>การศึกษา</button><button className="pixel-btn" onClick={()=>navigate('CAREER')}>งาน</button></div>
-          {(activeTab==='EDUCATION'||(state.simulationMonth-state.player.birthMonth<216&&!state.player.employment&&!state.player.govService)) && <EducationPanel state={state} onEnroll={(programId,useStudentLoan,fundingSource)=>runCommand({type:'ENROLL_EDUCATION',...commandBase(),programId,useStudentLoan,fundingSource})}/>}</div>}
+        {(activeTab === 'CAREER'||activeTab === 'EDUCATION') && <div className="space-y-3"><div className="grid grid-cols-2 gap-2"><button className="pixel-btn" onClick={()=>navigate('EDUCATION')}>การศึกษา</button><button className="pixel-btn" disabled={state.simulationMonth-state.player.birthMonth<180} onClick={()=>setActiveTab('CAREER')}>งาน</button></div>
+          {activeTab==='EDUCATION' && <EducationPanel state={state} onEnroll={(programId,useStudentLoan,fundingSource)=>runCommand({type:'ENROLL_EDUCATION',...commandBase(),programId,useStudentLoan,fundingSource})}/>}</div>}
         {activeTab === 'CAREER' && state.simulationMonth-state.player.birthMonth>=180 && <CareerPanel state={state}
           onApplyJob={(careerId) => runCommand({type:'APPLY_JOB', ...commandBase(), careerId})}
           onTakeGovExam={(examId) => runCommand({type:'TAKE_GOV_EXAM', ...commandBase(), examId})}

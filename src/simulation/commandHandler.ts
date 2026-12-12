@@ -1,5 +1,5 @@
 import { ensureHousehold, householdCanFund, householdSpend, isGuardian } from '../domain/family.ts';
-import { beginEducation, resolveSchoolChoice } from './educationStage.ts';
+import { beginEducation, canTransferPrep, resolveSchoolChoice } from './educationStage.ts';
 import { ACTIVITIES, activityEffectMultiplier, isActivityHardLimited, scaleActivityDelta } from '../content/activities.ts';
 import { PRIVATE_CAREERS } from '../content/careers.ts';
 import { EDUCATION_PROGRAMS, hasEquivalentDegree } from '../content/education.ts';
@@ -314,11 +314,11 @@ function handleEnrollEducation(
   currentState: GameState,
   command: Extract<GameCommand, { type: 'ENROLL_EDUCATION' }>
 ): CommandResult {
-  if (currentState.player.education.currentEnrollment) {
-    return fail('INVALID_STATE', 'กำลังศึกษาอยู่ในหลักสูตรอื่นแล้ว');
-  }
   const prog = EDUCATION_PROGRAMS.find((p) => p.id === command.programId);
   if (!prog) return fail('NOT_FOUND', 'ไม่พบหลักสูตรที่เลือก');
+  const transferring=canTransferPrep(currentState,prog);
+  if(prog.id==='edu.pre_military'&&!transferring)return fail('MISSING_PREREQUISITE','ต้องเรียน ม.4 ครบปีและผ่านเกณฑ์สมัครที่จำลองไว้');
+  if(currentState.player.education.currentEnrollment&&!transferring)return fail('INVALID_STATE','กำลังศึกษาอยู่ในหลักสูตรอื่นแล้ว');
 
   if (hasEquivalentDegree(currentState.player.education.completedDegreeIds,prog.qualificationId??prog.id)) {
     return fail('INVALID_STATE', 'สำเร็จการศึกษาหลักสูตรนี้ไปแล้ว');
@@ -352,6 +352,7 @@ function handleEnrollEducation(
   }
 
   const state = structuredClone(currentState);
+  if(transferring&&state.player.education.currentEnrollment){const old=state.player.education.currentEnrollment;state.player.education.transcripts.push({programId:old.programId,completedMonth:state.simulationMonth,finalGpa:old.gpa,graduated:false});}
   beginEducation(state,prog,funding);
   state.revision += 1;
   return succeed(state, command.commandId, `เข้าศึกษา ${prog.nameTh}`, [
