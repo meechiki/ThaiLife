@@ -3,121 +3,31 @@ import { ACTIVITIES, activityEffectMultiplier, isActivityHardLimited } from '../
 import { formatThb } from '../../domain/money.ts';
 import { getAgeInYears } from '../../domain/time.ts';
 import type { ActivityDefinition, GameState } from '../../domain/types.ts';
-
-interface ActivitiesPanelProps {
-  state: GameState;
-  busy?: boolean;
-  onApplyActivity: (activityId: string) => void;
-}
-
-type CategoryFilter = 'ALL' | 'LEARN' | 'SPORTS' | 'MUSIC_ART' | 'WORK' | 'HEALTH' | 'SOCIAL';
-
-const CATEGORY_TABS: Array<{ key: CategoryFilter; label: string }> = [
-  { key: 'ALL', label: 'ทั้งหมด' },
-  { key: 'LEARN', label: '📚 เรียน & ทักษะ' },
-  { key: 'SPORTS', label: '⚽ กีฬา' },
-  { key: 'MUSIC_ART', label: '🎵 ดนตรี & ศิลปะ' },
-  { key: 'WORK', label: '💼 งานเสริม' },
-  { key: 'HEALTH', label: '❤️ สุขภาพ' },
-  { key: 'SOCIAL', label: '🤝 สังคม' },
-];
-
-function getCategoryLabel(cat: ActivityDefinition['category']): string {
-  switch (cat) {
-    case 'EDUCATION':
-    case 'SKILL':
-      return '📚 เรียน & ทักษะ';
-    case 'SPORTS':
-      return '⚽ กีฬา';
-    case 'MUSIC_ART':
-      return '🎵 ดนตรี & ศิลปะ';
-    case 'WORK':
-      return '💼 งานเสริม';
-    case 'HEALTH':
-      return '❤️ สุขภาพ';
-    case 'SOCIAL':
-    case 'LEISURE':
-      return '🤝 สังคม';
-  }
-}
-
-export function ActivitiesPanel({ state, onApplyActivity, busy = false }: ActivitiesPanelProps) {
-  const [filter, setFilter] = useState<CategoryFilter>('ALL');
-  const [showAllAges, setShowAllAges] = useState(false);
-  const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
-  const injured = state.player.health.conditions.some((c) => c.blocksPhysicalActivities);
-
-  const filtered = ACTIVITIES.filter((act) => {
-    if (!showAllAges && (ageYears < act.minAgeYears || ageYears > act.maxAgeYears)) return false;
-    if (filter === 'ALL') return true;
-    if (filter === 'SOCIAL') return act.category === 'SOCIAL' || act.category === 'LEISURE';
-    if (filter === 'LEARN') return act.category === 'EDUCATION' || act.category === 'SKILL';
-    return act.category === filter;
-  });
-
-  return (
-    <section className="pixel-card p-3 sm:p-4 space-y-3">
-      <div className="flex flex-wrap justify-between items-center gap-2">
-        <h2 className="text-base font-bold">กิจกรรมประจำเดือน</h2>
-
-      </div>
-
-      <p className="text-sm text-[var(--text-muted)]">ครั้งแรกได้ผลเต็ม ครั้งที่สองได้ผลลดลง ทำซ้ำต่อได้ฟรีโดยไม่เพิ่มค่า ส่วนงานเสริมและคลินิกมีจำนวนครั้งจำกัด</p>
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="text-sm flex items-center gap-2">ประเภท <select className="pixel-btn px-3 bg-[var(--bg-surface)]" value={filter} onChange={e => setFilter(e.target.value as CategoryFilter)}>
-          {CATEGORY_TABS.map(tab => <option key={tab.key} value={tab.key}>{tab.label}</option>)}
-        </select></label>
-        <label className="text-sm flex items-center gap-2"><input type="checkbox" checked={showAllAges} onChange={e => setShowAllAges(e.target.checked)} /> แสดงทุกวัย</label>
-      </div>
-      {filtered.length === 0 && <p className="text-sm text-[var(--text-muted)]">ยังไม่มีกิจกรรมที่เหมาะกับช่วงวัยในหมวดนี้</p>}
-      <div className="grid grid-cols-1 gap-2">
-        {filtered.map((act) => {
-          const used = state.player.activityCountsThisMonth[act.id] ?? 0;
-          const ageOut = ageYears < act.minAgeYears || ageYears > act.maxAgeYears;
-          const multiplier = activityEffectMultiplier(act, used);
-          const limitHit = multiplier === 0 && isActivityHardLimited(act);
-          const noCash = multiplier > 0 && state.finance.cashSatang < act.costSatang;
-          const injuryBlocked = Boolean(act.blocksWhenInjured && injured);
-          const disabled =
-            busy || state.phase !== 'ACTIVE' || ageOut || limitHit || noCash || injuryBlocked;
-
-          let reason = '';
-          if (ageOut) reason = `สำหรับอายุ ${act.minAgeYears}–${act.maxAgeYears} ปี`;
-          else if (injuryBlocked) reason = 'งดชั่วคราวขณะบาดเจ็บ';
-          else if (limitHit) reason = `ครบโควตา ${act.maxPerMonth} ครั้ง/เดือน`;
-          else if (noCash) reason = 'เงินสดไม่พอ';
-
-          return (
-            <button
-              key={act.id}
-              type="button"
-              disabled={disabled}
-              onClick={() => onApplyActivity(act.id)}
-              className="pixel-btn p-3 text-left bg-[var(--bg-surface)] flex flex-col justify-between gap-1.5"
-            >
-              <div>
-                <div className="flex justify-between items-start gap-2">
-                  <span className="text-sm font-bold">{act.nameTh}</span>
-                  <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-pixel)] shrink-0">
-                    {isActivityHardLimited(act) ? used + '/' + act.maxPerMonth : multiplier === 0 ? 'ครบผลเดือนนี้' : multiplier === 1 ? 'ผลเต็ม' : 'ผลลดลง'}
-                  </span>
-                </div>
-                <div className="text-xs text-[var(--text-muted)] mt-0.5">
-                  {getCategoryLabel(act.category)}
-                </div>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">{act.description}</p>
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-black/10">
-                <span>
-                  {multiplier > 0 && act.costSatang > 0 ? `ค่าใช้จ่าย ${formatThb(act.costSatang)}` : 'ฟรี'}
-                  {act.cashRewardSatang && multiplier > 0 ? ` (+${formatThb(act.cashRewardSatang)})` : ''}
-                </span>
-                {reason && <span className="text-[var(--danger)] font-semibold">{reason}</span>}
-              </div>
-            </button>
-          );
-        })}
-      </div>
-    </section>
-  );
+import { SkillIcon,skillName } from './SkillProgress.tsx';
+interface ActivitiesPanelProps {state:GameState;busy?:boolean;onApplyActivity:(activityId:string)=>void}
+const groups=[{id:'LEARN',name:'เรียนและทักษะ',icon:'📚',categories:['EDUCATION','SKILL']},{id:'SPORTS',name:'กีฬา',icon:'⚽',categories:['SPORTS']},{id:'MUSIC',name:'ดนตรี',icon:'🎵',categories:['MUSIC_ART']},{id:'ART',name:'ศิลปะและพักผ่อน',icon:'🎨',categories:['MUSIC_ART']},{id:'WORK',name:'งานเสริม',icon:'💼',categories:['WORK']},{id:'HEALTH',name:'สุขภาพ',icon:'♥',categories:['HEALTH']},{id:'SOCIAL',name:'สังคม',icon:'🤝',categories:['SOCIAL','LEISURE']}] as const;
+const musicIds=['skill.drums','skill.guitar','skill.bass','skill.singing','skill.piano','skill.violin'];
+const order=(a:ActivityDefinition)=>musicIds.indexOf(a.skillXp?.skillId??'');
+const simpleIcons:Record<string,string>={'act.rest':'🛏️','act.clinic':'🏥','act.part_time':'💼','act.socialize':'💬','act.volunteer':'🤝','act.watch_movie':'🎬'};
+export function ActivitiesPanel({state,onApplyActivity,busy=false}:ActivitiesPanelProps){
+ const [group,setGroup]=useState<string|null>(null);
+ const age=getAgeInYears(state.simulationMonth,state.player.birthMonth);
+ const selected=groups.find(g=>g.id===group);
+ const injured=state.player.health.conditions.some(c=>c.blocksPhysicalActivities);
+ const available=ACTIVITIES.filter(a=>age>=a.minAgeYears&&age<=a.maxAgeYears);
+ const matches=(a:ActivityDefinition,g:typeof groups[number])=>g.id==='MUSIC'?musicIds.includes(a.skillXp?.skillId??''):g.id==='ART'?a.category==='MUSIC_ART'&&!musicIds.includes(a.skillXp?.skillId??''):(g.categories as readonly string[]).includes(a.category);
+ const items=selected?available.filter(a=>matches(a,selected)).sort((a,b)=>selected.id==='MUSIC'?order(a)-order(b):0):[];
+ return <section className="pixel-card p-3 sm:p-4 space-y-3">
+ {selected?<><div className="flex items-center gap-3"><button className="pixel-btn px-3" onClick={()=>setGroup(null)}>‹ กลับ</button><h2 className="font-bold">{selected.name}</h2></div><div className="activity-grid">{items.map(a=>{
+ const count=state.player.activityCountsThisMonth[a.id]??0;
+ const multiplier=activityEffectMultiplier(a,count);
+ const limited=multiplier===0&&isActivityHardLimited(a);
+ const noMoney=multiplier>0&&state.finance.cashSatang<a.costSatang;
+ const blocked=busy||state.phase!=='ACTIVE'||limited||noMoney||Boolean(a.blocksWhenInjured&&injured);
+ const reason=limited?'ครบเดือนนี้':noMoney?'เงินไม่พอ':a.blocksWhenInjured&&injured?'บาดเจ็บ':'';
+ const name=a.skillXp?skillName(a.skillXp.skillId):a.nameTh;
+ return <button key={a.id} className="activity-tile" disabled={blocked} onClick={()=>onApplyActivity(a.id)} aria-label={name} title={reason||name}>
+ {a.skillXp?<SkillIcon id={a.skillXp.skillId}/>:<span className="skill-icon" aria-hidden="true">{simpleIcons[a.id]??'✦'}</span>}<span className="font-semibold text-sm">{name}</span>{reason?<span className="text-xs text-[var(--danger)]">{reason}</span>:multiplier>0&&a.costSatang>0?<span className="text-xs text-[var(--text-muted)]">{formatThb(a.costSatang)}</span>:null}</button>;
+ })}</div>{items.length===0&&<p className="text-sm">ยังไม่มีกิจกรรมในช่วงวัยนี้</p>}</>:<><h2 className="font-bold">กิจกรรม</h2><div className="activity-grid">{groups.filter(g=>available.some(a=>matches(a,g))).map(g=><button key={g.id} className="activity-tile" onClick={()=>setGroup(g.id)}><span className="skill-icon" aria-hidden="true">{g.icon}</span><span className="font-semibold text-sm">{g.name}</span></button>)}</div></>}
+ </section>;
 }

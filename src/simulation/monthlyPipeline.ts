@@ -1,3 +1,4 @@
+import { MAX_SKILL_XP, XP_PER_LEVEL, talentMultiplier } from '../domain/skills.ts';
 import { advanceHousehold, householdSpend } from '../domain/family.ts';
 import { schoolMilestone } from './educationStage.ts';
 import { PRIVATE_CAREERS } from '../content/careers.ts';
@@ -81,8 +82,9 @@ export function applyStatDelta(
 
 export function addSkillXp(state: GameState, skillId: string, xpGain: number): GameState {
   const prev = state.player.skills[skillId] ?? { xp: 0, level: 0 };
-  const newXp = prev.xp + xpGain;
-  const newLevel = Math.min(100, Math.floor(newXp / 50));
+  const earned = xpGain>0?Math.max(1,Math.round(xpGain*talentMultiplier(state,skillId))):xpGain;
+  const newXp = Math.max(0,Math.min(MAX_SKILL_XP,prev.xp+earned));
+  const newLevel = Math.min(100, Math.floor(newXp / XP_PER_LEVEL));
   return {
     ...state,
     player: {

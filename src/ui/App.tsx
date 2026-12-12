@@ -14,6 +14,8 @@ import { LifeSummaryModal } from './components/LifeSummaryModal.tsx';
 import { SaveManagerPanel } from './components/SaveManagerModal.tsx';
 import { TimelineView } from './components/TimelineView.tsx';
 
+import { ACTIVITIES } from '../content/activities.ts';
+import { SkillResult, SkillsPanel } from './components/SkillProgress.tsx';
 import { ActivitiesPanel } from './components/ActivitiesPanel.tsx';
 import { EducationPanel } from './components/EducationPanel.tsx';
 import { CareerPanel } from './components/CareerPanel.tsx';
@@ -21,11 +23,12 @@ import { FinancePanel } from './components/FinancePanel.tsx';
 import { RelationshipsPanel } from './components/RelationshipsPanel.tsx';
 import { FamilyHealthPanel } from './components/FamilyHealthPanel.tsx';
 
-type MainTabKey = 'LIFE' | 'ACTIVITIES' | 'MENU' | 'EDUCATION' | 'CAREER' | 'FINANCE' | 'HEALTH' | 'RELATIONSHIPS' | 'SETTINGS';
+type MainTabKey = 'LIFE' | 'ACTIVITIES' | 'MENU' | 'EDUCATION' | 'CAREER' | 'FINANCE' | 'HEALTH' | 'RELATIONSHIPS' | 'SKILLS' | 'SETTINGS';
 const MAIN_TABS = [
   { key: 'LIFE', label: 'ชีวิต' }, { key: 'CAREER', label: 'อาชีพ' }, { key: 'RELATIONSHIPS', label: 'ผู้คน' }, { key: 'ACTIVITIES', label: 'กิจกรรม' }, { key: 'MENU', label: 'เมนู' },
 ] as const;
 const DESTINATIONS = [
+  { key: 'SKILLS', label: 'ความสามารถ', detail: 'ทักษะที่เคยฝึกฝน', icon: '✦' },
   { key: 'FINANCE', label: 'การเงิน', detail: 'รายรับ รายจ่าย และหนี้สิน', icon: '💰' },
   { key: 'HEALTH', label: 'สุขภาพ', detail: 'สภาพร่างกายและการพักฟื้น', icon: '♥' },
 ] as const;
@@ -39,6 +42,7 @@ export function App() {
   const cmdSeq = useRef(1);
   const commandInFlight = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [skillResult,setSkillResult] = useState<{id:string;improved:boolean}|null>(null);
 
   useEffect(() => {
     const lock = acquireTabLock(ACTIVE_SAVE_ID, () => {
@@ -79,6 +83,10 @@ export function App() {
       return;
     }
     setState(result.state);
+    if(cmd.type==='APPLY_ACTIVITY'){
+      const id=ACTIVITIES.find(a=>a.id===cmd.activityId)?.skillXp?.skillId;
+      if(id)setSkillResult({id,improved:(result.state.player.skills[id]?.xp??0)>(state.player.skills[id]?.xp??0)});
+    }
     if (cmd.type === 'ADVANCE_MONTH' || cmd.type === 'ADVANCE_YEAR' || cmd.type === 'RESOLVE_EVENT_CHOICE') scrollRef.current?.scrollTo(0, 0);
     if (saveWarning) {
       setSaveStatus('⚠️ บันทึกล้มเหลว');
@@ -103,6 +111,7 @@ export function App() {
     if (readOnlyTab || commandInFlight.current) { showToast('แท็บนี้เป็นแบบอ่านอย่างเดียว'); return; }
     const fresh = await startNewHardcoreLifeAndSave(`seed-${Date.now()}`, 0);
     setState(fresh);
+    setSkillResult(null);
     setActiveTab('LIFE');
     setSaveStatus('บันทึกแล้ว ✓');
     showToast('สุ่มชีวิตใหม่เรียบร้อยแล้ว!');
@@ -150,6 +159,7 @@ export function App() {
           onApplyJob={(careerId) => runCommand({type:'APPLY_JOB', ...commandBase(), careerId})}
           onTakeGovExam={(examId) => runCommand({type:'TAKE_GOV_EXAM', ...commandBase(), examId})}
           onResign={() => runCommand({type:'RESIGN_JOB', ...commandBase()})} />}
+        {activeTab === 'SKILLS' && <SkillsPanel state={state}/>}
         {activeTab === 'FINANCE' && <FinancePanel state={state} />}
         {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}
         {activeTab === 'RELATIONSHIPS' && <RelationshipsPanel state={state} busy={busy||readOnlyTab} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} />}
@@ -173,6 +183,7 @@ export function App() {
           {MAIN_TABS.map(t => <button key={t.key} type="button" aria-current={activeTab !== 'SETTINGS' && selected === t.key ? 'page' : undefined} onClick={() => navigate(t.key)}>{t.label}</button>)}
         </nav>
       </footer>
+      {skillResult&&<SkillResult id={skillResult.id} xp={state.player.skills[skillResult.id]?.xp??0} improved={skillResult.improved} onClose={()=>setSkillResult(null)}/>}
       <LifeSummaryModal state={state} onStartNewLife={handleStartNewLife} />
     </div>
   );

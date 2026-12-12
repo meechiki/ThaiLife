@@ -1,7 +1,7 @@
 import { canTransferPrep } from '../../simulation/educationStage.ts';
 import { householdCanFund } from '../../domain/family.ts';
 import { useState } from 'react';
-import { EDUCATION_PROGRAMS, SKILL_DEFINITIONS, hasEquivalentDegree } from '../../content/education.ts';
+import { EDUCATION_PROGRAMS, hasEquivalentDegree } from '../../content/education.ts';
 import { getEffectiveStat } from '../../domain/invariants.ts';
 import { formatThb } from '../../domain/money.ts';
 import { getAgeInYears } from '../../domain/time.ts';
@@ -113,26 +113,6 @@ export function EducationPanel({ state, onEnroll }: EducationPanelProps) {
         </div>
       </section>
 
-      {/* Skills 0-100 */}
-      <section className="pixel-card p-3 sm:p-4">
-        <h2 className="text-base font-bold mb-2">ทักษะเฉพาะทาง (แยกจากวุฒิ · 0–100)</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          {SKILL_DEFINITIONS.map((sk) => {
-            const prog = state.player.skills[sk.id] ?? { xp: 0, level: 0 };
-            return (
-              <div
-                key={sk.id}
-                className="p-2 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] flex justify-between items-center text-xs"
-              >
-                <span>
-                  <strong>{sk.nameTh}</strong> ({sk.category})
-                </span>
-                <span className="font-pixel font-bold">Lv.{prog.level} ({prog.xp} XP)</span>
-              </div>
-            );
-          })}
-        </div>
-      </section>
     </div>
   );
 }

@@ -168,8 +168,7 @@ export function CareerPanel({ state, onApplyJob, onTakeGovExam, onResign }: Care
                 <div>
                   <div className="text-sm font-bold">{career.nameTh}</div>
                   <div className="text-xs text-[var(--text-muted)]">
-                    เงินเดือนเริ่มต้น {formatThb(career.levels[0].monthlySalarySatang)} · ทักษะขั้นต่ำ Lv.
-                    {career.minSkillLevel} (ของคุณ Lv.{skillLvl})
+                    เงินเดือนเริ่มต้น {formatThb(career.levels[0].monthlySalarySatang)} · {skillOk ? 'ทักษะถึงเกณฑ์' : 'ต้องฝึกทักษะเพิ่มเติม'}
                   </div>
                 </div>
                 <button

@@ -1,3 +1,5 @@
+import { discoveryText } from '../domain/skills.ts';
+import { SKILL_DEFINITIONS } from '../content/education.ts';
 import { ensureHousehold, householdCanFund, householdSpend, isGuardian } from '../domain/family.ts';
 import { beginEducation, canTransferPrep, resolveSchoolChoice } from './educationStage.ts';
 import { ACTIVITIES, activityEffectMultiplier, isActivityHardLimited, scaleActivityDelta } from '../content/activities.ts';
@@ -291,7 +293,14 @@ function handleApplyActivity(
   }
 
   if (act.skillXp) {
-    state = addSkillXp(state, act.skillXp.skillId, scaleActivityDelta(act.skillXp.xp, multiplier));
+    const id=act.skillXp.skillId;
+    state = addSkillXp(state, id, scaleActivityDelta(act.skillXp.xp, multiplier));
+    const marker='skill.discovered:'+id;
+    if(!state.triggeredUniqueEvents.includes(marker)){
+      state.triggeredUniqueEvents.push(marker);
+      const name=SKILL_DEFINITIONS.find(s=>s.id===id)?.nameTh??act.nameTh;
+      state.timeline=prependTimeline(state.timeline,{id:'talent-'+id,month:state.simulationMonth,ageYears,type:'LIFE',title:'ลอง '+name+' ครั้งแรก',detail:discoveryText(state,id,name)});
+    }
   }
   if (act.fatigueDelta) {
     state.player.health.fatigue = Math.max(0, Math.min(100, state.player.health.fatigue + scaleActivityDelta(act.fatigueDelta, multiplier)));
@@ -380,7 +389,7 @@ function handleApplyJob(
 
   const skillLvl = currentState.player.skills[career.primarySkillId]?.level ?? 0;
   if (skillLvl < career.minSkillLevel) {
-    return fail('MISSING_PREREQUISITE', `ทักษะสายงานยังไม่ถึงเกณฑ์ขั้นต่ำ (ต้องการระดับ ${career.minSkillLevel})`);
+    return fail('MISSING_PREREQUISITE', 'ทักษะสายงานยังไม่ถึงเกณฑ์ ฝึกฝนเพิ่มเติมก่อนสมัคร');
   }
 
   const state = structuredClone(currentState);
