@@ -9,6 +9,7 @@ export function worldAction(s:GameState,action:string,id?:string){const fail=(me
  s.timeline.unshift({id:'world-action-'+s.revision,month:s.simulationMonth,ageYears:age,type:'LIFE',title:message,detail:''});return {ok:true,message};
 }
 export function applyContextEffect(s:GameState,e:EventEffect){
+ const target=s.social.relationships.find(r=>r.alive&&r.personId===e.relationshipChange?.personId);if(target){if(e.targetHealth!==undefined)target.health=clampStat((target.health??80)+e.targetHealth);if(e.targetMemory)target.memories.unshift(e.targetMemory);}
  if(e.assetChange){const a=s.finance.assets?.find(a=>a.id===e.assetChange!.id);if(a)a.condition=clampStat((a.condition??100)+e.assetChange.conditionDelta);}
  if(e.businessChange&&s.player.careerExtras?.business){const b=s.player.careerExtras.business,c=e.businessChange;b.stock=Math.max(0,Math.min(1000,(b.stock??100)+(c.stockDelta??0)));b.marketing=clampStat((b.marketing??0)+(c.marketingDelta??0));b.balanceSatang=(b.balanceSatang??0)+(c.balanceDelta??0);}
  if(e.freelanceReputationDelta&&s.player.careerExtras)s.player.careerExtras.freelanceReputation=clampStat(s.player.careerExtras.freelanceReputation+e.freelanceReputationDelta);

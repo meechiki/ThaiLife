@@ -92,7 +92,7 @@ export function validateAllContent(): ContentValidationReport {
     if (evt.choices.length === 0) {
       errors.push(`Event ${evt.id}: must have at least 1 choice`);
     }
-    if (!evt.choices.some((c) => c.minCashSatang === undefined)) {
+    if (!evt.choices.some((c) => c.minCashSatang === undefined && !c.minStats)) {
       errors.push(`Event ${evt.id}: must have at least 1 free fallback choice (no minCashSatang)`);
     }
     const targets: string[] = [];

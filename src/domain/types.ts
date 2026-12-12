@@ -386,6 +386,9 @@ export interface EventEffect {
   giftAssetId?: string;
   meetPerson?:RelationshipEdge;
   relationshipChange?: {personId:string;delta:number};
+  targetAffinity?:number;
+  targetHealth?:number;
+  targetMemory?:string;
   attendanceDelta?:number;
   assetChange?:{id:string;conditionDelta:number};
   businessChange?:{stockDelta?:number;marketingDelta?:number;balanceDelta?:number};
@@ -503,6 +506,7 @@ export interface EventDefinition {
   maxAgeYears: number;
   requiresEmployed?: boolean;
   context?: 'SCHOOL'|'FAMILY'|'STRESS'|'VEHICLE'|'SAVINGS'|'PARTNER'|'CHILD'|'PET'|'ROUTINE'|'BUSINESS'|'FREELANCE'|'HEALTHY'|'DEBT';
+  targetRole?:'PARENT'|'FRIEND'|'PARTNER'|'CHILD'|'PET'|'BOSS'|'TEACHER'|'COWORKER';
   requiresGovBranch?: GovBranch;
   requiresEconomyBelow?: number;
   choices: EventChoice[];

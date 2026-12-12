@@ -86,10 +86,10 @@ export function TimelineView({
         {years.length>visibleYears&&<button className="pixel-btn w-full" onClick={()=>setVisibleYears(v=>v+10)}>แสดงบันทึกก่อนหน้า ({years.length-visibleYears} ปี)</button>}
         {years.slice(-visibleYears).map(([age, entries]) => <article className="journal-year" key={age}>
           <h2>อายุ {age} ปี</h2>
-          {entries.length===0 ? <p className="journal-quiet">ยังไม่มีเหตุการณ์สำคัญในปีนี้</p> : entries.map((item,i)=><div className="journal-entry" key={item.id+'-'+i}>
+          {entries.length===0 ? <p className="journal-quiet">ยังไม่มีเหตุการณ์สำคัญในปีนี้</p> : <>{entries.length>15&&<details className="journal-older"><summary>ดู {entries.length-15} เหตุการณ์ก่อนหน้าในปีนี้</summary>{entries.slice(0,-15).map((item,i)=><div className="journal-entry" key={item.id+'-older-'+i}><p className="journal-title">{item.title}</p>{item.detail&&<p>{item.detail}</p>}</div>)}</details>}{entries.slice(-15).map((item,i)=><div className="journal-entry" key={item.id+'-'+i}>
             <p className="journal-title">{item.title}</p>
             {item.detail && <p>{item.detail}</p>}
-          </div>)}
+          </div>)}</>}
         </article>)}
       </section>
     </div>

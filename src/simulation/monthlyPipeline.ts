@@ -1,3 +1,5 @@
+import {applyContextEffect} from '../domain/worldLife.ts';
+import {eventTarget,materializeEvent} from '../domain/eventTargets.ts';
 import {contextEvents} from './contextEvents.ts';
 import {settleLegal,confined,transportCost,transportMode} from '../domain/worldLife.ts';
 import {settleInsurance,updateHealthRisks} from '../domain/lifeServices.ts';
@@ -585,16 +587,8 @@ export function advanceSingleMonth(
       state.eventCooldowns[evt.id] = nextMonth;
       if (evt.unique) state.triggeredUniqueEvents.push(evt.id);
 
-      const pending: PendingEventInstance = {
-        eventInstanceId: `evti-${nextMonth}-${evt.id}`,
-        eventId: evt.id,
-        triggeredMonth: nextMonth,
-        title: evt.title,
-        description: evt.description,
-        choices: evt.choices,
-        remainingYearTicksAfter,
-      };
-      if(evt.choices.length===1&&!evt.choices[0].minCashSatang&&!evt.choices[0].effects.followUpEventId){state=applyAutomaticEvent(state,pending);domainEvents.push({type:'EVENT',message:evt.choices[0].effects.logText});}
+      const pending=materializeEvent(state,evt,remainingYearTicksAfter);
+      if(evt.choices.length===1&&!evt.choices[0].minCashSatang&&!evt.choices[0].effects.followUpEventId&&!evt.choices[0].minStats){state=applyAutomaticEvent(state,pending);domainEvents.push({type:'EVENT',message:evt.choices[0].effects.logText});}
       else{state.pendingEvents = [pending];state.phase = 'AWAITING_EVENT';}
     }
   }
@@ -612,6 +606,8 @@ export function advanceSingleMonth(
 
 export function eligibleContext(s:GameState,e:EventDefinition){
  const alive=s.social.relationships.filter(r=>r.alive),p=s.player;
+ if(e.targetRole&&!eventTarget(s,e))return false;
+ if(e.id==='evt.v4.routine_overload'&&scheduleLoad(s).total<56)return false;
  if(e.id==='evt.traffic_fine'&&(transportMode(s).mode!=='OWN'||!s.player.licenses?.includes('driver')))return false;
  if(e.id==='evt.chain_crossroad_1'&&!s.player.employment?.careerId.includes('software'))return false;
  if(e.id==='evt.v3.school_absence'&&(s.player.education.currentEnrollment?.attendance??100)>=90)return false;
@@ -625,6 +621,8 @@ export function eligibleContext(s:GameState,e:EventDefinition){
 }
 export function applyAutomaticEvent(s:GameState,p:PendingEventInstance){
  const eff=p.choices[0].effects;let state=s;
+ applyContextEffect(state,eff);
+ if(eff.relationshipChange){const r=state.social.relationships.find(x=>x.alive&&x.personId===eff.relationshipChange!.personId);if(r)r.affinity=Math.max(-100,Math.min(100,r.affinity+eff.relationshipChange.delta));}
  if(eff.cashDeltaSatang)state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'EVENT',amountSatang:eff.cashDeltaSatang,sourceId:p.eventId,description:p.title,txSeq:8800});
  for(const [k,d] of Object.entries(eff.statDeltas??{}))if(d!==undefined)state=applyStatDelta(state,k as PrimaryStatKey|SecondaryStatKey,d);
  for(const [k,d] of Object.entries(eff.skillXpDeltas??{}))state=addSkillXp(state,k,d);
