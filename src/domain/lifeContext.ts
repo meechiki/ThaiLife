@@ -1,3 +1,4 @@
+import {canDate} from './familyLife.ts';
 import {CLUBS,clubSkill} from './clubs.ts';
 import {ACTIVITIES} from '../content/activities.ts';
 import type {GameState,RelationshipEdge,PendingEventInstance} from './types.ts';
@@ -68,7 +69,7 @@ export function socialEncounter(s:GameState,remainingYearTicksAfter:number):Pend
  if(age<15||s.social.relationships.some(r=>r.alive&&['PARTNER','SPOUSE'].includes(r.relation))||m-(s.eventCooldowns['context.romance']??-100)<36)return;
  const context=contextKey(s,true)??contextKey(s,false)??Object.keys(s.player.routines??{})[0];if(!context)return;
  const roll=nextRng(hashSeed(s.seed+':romance:'+m)).value;if(roll>.015+getEffectiveStat(s,'appearance')*.0007)return;
- const person=makePerson(s,'interest-'+m,'CLASSMATE',context,Math.max(age>=18?216:180,s.simulationMonth-s.player.birthMonth));person.contextRole=undefined;person.occupation=age<18?'นักเรียน':context.startsWith('school:')?'นักศึกษา':'พนักงานทั่วไป';person.affinity=65;
+ const person=makePerson(s,'interest-'+m,'CLASSMATE',context,Math.max(age>=18?216:180,s.simulationMonth-s.player.birthMonth));person.contextRole=undefined;person.occupation=age<18?'นักเรียน':context.startsWith('school:')?'นักศึกษา':'พนักงานทั่วไป';person.affinity=65;if(!canDate(s,person))return;
  s.eventCooldowns['context.romance']=m;
  return {eventInstanceId:'interest-'+m,eventId:'context.romance',triggeredMonth:m,title:'มีคนสนใจคุณ',description:'คุณพบ '+person.name+' จากสถานที่ที่ไปเป็นประจำ และได้รับคำชวนไปทำความรู้จัก',personPreview:person,remainingYearTicksAfter,choices:[{id:'date',label:'ตกลงคบกัน',effects:{meetPerson:{...person,relation:'PARTNER',relationshipStartedMonth:m},logText:'เริ่มคบกับ '+person.name,statDeltas:{happiness:6}}},{id:'friend',label:'ทำความรู้จักกันก่อน',effects:{meetPerson:person,logText:'ได้รู้จัก '+person.name}},{id:'no',label:'ปฏิเสธอย่างสุภาพ',effects:{logText:'ปฏิเสธคำชวน'}}]};
 }

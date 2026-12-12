@@ -64,7 +64,7 @@ export function computeSimpleStateHash(state: GameState): string {
     rngStates: state.rngStates,
     cashSatang: state.finance.cashSatang,
     bankDepositSatang: state.finance.bankDepositSatang,
-    ancestors:state.ancestors,creator:state.player.creator,housing:state.finance.housing,favorites:state.player.favoriteActivities,achievements:state.player.achievements,
+    ancestors:state.ancestors,creator:state.player.creator,pregnancy:state.player.pregnancy,datingPreference:state.player.datingPreference,housing:state.finance.housing,favorites:state.player.favoriteActivities,achievements:state.player.achievements,
     assets:state.finance.assets,holdings:state.finance.holdings,market:state.finance.market,
     primaryStats: state.player.stats.primary,
     skills: state.player.skills,

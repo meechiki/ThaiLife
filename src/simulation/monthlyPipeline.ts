@@ -1,3 +1,4 @@
+import {advanceFamilyLife} from '../domain/familyLife.ts';
 import {randomEventAllowed,eventWeight,meaningfulChoice} from '../domain/eventPacing.ts';
 import {assessTerm,openIssues} from '../domain/academic.ts';
 import {clubSkill} from '../domain/clubs.ts';
@@ -155,6 +156,7 @@ export function advanceSingleMonth(
   state.world.unemploymentRate = Math.max(0.008, Math.min(0.08, 0.015 + (100 - state.world.economyIndex) * 0.001));
 
   advanceHousehold(state);
+  advanceFamilyLife(state);
   advanceAssets(state);
   const club=clubSkill(state.player.education.currentEnrollment?.club);if(club)state=addSkillXp(state,club,35);
   maintainAssets(state);

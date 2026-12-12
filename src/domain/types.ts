@@ -112,6 +112,8 @@ export interface Person {
   annualActivityCounts?: {year:number;counts:Record<string,number>};
   routines?: Record<string,TrainingRoutine>;
   favoriteActivities?:string[];
+  datingPreference?:'MALE'|'FEMALE'|'ANY';
+  pregnancy?:{partnerId:string;dueMonth:number;carrier:'PLAYER'|'PARTNER'};
   achievements?:{month:number;name:string;skillId:string;result:string}[];
   lifestyle?: Lifestyle;
   employment?: EmploymentContract;
@@ -315,6 +317,12 @@ export interface RelationshipEdge {
   health?: number;
   educationStage?:string;
   parentId?:string;
+  datingPreference?:'MALE'|'FEMALE'|'ANY';
+  cohabiting?:boolean;
+  childPath?:'UNIVERSITY'|'VOCATIONAL'|'WORK';
+  childCareer?:string;
+  childSupport?:boolean;
+  custody?:'PLAYER'|'SHARED';
 }
 export interface HouseholdState {
   cashSatang: number;
