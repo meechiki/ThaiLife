@@ -1,3 +1,5 @@
+import { ensureHousehold, householdCanFund, householdSpend, isGuardian } from '../domain/family.ts';
+import { beginEducation, resolveSchoolChoice } from './educationStage.ts';
 import { ACTIVITIES, activityEffectMultiplier, isActivityHardLimited, scaleActivityDelta } from '../content/activities.ts';
 import { PRIVATE_CAREERS } from '../content/careers.ts';
 import { EDUCATION_PROGRAMS, hasEquivalentDegree } from '../content/education.ts';
@@ -83,6 +85,8 @@ export function executeCommand(currentState: GameState, command: GameCommand): C
     }
     case 'ADVANCE_YEAR':
       return handleAdvanceYear(currentState, command.commandId, 12);
+    case 'INTERACT_RELATIONSHIP':
+      return handleRelationship(currentState, command);
     case 'ENROLL_EDUCATION':
       return handleEnrollEducation(currentState, command);
     case 'APPLY_JOB':
@@ -132,6 +136,7 @@ function handleResolveEventChoice(
 
   let state = structuredClone(currentState);
   const eff = choice.effects;
+  const schoolOutcome = eff.educationChoice ? resolveSchoolChoice(state,pending.eventId,eff.educationChoice) : undefined;
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
 
   if (eff.cashDeltaSatang) {
@@ -177,7 +182,7 @@ function handleResolveEventChoice(
     ageYears,
     type: 'EVENT',
     title: pending.title,
-    detail: eff.logText,
+    detail: schoolOutcome ?? eff.logText,
   });
 
   // Check follow-up event chain
@@ -198,7 +203,7 @@ function handleResolveEventChoice(
       ];
       state.phase = 'AWAITING_EVENT';
       state.revision += 1;
-      return succeed(state, command.commandId, eff.logText, [{ type: 'EVENT', message: eff.logText }]);
+      return succeed(state, command.commandId, schoolOutcome ?? eff.logText, [{ type: 'EVENT', message: schoolOutcome ?? eff.logText }]);
     }
   }
 
@@ -315,7 +320,7 @@ function handleEnrollEducation(
   const prog = EDUCATION_PROGRAMS.find((p) => p.id === command.programId);
   if (!prog) return fail('NOT_FOUND', 'ไม่พบหลักสูตรที่เลือก');
 
-  if (currentState.player.education.completedDegreeIds.includes(prog.id)) {
+  if (hasEquivalentDegree(currentState.player.education.completedDegreeIds,prog.qualificationId??prog.id)) {
     return fail('INVALID_STATE', 'สำเร็จการศึกษาหลักสูตรนี้ไปแล้ว');
   }
 
@@ -339,27 +344,15 @@ function handleEnrollEducation(
     return fail('INVALID_STATE', 'หลักสูตรนี้ไม่รองรับการกู้ กยศ.');
   }
 
-  if (!command.useStudentLoan && currentState.finance.cashSatang < prog.monthlyTuitionSatang) {
+  const funding = command.useStudentLoan ? 'LOAN' : command.fundingSource ?? (ageYears < 18 ? 'FAMILY' : 'SELF');
+  if (funding==='FAMILY' && !householdCanFund(currentState,prog.monthlyTuitionSatang)) return fail('INSUFFICIENT_FUNDS','ครอบครัวไม่สามารถสนับสนุนค่าเรียนหลักสูตรนี้ได้');
+  if (funding==='SCHOLARSHIP' && intel < 65) return fail('MISSING_PREREQUISITE','ยังไม่ผ่านเกณฑ์ทุนเรียนดี');
+  if (funding==='SELF' && currentState.finance.cashSatang < prog.monthlyTuitionSatang) {
     return fail('INSUFFICIENT_FUNDS', `เงินสดไม่พอจ่ายค่าเทอมเดือนแรก (${formatThb(prog.monthlyTuitionSatang)})`);
   }
 
   const state = structuredClone(currentState);
-  state.player.education.currentEnrollment = {
-    programId: prog.id,
-    enrolledMonth: state.simulationMonth,
-    monthsCompleted: 0,
-    gpa: 3.0,
-    attendance: 95,
-    usesStudentLoan: command.useStudentLoan,
-  };
-  state.timeline = prependTimeline(state.timeline, {
-    id: `tl-edu-${state.simulationMonth}-${state.timeline.length}`,
-    month: state.simulationMonth,
-    ageYears,
-    type: 'EDUCATION',
-    title: `เข้าศึกษาต่อ: ${prog.nameTh}`,
-    detail: command.useStudentLoan ? 'ใช้สิทธิ์กู้ยืม กยศ.' : 'ชำระค่าเล่าเรียนด้วยตนเอง',
-  });
+  beginEducation(state,prog,funding);
   state.revision += 1;
   return succeed(state, command.commandId, `เข้าศึกษา ${prog.nameTh}`, [
     { type: 'EDUCATION', message: `เข้าศึกษาต่อ "${prog.nameTh}" เรียบร้อย` },
@@ -580,4 +573,49 @@ function handleTakeGovExam(
       message: `ยินดีด้วย! สอบติดอันดับที่ ${playerRank}/${exam.openSlots} บรรจุเป็น ${initialRank.nameTh} (${exam.agencyName})`,
     },
   ]);
+}
+
+function handleRelationship(currentState:GameState, command:Extract<GameCommand,{type:'INTERACT_RELATIONSHIP'}>):CommandResult {
+ const state=structuredClone(currentState);
+ const h=ensureHousehold(state);
+ const r=state.social.relationships.find(p=>p.personId===command.personId&&p.alive);
+ if(!r)return fail('NOT_FOUND','ไม่พบคนหรือสัตว์เลี้ยงที่ยังอยู่');
+ const age=getAgeInYears(state.simulationMonth,state.player.birthMonth);
+ const key=r.personId+':'+command.action,used=h.requestCounts[key]??0;
+ const parent=isGuardian(r),pet=r.relation==='PET';
+ if(command.action==='ASK_MONEY'&&(!parent||age<6))return fail('AGE_REQUIREMENT_NOT_MET','ยังไม่สามารถขอเงินได้');
+ if(pet&&!['PLAY','FEED','VET'].includes(command.action))return fail('INVALID_STATE','กิจกรรมนี้ไม่เหมาะกับสัตว์เลี้ยง');
+ if(!pet&&['PLAY','FEED','VET'].includes(command.action))return fail('INVALID_STATE','กิจกรรมนี้สำหรับสัตว์เลี้ยง');
+ if(used>=2)return fail('MONTHLY_LIMIT_REACHED','ทำกิจกรรมนี้ครบแล้วในเดือนนี้');
+ h.requestCounts[key]=used+1;
+ let message='',delta=0;
+ if(command.action==='ASK_MONEY'){
+   const amount=command.amountSatang??thbToSatang(100);
+   if(!Number.isSafeInteger(amount)||amount<=0||amount>thbToSatang(10000))return fail('INVALID_STATE','ขอเงินได้ครั้งละ 1–10,000 บาท');
+   const allRequests=Object.entries(h.requestCounts).filter(([k])=>k.endsWith(':ASK_MONEY')).reduce((sum,[,n])=>sum+n,0);
+   const max=Math.min(h.cashSatang,Math.max(0,Math.floor((h.monthlyIncomeSatang-h.monthlyExpensesSatang)*0.15)));
+   const roll=nextRng(state.rngStates.npc);state.rngStates.npc=roll.nextState;
+   const chance=Math.max(0,Math.min(0.95,(r.affinity+20-(allRequests-1)*25-(r.personality==='FRUGAL'?15:0))/100));
+   const paid=allRequests<=2&&roll.value<chance?Math.min(amount,max):0;
+   if(paid>0&&householdSpend(state,paid)){
+     state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'ALLOWANCE',amountSatang:paid,sourceId:r.personId,description:'เงินที่ขอจากครอบครัว',txSeq:10000+state.revision});
+     message=r.name+' ให้เงิน '+formatThb(paid);
+   }else{message=r.name+' ปฏิเสธการขอเงิน';delta=-1;}
+ }else if(command.action==='OUTING'||command.action==='VET'||command.action==='FEED'){
+   const cost=thbToSatang(command.action==='VET'?600:command.action==='OUTING'?300:50);
+   const covered=age<18?householdSpend(state,cost):state.finance.cashSatang>=cost;
+   if(!covered)return fail('INSUFFICIENT_FUNDS','เงินไม่พอสำหรับกิจกรรมนี้');
+   if(age>=18)state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'ACTIVITY',amountSatang:-cost,sourceId:r.personId,description:'กิจกรรมร่วมกับ '+r.name,txSeq:10000+state.revision});
+   if(pet)r.health=Math.min(100,(r.health??80)+(command.action==='VET'?15:4));
+   message=command.action==='OUTING'?'ไปเที่ยวกับ '+r.name:command.action==='VET'?'พา '+r.name+' ไปหาสัตวแพทย์':'ให้อาหาร '+r.name;
+   delta=4;
+ }else{
+   const labels={TALK:'พูดคุยกับ',ADVICE:'ปรึกษา',HELP:'ช่วยเหลือ',PLAY:'เล่นกับ',APOLOGIZE:'ขอโทษ'} as const;
+   message=labels[command.action]+' '+r.name;delta=command.action==='HELP'?5:3;
+ }
+ r.affinity=Math.max(-100,Math.min(100,r.affinity+Math.round(delta*(used===0?1:0.5))));
+ r.memories=[message,...r.memories].slice(0,12);
+ const next=applyStatDelta(state,'happiness',delta>0?(used===0?2:1):0);
+ next.revision+=1;
+ return succeed(next,command.commandId,message,[{type:'RELATIONSHIP',message}]);
 }

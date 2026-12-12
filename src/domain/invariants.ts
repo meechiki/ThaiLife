@@ -19,6 +19,9 @@ export function clampStat(val: number): number {
 export function verifyStateInvariants(state: GameState): string[] {
   const errors: string[] = [];
 
+  const household = state.social.household;
+  if (household && [household.cashSatang,household.debtSatang,household.monthlyIncomeSatang,household.monthlyExpensesSatang].some(v => !Number.isSafeInteger(v) || v < 0)) errors.push('Invalid household finances');
+
   if (!Number.isInteger(state.finance.cashSatang)) {
     errors.push('cashSatang must be an integer');
   }

@@ -1,5 +1,5 @@
-export const CURRENT_SCHEMA_VERSION = 1;
-export const CURRENT_ENGINE_VERSION = '0.1.0';
+export const CURRENT_SCHEMA_VERSION = 2;
+export const CURRENT_ENGINE_VERSION = '0.2.0';
 export const CURRENT_CONTENT_VERSION = '2569.1.0';
 
 export type GamePhase = 'ACTIVE' | 'AWAITING_EVENT' | 'DECEASED';
@@ -126,6 +126,7 @@ export interface EnrollmentRecord {
   gpa: number;
   attendance: number; // 0-100
   usesStudentLoan: boolean; // กยศ.
+  fundingSource?: 'FAMILY' | 'SELF' | 'SCHOLARSHIP' | 'LOAN';
 }
 
 export interface TranscriptRecord {
@@ -244,15 +245,29 @@ export interface FinanceState {
 export interface RelationshipEdge {
   personId: string;
   name: string;
-  relation: 'FATHER' | 'MOTHER' | 'SIBLING' | 'FRIEND' | 'PARTNER' | 'COLLEAGUE';
+  relation: 'FATHER' | 'MOTHER' | 'SIBLING' | 'FRIEND' | 'PARTNER' | 'COLLEAGUE' | 'PET';
   ageMonths: number;
   affinity: number; // -100 to 100
   memories: string[];
   alive: boolean;
+  gender?: Gender;
+  species?: 'DOG' | 'CAT';
+  occupation?: string;
+  monthlyIncomeSatang?: number;
+  personality?: 'KIND' | 'STRICT' | 'FRUGAL' | 'SUPPORTIVE' | 'BUSY';
+  health?: number;
 }
-
+export interface HouseholdState {
+  cashSatang: number;
+  monthlyIncomeSatang: number;
+  monthlyExpensesSatang: number;
+  debtSatang: number;
+  requestCounts: Record<string, number>;
+}
+export type RelationshipAction = 'TALK' | 'ADVICE' | 'OUTING' | 'ASK_MONEY' | 'HELP' | 'PLAY' | 'FEED' | 'VET' | 'APOLOGIZE';
 export interface SocialState {
   relationships: RelationshipEdge[];
+  household?: HouseholdState;
 }
 
 export interface TimelineEntry {
@@ -290,6 +305,7 @@ export interface EventEffect {
   addConditionId?: string;
   followUpEventId?: string;
   logText: string;
+  educationChoice?: string;
 }
 
 // Content Definitions
@@ -303,7 +319,7 @@ export interface ProvinceDefinition {
 export interface EducationProgram {
   id: string;
   nameTh: string;
-  level: 'KINDERGARTEN' | 'PRIMARY' | 'LOWER_SEC' | 'UPPER_SEC' | 'VOCATIONAL' | 'BACHELOR' | 'MASTER' | 'DOCTORATE';
+  level: 'KINDERGARTEN' | 'PRIMARY' | 'LOWER_SEC' | 'UPPER_SEC' | 'VOCATIONAL' | 'HIGHER_VOCATIONAL' | 'SPECIALIZED' | 'BACHELOR' | 'MASTER' | 'DOCTORATE';
   durationMonths: number;
   monthlyTuitionSatang: number;
   minAgeYears: number;
@@ -311,6 +327,9 @@ export interface EducationProgram {
   requiredDegreeIds: string[];
   minIntelligence: number;
   allowsStudentLoan: boolean; // กยศ.
+  schoolType?: string;
+  track?: string;
+  qualificationId?: string;
 }
 
 export interface CareerLevel {
@@ -400,7 +419,8 @@ export type GameCommand =
   | { type: 'ADVANCE_MONTH'; commandId: string; actorId: string; expectedRevision: number }
   | { type: 'ADVANCE_YEAR'; commandId: string; actorId: string; expectedRevision: number }
   | { type: 'RESOLVE_EVENT_CHOICE'; commandId: string; actorId: string; eventInstanceId: string; choiceId: string; expectedRevision: number }
-  | { type: 'ENROLL_EDUCATION'; commandId: string; actorId: string; programId: string; useStudentLoan: boolean; expectedRevision: number }
+  | { type: 'ENROLL_EDUCATION'; commandId: string; actorId: string; programId: string; useStudentLoan: boolean; fundingSource?: 'FAMILY' | 'SELF' | 'SCHOLARSHIP'; expectedRevision: number }
+  | { type: 'INTERACT_RELATIONSHIP'; commandId: string; actorId: string; personId: string; action: RelationshipAction; amountSatang?: number; expectedRevision: number }
   | { type: 'APPLY_JOB'; commandId: string; actorId: string; careerId: string; expectedRevision: number }
   | { type: 'RESIGN_JOB'; commandId: string; actorId: string; expectedRevision: number }
   | { type: 'TAKE_GOV_EXAM'; commandId: string; actorId: string; examId: string; expectedRevision: number };

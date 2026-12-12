@@ -22,8 +22,8 @@ export const EDUCATION_PROGRAMS: readonly EducationProgram[] = [
     id: 'edu.kindergarten',
     nameTh: 'อนุบาล (โรงเรียนรัฐบาล/เอกชน)',
     level: 'KINDERGARTEN',
-    durationMonths: 24,
-    monthlyTuitionSatang: thbToSatang(500),
+    durationMonths: 36,
+    monthlyTuitionSatang: 0,
     minAgeYears: 3,
     maxAgeYears: 6,
     requiredDegreeIds: [],
@@ -35,7 +35,7 @@ export const EDUCATION_PROGRAMS: readonly EducationProgram[] = [
     nameTh: 'ประถมศึกษา (ป.1 - ป.6)',
     level: 'PRIMARY',
     durationMonths: 72,
-    monthlyTuitionSatang: thbToSatang(400),
+    monthlyTuitionSatang: 0,
     minAgeYears: 6,
     maxAgeYears: 13,
     requiredDegreeIds: [],
@@ -47,7 +47,7 @@ export const EDUCATION_PROGRAMS: readonly EducationProgram[] = [
     nameTh: 'มัธยมศึกษาตอนต้น (ม.1 - ม.3)',
     level: 'LOWER_SEC',
     durationMonths: 36,
-    monthlyTuitionSatang: thbToSatang(600),
+    monthlyTuitionSatang: 0,
     minAgeYears: 12,
     maxAgeYears: 18,
     requiredDegreeIds: ['edu.primary'],
@@ -59,7 +59,7 @@ export const EDUCATION_PROGRAMS: readonly EducationProgram[] = [
     nameTh: 'มัธยมศึกษาตอนปลาย (ม.4 - ม.6)',
     level: 'UPPER_SEC',
     durationMonths: 36,
-    monthlyTuitionSatang: thbToSatang(800),
+    monthlyTuitionSatang: 0,
     minAgeYears: 15,
     maxAgeYears: 25,
     requiredDegreeIds: ['edu.lower_sec'],
@@ -68,7 +68,7 @@ export const EDUCATION_PROGRAMS: readonly EducationProgram[] = [
   },
   {
     id: 'edu.vocational',
-    nameTh: 'อาชีวศึกษา (ปวช. / ปวส.)',
+    nameTh: 'ปวช. (ประกาศนียบัตรวิชาชีพ)',
     level: 'VOCATIONAL',
     durationMonths: 36,
     monthlyTuitionSatang: thbToSatang(1_500),
@@ -126,10 +126,40 @@ export const EDUCATION_PROGRAMS: readonly EducationProgram[] = [
     minIntelligence: 68,
     allowsStudentLoan: false,
   },
+  {"id":"edu.kinder_private","nameTh":"อนุบาลเอกชน / สองภาษา","level":"KINDERGARTEN","durationMonths":36,"monthlyTuitionSatang":250000,"minAgeYears":3,"maxAgeYears":6,"requiredDegreeIds":[],"minIntelligence":0,"allowsStudentLoan":false,"qualificationId":"edu.kindergarten","schoolType":"เอกชน"},
+  {"id":"edu.kinder_international","nameTh":"อนุบาลนานาชาติ","level":"KINDERGARTEN","durationMonths":36,"monthlyTuitionSatang":2500000,"minAgeYears":3,"maxAgeYears":6,"requiredDegreeIds":[],"minIntelligence":0,"allowsStudentLoan":false,"qualificationId":"edu.kindergarten","schoolType":"นานาชาติ"},
+  {"id":"edu.primary_private","nameTh":"ประถมเอกชน","level":"PRIMARY","durationMonths":72,"monthlyTuitionSatang":350000,"minAgeYears":6,"maxAgeYears":13,"requiredDegreeIds":[],"minIntelligence":0,"allowsStudentLoan":false,"qualificationId":"edu.primary","schoolType":"เอกชน"},
+  {"id":"edu.primary_iep","nameTh":"ประถม IEP/EP","level":"PRIMARY","durationMonths":72,"monthlyTuitionSatang":600000,"minAgeYears":6,"maxAgeYears":13,"requiredDegreeIds":[],"minIntelligence":0,"allowsStudentLoan":false,"qualificationId":"edu.primary","schoolType":"ห้องพิเศษ"},
+  {"id":"edu.primary_intl","nameTh":"ประถมนานาชาติ","level":"PRIMARY","durationMonths":72,"monthlyTuitionSatang":3500000,"minAgeYears":6,"maxAgeYears":13,"requiredDegreeIds":[],"minIntelligence":0,"allowsStudentLoan":false,"qualificationId":"edu.primary","schoolType":"นานาชาติ"},
+  {"id":"edu.lower_private","nameTh":"ม.ต้น เอกชน","level":"LOWER_SEC","durationMonths":36,"monthlyTuitionSatang":400000,"minAgeYears":12,"maxAgeYears":22,"requiredDegreeIds":["edu.primary"],"minIntelligence":15,"allowsStudentLoan":false,"qualificationId":"edu.lower_sec","schoolType":"เอกชน"},
+  {"id":"edu.lower_ep","nameTh":"ม.ต้น IEP / EP / MEP","level":"LOWER_SEC","durationMonths":36,"monthlyTuitionSatang":600000,"minAgeYears":12,"maxAgeYears":22,"requiredDegreeIds":["edu.primary"],"minIntelligence":35,"allowsStudentLoan":false,"qualificationId":"edu.lower_sec","schoolType":"ห้องพิเศษ"},
+  {"id":"edu.lower_gifted","nameTh":"ม.ต้น Gifted","level":"LOWER_SEC","durationMonths":36,"monthlyTuitionSatang":300000,"minAgeYears":12,"maxAgeYears":22,"requiredDegreeIds":["edu.primary"],"minIntelligence":65,"allowsStudentLoan":false,"qualificationId":"edu.lower_sec","schoolType":"ห้องพิเศษ"},
+  {"id":"edu.lower_intl","nameTh":"ม.ต้น นานาชาติ","level":"LOWER_SEC","durationMonths":36,"monthlyTuitionSatang":4000000,"minAgeYears":12,"maxAgeYears":22,"requiredDegreeIds":["edu.primary"],"minIntelligence":25,"allowsStudentLoan":false,"qualificationId":"edu.lower_sec","schoolType":"นานาชาติ"},
+  {"id":"edu.lower_alt","nameTh":"ม.ต้น การศึกษาทางเลือก","level":"LOWER_SEC","durationMonths":36,"monthlyTuitionSatang":0,"minAgeYears":12,"maxAgeYears":65,"requiredDegreeIds":["edu.primary"],"minIntelligence":0,"allowsStudentLoan":false,"qualificationId":"edu.lower_sec","schoolType":"ทางเลือก"},
+  {"id":"edu.upper_iep","nameTh":"ม.ปลาย IEP / EP / MEP","level":"UPPER_SEC","durationMonths":36,"monthlyTuitionSatang":750000,"minAgeYears":15,"maxAgeYears":30,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":40,"allowsStudentLoan":true,"qualificationId":"edu.upper_sec","schoolType":"ห้องพิเศษ"},
+  {"id":"edu.upper_gifted","nameTh":"ม.ปลาย Gifted","level":"UPPER_SEC","durationMonths":36,"monthlyTuitionSatang":350000,"minAgeYears":15,"maxAgeYears":30,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":65,"allowsStudentLoan":true,"qualificationId":"edu.upper_sec","schoolType":"ห้องพิเศษ"},
+  {"id":"edu.upper_private","nameTh":"ม.ปลาย เอกชน","level":"UPPER_SEC","durationMonths":36,"monthlyTuitionSatang":450000,"minAgeYears":15,"maxAgeYears":30,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":25,"allowsStudentLoan":true,"qualificationId":"edu.upper_sec","schoolType":"เอกชน"},
+  {"id":"edu.upper_intl","nameTh":"ม.ปลาย นานาชาติ","level":"UPPER_SEC","durationMonths":36,"monthlyTuitionSatang":4500000,"minAgeYears":15,"maxAgeYears":30,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":35,"allowsStudentLoan":false,"qualificationId":"edu.upper_sec","schoolType":"นานาชาติ"},
+  {"id":"edu.upper_alt","nameTh":"ม.ปลาย สกร. / ทางเลือก","level":"UPPER_SEC","durationMonths":36,"monthlyTuitionSatang":0,"minAgeYears":15,"maxAgeYears":75,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":0,"allowsStudentLoan":false,"qualificationId":"edu.upper_sec","schoolType":"ทางเลือก"},
+  {"id":"edu.dual_voc","nameTh":"ปวช. ทวิภาคี","level":"VOCATIONAL","durationMonths":36,"monthlyTuitionSatang":100000,"minAgeYears":15,"maxAgeYears":60,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":20,"allowsStudentLoan":true,"qualificationId":"edu.vocational","schoolType":"ทวิภาคี"},
+  {"id":"edu.dual_study","nameTh":"ทวิศึกษา (สามัญและวิชาชีพ)","level":"UPPER_SEC","durationMonths":36,"monthlyTuitionSatang":100000,"minAgeYears":15,"maxAgeYears":30,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":25,"allowsStudentLoan":true,"qualificationId":"edu.upper_sec","schoolType":"ทวิศึกษา"},
+  {"id":"edu.high_voc","nameTh":"ปวส. (ประกาศนียบัตรวิชาชีพชั้นสูง)","level":"HIGHER_VOCATIONAL","durationMonths":24,"monthlyTuitionSatang":200000,"minAgeYears":18,"maxAgeYears":65,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":25,"allowsStudentLoan":true,"qualificationId":"edu.high_voc","schoolType":"อาชีวศึกษา"},
+  {"id":"edu.military_tech","nameTh":"โรงเรียนช่างฝีมือทหาร (สายเทคนิค)","level":"VOCATIONAL","durationMonths":36,"monthlyTuitionSatang":0,"minAgeYears":15,"maxAgeYears":19,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":50,"allowsStudentLoan":false,"qualificationId":"edu.vocational","schoolType":"เฉพาะทาง"},
+  {"id":"edu.pre_engineer","nameTh":"เตรียมวิศวกรรมศาสตร์","level":"VOCATIONAL","durationMonths":36,"monthlyTuitionSatang":350000,"minAgeYears":15,"maxAgeYears":20,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":50,"allowsStudentLoan":true,"qualificationId":"edu.vocational","schoolType":"เฉพาะทาง"},
+  {"id":"edu.sport_school","nameTh":"โรงเรียนกีฬา (มัธยมปลาย)","level":"UPPER_SEC","durationMonths":36,"monthlyTuitionSatang":50000,"minAgeYears":15,"maxAgeYears":19,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":20,"allowsStudentLoan":false,"qualificationId":"edu.upper_sec","schoolType":"เฉพาะทาง"},
+  {"id":"edu.arts_school","nameTh":"วิทยาลัยนาฏศิลป (มัธยมปลาย)","level":"UPPER_SEC","durationMonths":36,"monthlyTuitionSatang":150000,"minAgeYears":15,"maxAgeYears":20,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":25,"allowsStudentLoan":true,"qualificationId":"edu.upper_sec","schoolType":"เฉพาะทาง"},
+  {"id":"edu.military_music","nameTh":"ดุริยางค์ทหาร (สายการศึกษา)","level":"SPECIALIZED","durationMonths":36,"monthlyTuitionSatang":0,"minAgeYears":15,"maxAgeYears":20,"requiredDegreeIds":["edu.lower_sec"],"minIntelligence":40,"allowsStudentLoan":false,"qualificationId":"edu.vocational","schoolType":"เฉพาะทาง"},
+  {"id":"edu.nursing","nameTh":"พยาบาลศาสตรบัณฑิต","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":500000,"minAgeYears":18,"maxAgeYears":35,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":60,"allowsStudentLoan":true,"qualificationId":"edu.nursing","schoolType":"เฉพาะทาง"},
+  {"id":"edu.military_nursing","nameTh":"วิทยาลัยพยาบาลเหล่าทัพ / ตำรวจ","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":350000,"minAgeYears":18,"maxAgeYears":25,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":65,"allowsStudentLoan":true,"qualificationId":"edu.military_nursing","schoolType":"เฉพาะทาง"},
+  {"id":"edu.nursing_assistant","nameTh":"หลักสูตรผู้ช่วยพยาบาล","level":"SPECIALIZED","durationMonths":12,"monthlyTuitionSatang":300000,"minAgeYears":18,"maxAgeYears":55,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":35,"allowsStudentLoan":false,"qualificationId":"edu.nursing_assistant","schoolType":"เฉพาะทาง"},
+  {"id":"edu.merchant_marine","nameTh":"หลักสูตรการเดินเรือ","level":"SPECIALIZED","durationMonths":36,"monthlyTuitionSatang":450000,"minAgeYears":18,"maxAgeYears":30,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":50,"allowsStudentLoan":true,"qualificationId":"edu.merchant_marine","schoolType":"เฉพาะทาง"},
 ];
 
 export function hasEquivalentDegree(completedIds: readonly string[], requiredId: string): boolean {
   if (completedIds.includes(requiredId)) return true;
+  const equivalent = completedIds.map(id=>EDUCATION_PROGRAMS.find(p=>p.id===id)?.qualificationId ?? id);
+  if(equivalent.includes(requiredId))return true;
+  if(requiredId==='edu.upper_sec' && equivalent.includes('edu.vocational'))return true;
   // Bachelor equivalent: rajabhat/private counts as bachelor_gov for jobs/master if needed
   if (requiredId === 'edu.bachelor_gov' && completedIds.includes('edu.bachelor_rajabhat')) {
     return true;

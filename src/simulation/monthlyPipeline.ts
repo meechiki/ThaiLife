@@ -1,3 +1,5 @@
+import { advanceHousehold, householdSpend } from '../domain/family.ts';
+import { schoolMilestone } from './educationStage.ts';
 import { PRIVATE_CAREERS } from '../content/careers.ts';
 import { EDUCATION_PROGRAMS } from '../content/education.ts';
 import { LIFE_EVENTS } from '../content/events.ts';
@@ -133,6 +135,8 @@ export function advanceSingleMonth(
   state.world.costOfLivingIndex = Math.max(95, Math.round((100 + nextMonth * 0.12) * 10) / 10);
   state.world.unemploymentRate = Math.max(0.008, Math.min(0.08, 0.015 + (100 - state.world.economyIndex) * 0.001));
 
+  advanceHousehold(state);
+
   // Step 4a: Education progress & graduation
   if (state.player.education.currentEnrollment) {
     const enroll = state.player.education.currentEnrollment;
@@ -146,7 +150,14 @@ export function advanceSingleMonth(
 
       // Tuition payment or กยศ. loan
       if (prog.monthlyTuitionSatang > 0) {
-        if (enroll.usesStudentLoan) {
+        if (enroll.fundingSource === 'SCHOLARSHIP') {
+          // Scholarship covers tuition.
+        } else if (enroll.fundingSource === 'FAMILY' || (ageYears < 18 && !enroll.usesStudentLoan)) {
+          if (!householdSpend(state, prog.monthlyTuitionSatang)) {
+            // Public assistance keeps compulsory learners in education; older students pause if unpaid.
+            if (ageYears >= 15) { enroll.monthsCompleted -= 1; domainEvents.push({type:'EDUCATION',message:'ครอบครัวจ่ายค่าเรียนไม่ไหว เดือนนี้พักการเรียน'}); }
+          }
+        } else if (enroll.usesStudentLoan) {
           const existingLoan = state.finance.loans.find((l) => l.type === 'STUDENT_LOAN');
           if (existingLoan) {
             existingLoan.principalRemainingSatang += prog.monthlyTuitionSatang;
@@ -162,7 +173,7 @@ export function advanceSingleMonth(
             });
           }
           domainEvents.push({ type: 'EDUCATION', message: `กยศ. จ่ายค่าเทอม ${formatThb(prog.monthlyTuitionSatang)}` });
-        } else {
+        } else if (state.finance.cashSatang >= prog.monthlyTuitionSatang) {
           state.finance = recordLedgerTransaction(state.finance, {
             month: nextMonth,
             category: 'EDUCATION',
@@ -171,7 +182,7 @@ export function advanceSingleMonth(
             description: `ค่าเล่าเรียน: ${prog.nameTh}`,
             txSeq: txSeq++,
           });
-        }
+        } else { enroll.monthsCompleted -= 1; domainEvents.push({type:'EDUCATION',message:'เงินค่าเรียนไม่พอ เดือนนี้พักการเรียน'}); }
       }
 
       // Check graduation
@@ -470,11 +481,13 @@ export function advanceSingleMonth(
   }
 
   // Step 5: Select & Queue Event (deterministic priority + id sort, seeded selection)
+  const school = schoolMilestone(state, remainingYearTicksAfter);
+  if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
   const eventRoll = nextRng(state.rngStates.event);
   state.rngStates.event = eventRoll.nextState;
   const triggerThreshold = ageYears < 6 ? 0.12 : 0.28;
 
-  if (eventRoll.value < triggerThreshold) {
+  if (!school && eventRoll.value < triggerThreshold) {
     const eligible = LIFE_EVENTS.filter((evt) => {
       if (evt.weight <= 0) return false;
       if (evt.unique && state.triggeredUniqueEvents.includes(evt.id)) return false;

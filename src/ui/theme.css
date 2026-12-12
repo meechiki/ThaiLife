@@ -90,8 +90,8 @@ select:focus-visible {
 .game-header { flex: none; padding: 14px 16px; background: var(--bg-surface); border-bottom: 1px solid var(--border-soft); }
 .game-content { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px; }
 .game-footer { flex: none; background: var(--bg-surface); border-top: 1px solid var(--border-soft); padding-bottom: env(safe-area-inset-bottom, 0px); }
-.game-nav { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); border-top: 1px solid var(--border-soft); }
-.game-nav button { min-height: 52px; font-size: 14px; font-weight: 600; color: var(--text-muted); border-bottom: 3px solid transparent; cursor: pointer; }
+.game-nav { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); border-top: 1px solid var(--border-soft); }
+.game-nav button { min-height: 52px; font-size: 13px; font-weight: 600; color: var(--text-muted); border-bottom: 3px solid transparent; cursor: pointer; }
 .game-nav button[aria-current="page"] { color: var(--accent-green); border-bottom-color: var(--accent-green); }
 .time-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding: 10px 16px; }
 .time-controls button { min-height: 48px; }

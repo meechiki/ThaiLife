@@ -1,3 +1,4 @@
+import { householdCanFund } from '../../domain/family.ts';
 import { useState } from 'react';
 import { EDUCATION_PROGRAMS, SKILL_DEFINITIONS, hasEquivalentDegree } from '../../content/education.ts';
 import { getEffectiveStat } from '../../domain/invariants.ts';
@@ -7,11 +8,12 @@ import type { GameState } from '../../domain/types.ts';
 
 interface EducationPanelProps {
   state: GameState;
-  onEnroll: (programId: string, useStudentLoan: boolean) => void;
+  onEnroll: (programId: string, useStudentLoan: boolean, fundingSource?: 'FAMILY'|'SELF'|'SCHOLARSHIP') => void;
 }
 
 export function EducationPanel({ state, onEnroll }: EducationPanelProps) {
   const [useLoan, setUseLoan] = useState(false);
+  const [funding,setFunding]=useState<'FAMILY'|'SELF'|'SCHOLARSHIP'>('FAMILY');
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
   const intel = getEffectiveStat(state, 'intelligence');
   const current = state.player.education.currentEnrollment;
@@ -21,14 +23,14 @@ export function EducationPanel({ state, onEnroll }: EducationPanelProps) {
     <div className="space-y-3">
       {/* Current Study Quest */}
       <section className="pixel-card p-3 sm:p-4">
-        <h2 className="text-base font-bold mb-2">สถานะการศึกษาปัจจุบัน (Quest)</h2>
+        <h2 className="text-base font-bold mb-2">สถานะการศึกษาปัจจุบัน</h2>
         {current && currentProg ? (
           <div className="p-3 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)]">
             <div className="font-bold text-sm">{currentProg.nameTh}</div>
             <div className="text-xs text-[var(--text-muted)] mt-1">
-              ความคืบหน้า: {current.monthsCompleted}/{currentProg.durationMonths} เดือน · GPA ปัจจุบัน:{' '}
+              ชั้นปี {Math.min(Math.ceil(currentProg.durationMonths/12),Math.floor(current.monthsCompleted/12)+1)} · ภาคเรียน {Math.floor(current.monthsCompleted/6)%2+1} · {current.monthsCompleted}/{currentProg.durationMonths} เดือน · GPA ปัจจุบัน:{' '}
               <strong>{current.gpa.toFixed(2)}</strong> ·{' '}
-              {current.usesStudentLoan ? 'ใช้สิทธิ์ กยศ.' : `ค่าเทอม ${formatThb(currentProg.monthlyTuitionSatang)}/เดือน`}
+              {current.usesStudentLoan ? 'ใช้สิทธิ์ กยศ.' : current.fundingSource === 'FAMILY' ? 'ครอบครัวจ่าย' : current.fundingSource==='SCHOLARSHIP' ? 'ทุนการศึกษา' : `ค่าเทอม ${formatThb(currentProg.monthlyTuitionSatang)}/เดือน`}
             </div>
           </div>
         ) : (
@@ -71,15 +73,17 @@ export function EducationPanel({ state, onEnroll }: EducationPanelProps) {
         </div>
 
         <div className="space-y-2">
-          {EDUCATION_PROGRAMS.map((prog) => {
-            const done = state.player.education.completedDegreeIds.includes(prog.id);
+          <label className="block text-sm">ผู้รับผิดชอบค่าเรียน <select className="pixel-btn px-2" value={funding} onChange={e=>setFunding(e.target.value as typeof funding)}><option value="FAMILY">ขอผู้ปกครอง</option><option value="SELF">จ่ายเอง</option><option value="SCHOLARSHIP">ทุนเรียนดี</option></select></label>
+          {EDUCATION_PROGRAMS.filter(p=>ageYears>=p.minAgeYears&&ageYears<=p.maxAgeYears&&p.requiredDegreeIds.every(r=>hasEquivalentDegree(state.player.education.completedDegreeIds,r))).map((prog) => {
+            const done = hasEquivalentDegree(state.player.education.completedDegreeIds,prog.qualificationId??prog.id);
             const ageOk = ageYears >= prog.minAgeYears && ageYears <= prog.maxAgeYears;
             const reqOk = prog.requiredDegreeIds.every((r) =>
               hasEquivalentDegree(state.player.education.completedDegreeIds, r)
             );
             const intelOk = intel >= prog.minIntelligence;
             const loanAllowed = !useLoan || prog.allowsStudentLoan;
-            const disabled = state.phase !== 'ACTIVE' || Boolean(current) || done || !ageOk || !reqOk || !intelOk || !loanAllowed;
+            const funded=useLoan || (funding==='FAMILY'?householdCanFund(state,prog.monthlyTuitionSatang):funding==='SCHOLARSHIP'?intel>=65:state.finance.cashSatang>=prog.monthlyTuitionSatang);
+            const disabled = !funded || state.phase !== 'ACTIVE' || Boolean(current) || done || !ageOk || !reqOk || !intelOk || !loanAllowed;
 
             return (
               <div
@@ -97,10 +101,10 @@ export function EducationPanel({ state, onEnroll }: EducationPanelProps) {
                 <button
                   type="button"
                   disabled={disabled}
-                  onClick={() => onEnroll(prog.id, useLoan && prog.allowsStudentLoan)}
+                  onClick={() => onEnroll(prog.id, useLoan && prog.allowsStudentLoan,funding)}
                   className="pixel-btn px-3 py-1.5 text-xs bg-[var(--accent-green)] text-white"
                 >
-                  {done ? 'จบแล้ว' : 'สมัครเรียน'}
+                  {done ? 'จบแล้ว' : !funded ? 'ทุน/เงินไม่พอ' : 'สมัครเรียน'}
                 </button>
               </div>
             );

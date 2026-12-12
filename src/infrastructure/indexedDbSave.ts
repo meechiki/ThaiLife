@@ -1,3 +1,4 @@
+import { ensureHousehold } from '../domain/family.ts';
 import {
   CURRENT_CONTENT_VERSION,
   CURRENT_ENGINE_VERSION,
@@ -77,6 +78,11 @@ export async function migrateSaveEnvelope(raw: SaveEnvelope): Promise<SaveEnvelo
     if (!envelope.snapshot.player.activityCountsThisMonth) {
       envelope.snapshot.player.activityCountsThisMonth = {};
     }
+    envelope.checksum = await computeChecksum(envelope.snapshot);
+  }
+  if (envelope.schemaVersion < 2) {
+    ensureHousehold(envelope.snapshot);
+    envelope.schemaVersion = 2;
     envelope.checksum = await computeChecksum(envelope.snapshot);
   }
   return envelope;

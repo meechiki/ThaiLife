@@ -1,3 +1,4 @@
+import { ensureHousehold } from './family.ts';
 import { thbToSatang } from './money.ts';
 import { hashSeed, pickOne, pickWeighted, rngInt } from './rng.ts';
 import type {
@@ -105,7 +106,7 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
     return r.value;
   };
 
-  const initialCashSatang = thbToSatang(wealth.initialCashThb);
+  const initialCashSatang = startAge === 0 ? 0 : thbToSatang(wealth.initialCashThb);
   const simulationMonth = startAge * 12;
 
   const fatherNamePick = pickOne(rngNpc, FIRST_NAMES_MALE);
@@ -113,7 +114,7 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
   const motherNamePick = pickOne(rngNpc, FIRST_NAMES_FEMALE);
   rngNpc = motherNamePick.nextState;
 
-  return {
+  const state: GameState = {
     worldId: `world-${hashSeed(options.seed).toString(16)}`,
     seed: options.seed,
     playerId: 'player-1',
@@ -192,7 +193,7 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
           amountSatang: initialCashSatang,
           balanceAfterSatang: initialCashSatang,
           sourceId: 'birth.wealth',
-          description: `เงินตั้งต้นครอบครัว (ฐานะ: ${wealth.tier})`,
+          description: 'เงินส่วนตัวเมื่อเริ่มชีวิต',
         },
       ],
       taxYearSummary: {
@@ -235,4 +236,6 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
       },
     ],
   };
+  ensureHousehold(state);
+  return state;
 }

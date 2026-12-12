@@ -18,18 +18,16 @@ import { ActivitiesPanel } from './components/ActivitiesPanel.tsx';
 import { EducationPanel } from './components/EducationPanel.tsx';
 import { CareerPanel } from './components/CareerPanel.tsx';
 import { FinancePanel } from './components/FinancePanel.tsx';
+import { RelationshipsPanel } from './components/RelationshipsPanel.tsx';
 import { FamilyHealthPanel } from './components/FamilyHealthPanel.tsx';
 
 type MainTabKey = 'LIFE' | 'ACTIVITIES' | 'MENU' | 'EDUCATION' | 'CAREER' | 'FINANCE' | 'HEALTH' | 'RELATIONSHIPS' | 'SETTINGS';
 const MAIN_TABS = [
-  { key: 'LIFE', label: 'ชีวิต' }, { key: 'ACTIVITIES', label: 'กิจกรรม' }, { key: 'MENU', label: 'เมนู' },
+  { key: 'LIFE', label: 'ชีวิต' }, { key: 'CAREER', label: 'อาชีพ' }, { key: 'RELATIONSHIPS', label: 'ผู้คน' }, { key: 'ACTIVITIES', label: 'กิจกรรม' }, { key: 'MENU', label: 'เมนู' },
 ] as const;
 const DESTINATIONS = [
-  { key: 'EDUCATION', label: 'การศึกษา', detail: 'โรงเรียน มหาวิทยาลัย และทักษะ', icon: '🎓' },
-  { key: 'CAREER', label: 'อาชีพ', detail: 'สมัครงานและสอบราชการ', icon: '💼' },
   { key: 'FINANCE', label: 'การเงิน', detail: 'รายรับ รายจ่าย และหนี้สิน', icon: '💰' },
   { key: 'HEALTH', label: 'สุขภาพ', detail: 'สภาพร่างกายและการพักฟื้น', icon: '♥' },
-  { key: 'RELATIONSHIPS', label: 'ความสัมพันธ์', detail: 'ครอบครัวและคนรู้จัก', icon: '👥' },
 ] as const;
 
 export function App() {
@@ -116,7 +114,7 @@ export function App() {
 
   if (!state) return <div className="min-h-screen flex items-center justify-center">กำลังเตรียมโลกจำลอง…</div>;
   const current = DESTINATIONS.find((d) => d.key === activeTab);
-  const selected = activeTab === 'LIFE' || activeTab === 'ACTIVITIES' ? activeTab : 'MENU';
+  const selected = activeTab === 'EDUCATION' ? 'CAREER' : MAIN_TABS.some(t=>t.key===activeTab) ? activeTab : 'MENU';
   const blocked = readOnlyTab || busy || state.phase !== 'ACTIVE';
   const commandBase = () => ({commandId: nextCmdId(), actorId: state.playerId, expectedRevision: state.revision});
 
@@ -143,15 +141,15 @@ export function App() {
             </button>)}
           </div>
         </section>}
-        {activeTab === 'EDUCATION' && <EducationPanel state={state}
-          onEnroll={(programId, useStudentLoan) => runCommand({type:'ENROLL_EDUCATION', ...commandBase(), programId, useStudentLoan})} />}
-        {activeTab === 'CAREER' && <CareerPanel state={state}
+        {(activeTab === 'CAREER'||activeTab === 'EDUCATION') && <div className="space-y-3"><div className="grid grid-cols-2 gap-2"><button className="pixel-btn" onClick={()=>navigate('EDUCATION')}>การศึกษา</button><button className="pixel-btn" onClick={()=>navigate('CAREER')}>งาน</button></div>
+          {(activeTab==='EDUCATION'||(state.simulationMonth-state.player.birthMonth<216&&!state.player.employment&&!state.player.govService)) && <EducationPanel state={state} onEnroll={(programId,useStudentLoan,fundingSource)=>runCommand({type:'ENROLL_EDUCATION',...commandBase(),programId,useStudentLoan,fundingSource})}/>}</div>}
+        {activeTab === 'CAREER' && state.simulationMonth-state.player.birthMonth>=180 && <CareerPanel state={state}
           onApplyJob={(careerId) => runCommand({type:'APPLY_JOB', ...commandBase(), careerId})}
           onTakeGovExam={(examId) => runCommand({type:'TAKE_GOV_EXAM', ...commandBase(), examId})}
           onResign={() => runCommand({type:'RESIGN_JOB', ...commandBase()})} />}
         {activeTab === 'FINANCE' && <FinancePanel state={state} />}
         {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}
-        {activeTab === 'RELATIONSHIPS' && <FamilyHealthPanel state={state} section="relationships" />}
+        {activeTab === 'RELATIONSHIPS' && <RelationshipsPanel state={state} busy={busy||readOnlyTab} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} />}
         {activeTab === 'SETTINGS' && <SaveManagerPanel state={state} saveStatus={saveStatus} readOnly={readOnlyTab || busy}
           onExport={() => exportCurrentSaveJson(state)}
           onImport={async rawJson => {
