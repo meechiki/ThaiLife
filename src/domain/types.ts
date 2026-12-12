@@ -118,6 +118,9 @@ export interface Person {
   lifestyle?: Lifestyle;
   employment?: EmploymentContract;
   careerExtras?: CareerExtras;
+  licenses?:string[];
+  pensionSatang?:number;
+  interviewPrep?:{careerId:string;month:number;bonus:number};
   legalHistory?: {month:number;title:string;fineSatang:number}[];
   creator?: Record<string,{followers:number;posts:number;lastPostYear:number;incomeSatang:number}>;
   workHistory: WorkHistoryRecord[];
@@ -426,6 +429,7 @@ export interface CareerDefinition {
   minSkillLevel: number;
   requiredField?:string;
   appearanceWeight?:number;
+  requiredLicense?:string;
   openingsPerYear: number;
   levels: CareerLevel[];
 }

@@ -13,12 +13,13 @@ interface CareerPanelProps {
   state: GameState;
   section?: 'current'|'government'|'private';
   busy?: boolean;
+  onLife?:(action:string,id?:string)=>void;
   onApplyJob: (careerId: string) => void;
   onTakeGovExam: (examId: string) => void;
   onResign: () => void;
 }
 
-export function CareerPanel({ state, section, busy=false, onApplyJob, onTakeGovExam, onResign }: CareerPanelProps) {
+export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onTakeGovExam, onResign }: CareerPanelProps) {
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
   const intel = getEffectiveStat(state, 'intelligence');
   const fitness = getEffectiveStat(state, 'fitness');
@@ -166,7 +167,8 @@ export function CareerPanel({ state, section, busy=false, onApplyJob, onTakeGovE
             const skillLvl = state.player.skills[career.primarySkillId]?.level ?? 0;
             const skillOk = skillLvl >= career.minSkillLevel;
             const openings=localOpenings(state,career);
-            const disabled = busy||state.phase !== 'ACTIVE' || ageYears < 18 || !degOk || !skillOk||openings===0;
+            const licenseOk=!career.requiredLicense||state.player.licenses?.includes(career.requiredLicense);
+            const disabled = busy||state.phase !== 'ACTIVE' || ageYears < 18 || !degOk || !skillOk||openings===0||!licenseOk;
 
             return (
               <div
@@ -179,6 +181,7 @@ export function CareerPanel({ state, section, busy=false, onApplyJob, onTakeGovE
                     เงินเดือนเริ่มต้น {formatThb(localSalary(state,career.levels[0].monthlySalarySatang))} · {openings>0?'เปิด '+openings+' อัตรา':'ยังไม่เปิดรับ'} · {!degOk?'วุฒิหรือสาขาไม่ตรง':skillOk ? 'ทักษะถึงเกณฑ์' : 'ต้องฝึกทักษะเพิ่มเติม'}
                   </div>
                 </div>
+                {!licenseOk&&<p className="text-xs">ต้องมีใบอนุญาตวิชาชีพ</p>}{onLife&&<button className="pixel-btn text-xs" disabled={busy||ageYears<18||!degOk||!skillOk||!licenseOk} onClick={()=>onLife('INTERVIEW_PREP',career.id)}>เตรียมสัมภาษณ์</button>}
                 <button
                   type="button"
                   disabled={disabled}

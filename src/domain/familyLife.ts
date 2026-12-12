@@ -1,4 +1,4 @@
-import type {GameState,RelationshipEdge,Gender} from './types.ts';import {getAgeInYears} from './time.ts';import {hashSeed,nextRng} from './rng.ts';import {recordLedgerTransaction,thbToSatang} from './money.ts';import {clampStat,getEffectiveStat} from './invariants.ts';
+import type {GameState,RelationshipEdge,Gender} from './types.ts';import {getAgeInYears} from './time.ts';import {hashSeed,nextRng} from './rng.ts';import {recordLedgerTransaction,thbToSatang} from './money.ts';import {clampStat} from './invariants.ts';
 const names=['อิงดาว','นับหนึ่ง','ณดา','ภาคิน','ขวัญข้าว','ต้นน้ำ','ธารา','ไออุ่น','ปันปัน','พอดี'];
 const rng=(s:GameState,key:string)=>nextRng(hashSeed(s.seed+':family-life:'+key)).value;
 const age=(s:GameState)=>getAgeInYears(s.simulationMonth,s.player.birthMonth);

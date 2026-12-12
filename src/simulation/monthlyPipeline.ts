@@ -267,6 +267,7 @@ export function advanceSingleMonth(
   }
 
   // Step 4b: Employment / Government Service Salary, Tax, SSO/GPF & Promotion
+  if(state.player.pensionSatang&&ageYears>=60)state.finance=recordLedgerTransaction(state.finance,{month:nextMonth,category:'ALLOWANCE',amountSatang:state.player.pensionSatang,sourceId:'pension',description:'เงินบำนาญราชการ (สูตรจำลอง)',txSeq:txSeq++});
   let monthlyGrossSatang = 0;
   let isGov = false;
 
@@ -334,6 +335,7 @@ export function advanceSingleMonth(
 
     // Mandatory Thai gov retirement at age 60
     if (ageYears >= 60) {
+      if(gov.totalServiceMonths>=120)state.player.pensionSatang=Math.max(state.player.pensionSatang??0,Math.round(gov.baseSalarySatang*Math.min(.7,gov.totalServiceMonths/600)));
       state.player.workHistory.push({
         title: `${gov.rankName} (${gov.positionTitle})`,
         organization: gov.agencyName,
