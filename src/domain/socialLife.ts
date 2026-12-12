@@ -1,3 +1,5 @@
+import {PET_OFFERS,PET_SPECIES} from './pets.ts';
+import {householdCanFund,householdSpend,isGuardian} from './family.ts';
 import type {GameState,GameCommand,RelationshipEdge} from './types.ts';
 import {getAgeInYears} from './time.ts';
 import {getEffectiveStat} from './invariants.ts';
@@ -17,7 +19,13 @@ export function socialAction(s:GameState,c:Extract<GameCommand,{type:'SOCIAL_ACT
  switch(c.action){
  case 'MEET':if(age<6)return {ok:false,message:'ยังเด็กเกินไป'};
  if(roll()<.35+getEffectiveStat(s,'appearance')*.005){const n=add('FRIEND',Math.max(0,s.simulationMonth-s.player.birthMonth+Math.floor(roll()*25)-12),names[Math.floor(roll()*names.length)],{gender:roll()<.5?'MALE':'FEMALE',occupation:s.player.education.currentEnrollment?'นักเรียน / นักศึกษา':age>=18?'พนักงานทั่วไป':undefined});msg='ได้รู้จัก '+n.name;}else msg='ยังไม่ได้ทำความรู้จักคนใหม่';break;
- case 'ADOPT':if(age<18)return {ok:false,message:'ผู้ปกครองต้องอนุญาต ระบบนี้เปิดรับเลี้ยงเองเมื่อโตแล้ว'};if(s.finance.cashSatang<thbToSatang(1500))return {ok:false,message:'เงินไม่พอ'};{const dog=c.targetId==='DOG';add('PET',2,dog?'เจ้าตูบ':'เจ้าเหมียว',{species:dog?'DOG':'CAT'});s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'ASSET',amountSatang:-150000,sourceId:'pet',description:'ค่าอุปกรณ์รับเลี้ยงสัตว์',txSeq:61000+s.revision});msg='รับเลี้ยงสัตว์ตัวใหม่';}break;
+ case 'ADOPT':{
+ const offer=PET_OFFERS.find(o=>o.id===c.targetId);if(!offer||age<6)return {ok:false,message:'ไม่พบสัตว์ที่รับเลี้ยงได้'};
+ const cost=thbToSatang(offer.cost);
+ if(age<18){if(!list.some(r=>isGuardian(r)&&r.affinity>=55)||!householdCanFund(s,cost+thbToSatang(PET_SPECIES[offer.species].monthly)))return {ok:false,message:'ผู้ปกครองยังไม่อนุญาตหรือค่าเลี้ยงดูไม่พอ'};if(!householdSpend(s,cost))return {ok:false,message:'ครอบครัวมีเงินไม่พอ'};}
+ else{if(s.finance.cashSatang<cost)return {ok:false,message:'เงินไม่พอ'};s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'ASSET',amountSatang:-cost,sourceId:'pet',description:'ค่าแรกเข้าและอุปกรณ์ '+offer.breed,txSeq:61000+s.revision});}
+ const n=add('PET',2,['มะลิ','โมจิ','ส้มจี๊ด','ถุงเงิน','เจ้าตัวเล็ก'][Math.floor(roll()*5)],{species:offer.species,breed:offer.breed,petTraining:0,health:90});
+ msg='รับเลี้ยง '+n.name+' ('+offer.breed+') จาก'+offer.source;break;}
  case 'DATE':if(age<15||partner||target?.relation!=='FRIEND'||target.contextRole==='TEACHER'||Math.abs(target.ageMonths-(s.simulationMonth-s.player.birthMonth))>(age<18?24:120)||target.affinity<60)return {ok:false,message:'ยังไม่เหมาะสมที่จะขอคบ'};if(age>=18&&target.ageMonths<216)return {ok:false,message:'คู่รักต้องอยู่ในช่วงวัยที่เหมาะสม'};if(roll()<.4+getEffectiveStat(s,'appearance')*.004){target.relation='PARTNER';target.relationshipStartedMonth=s.simulationMonth;msg='เริ่มคบกับ '+target.name;}else{target.affinity=Math.max(-100,target.affinity-5);msg=target.name+' ยังไม่พร้อมคบ';}break;
  case 'MARRY':if(age<18||target?.relation!=='PARTNER'||target.ageMonths<216||target.affinity<80)return {ok:false,message:'ยังไม่ถึงเงื่อนไขแต่งงาน'};if(s.finance.cashSatang<500000)return {ok:false,message:'เงินจัดงานไม่พอ'};target.relation='SPOUSE';s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'EVENT',amountSatang:-500000,sourceId:target.personId,description:'ค่าแต่งงาน',txSeq:62000+s.revision});msg='แต่งงานกับ '+target.name;break;
  case 'BREAKUP':if(!target||!['PARTNER','SPOUSE'].includes(target.relation))return {ok:false,message:'ไม่พบคู่รัก'};target.relation='EX_PARTNER';target.affinity=Math.max(-100,target.affinity-25);msg='เลิกรากับ '+target.name;break;

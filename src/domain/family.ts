@@ -1,3 +1,4 @@
+import {petSpec} from './pets.ts';
 import {childPocket,provinceEconomy} from './economyBalance.ts';
 import { thbToSatang, recordLedgerTransaction } from './money.ts';
 import { hashSeed, nextRng, rngInt } from './rng.ts';
@@ -64,9 +65,9 @@ export function advanceHousehold(state:GameState):void {
    if(!r.alive)continue;r.ageMonths++;
    const years=Math.floor(r.ageMonths/12);
    const pet=r.relation==='PET';
-   const risk=pet?Math.min(.5,Math.max(0,years-(r.species==='DOG'?9:11))*.012):Math.min(.5,Math.max(0,years-60)*.0008);
+   const risk=pet?Math.min(.5,Math.max(0,r.ageMonths/12-petSpec(r).senior)*.012):Math.min(.5,Math.max(0,years-60)*.0008);
    const mortality=nextRng(hashSeed(state.seed+':mortality:'+r.personId+':'+state.simulationMonth)).value;
-   if(mortality<risk*(1+(100-(r.health??80))/100)||years>=(pet?30:115)){r.alive=false;r.monthlyIncomeSatang=0;state.timeline=[{id:'npc-death-'+r.personId,month:state.simulationMonth,ageYears:age,type:'LIFE',title:r.name+' เสียชีวิต',detail:'อายุ '+years+' ปี'},...state.timeline];continue;}
+   if(mortality<risk*(1+(100-(r.health??80))/100)||years>=(pet?petSpec(r).max:115)){r.alive=false;r.monthlyIncomeSatang=0;state.timeline=[{id:'npc-death-'+r.personId,month:state.simulationMonth,ageYears:age,type:'LIFE',title:r.name+' เสียชีวิต',detail:'อายุ '+years+' ปี'},...state.timeline];continue;}
    if(r.relation==='CHILD'){r.educationStage=years<3?'วัยเด็ก':years<6?'อนุบาล':years<12?'ประถมศึกษา':years<15?'มัธยมต้น':years<18?'มัธยมปลาย / ปวช.':years<22?'เรียนต่อ / ทำงาน':'วัยทำงาน';r.occupation=r.educationStage;if(years>=22)r.monthlyIncomeSatang??=1500000;}
    if(r.ageMonths%12===0&&r.alive&&isGuardian(r)){
      const draw=nextRng(state.rngStates.npc);state.rngStates.npc=draw.nextState;
@@ -80,7 +81,9 @@ export function advanceHousehold(state:GameState):void {
  // Essential costs never generate negative child cash. Household shortfalls accrue as household debt.
  const expense=h.monthlyExpensesSatang;
  if(!householdSpend(state,expense)){h.debtSatang+=expense-h.cashSatang;h.cashSatang=0;}
- if(age>=18){const children=state.social.relationships.filter(r=>r.alive&&r.relation==='CHILD'&&r.ageMonths<216).length;const pets=state.social.relationships.filter(r=>r.alive&&r.relation==='PET').length;const cost=thbToSatang(children*3500+pets*500);if(cost>0)state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'LIVING',amountSatang:-cost,sourceId:'dependents',description:'ค่าเลี้ยงดูครอบครัวและสัตว์เลี้ยง',txSeq:9001});}
+ const livingPets=state.social.relationships.filter(r=>r.alive&&r.relation==='PET');const petCost=livingPets.reduce((sum,r)=>sum+petSpec(r).monthly,0);
+ if(age<18&&petCost>0&&!householdSpend(state,thbToSatang(petCost))){h.debtSatang+=thbToSatang(petCost)-h.cashSatang;h.cashSatang=0;}
+ if(age>=18){const children=state.social.relationships.filter(r=>r.alive&&r.relation==='CHILD'&&r.ageMonths<216).length;const cost=thbToSatang(children*3500+petCost);if(cost>0)state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'LIVING',amountSatang:-cost,sourceId:'dependents',description:'ค่าเลี้ยงดูครอบครัวและสัตว์เลี้ยง',txSeq:9001});}
  const pocket=childPocket(state);
  if(pocket>0&&householdSpend(state,pocket)){
    state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'ALLOWANCE',amountSatang:pocket,sourceId:'household',description:'ค่าขนมจากผู้ปกครอง',txSeq:9000});

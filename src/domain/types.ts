@@ -298,7 +298,10 @@ export interface RelationshipEdge {
   memories: string[];
   alive: boolean;
   gender?: Gender;
-  species?: 'DOG' | 'CAT';
+  species?: 'DOG' | 'CAT' | 'RABBIT' | 'HAMSTER' | 'BIRD' | 'FISH';
+  breed?:string;
+  petTraining?:number;
+  gifts?:OwnedAsset[];
   occupation?: string;
   contextId?:string;
   contextRole?:'CLASSMATE'|'TEACHER'|'COWORKER'|'BOSS';

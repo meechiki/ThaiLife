@@ -22,6 +22,12 @@ export function ensureContextPeople(s:GameState){
 }
 export function contextPopularity(s:GameState,school:boolean){const k=contextKey(s,school);const p=s.social.relationships.filter(r=>r.alive&&r.contextId===k&&k);return clampStat(getEffectiveStat(s,'appearance')*.25+getEffectiveStat(s,'communication')*.25+(p.length?p.reduce((n,r)=>n+Math.max(0,r.affinity),0)/p.length:40)*.5);}
 export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boolean;message:string}{
+ if(action==='GIFT_ASSET'){
+ const split=targetId?.split('|')??[],r=s.social.relationships.find(x=>x.personId===split[0]&&x.alive&&x.relation!=='PET'),a=s.finance.assets?.find(x=>x.id===split[1]&&x.kind==='VALUABLE');
+ if(!r||!a)return {ok:false,message:'ไม่พบผู้รับหรือของขวัญ'};
+ (r.gifts??=[]).push({...a});s.finance.assets=s.finance.assets!.filter(x=>x.id!==a.id);r.affinity=Math.min(100,r.affinity+Math.min(12,3+Math.floor(a.valueSatang/50000)));r.memories.unshift('ได้รับ '+a.name);
+ s.timeline.unshift({id:'gift-asset-'+s.revision,month:s.simulationMonth,ageYears:getAgeInYears(s.simulationMonth,s.player.birthMonth),type:'LIFE',title:'ให้ '+a.name+' กับ '+r.name,detail:'โอนทรัพย์สินจากรายการที่ถืออยู่'});return {ok:true,message:'ให้ของขวัญสำเร็จ'};
+ }
  if(action==='FAVORITE'){if(!targetId||!ACTIVITIES.some(a=>a.id===targetId))return {ok:false,message:'ไม่พบกิจกรรม'};const list=s.player.favoriteActivities??(s.player.favoriteActivities=[]);const i=list.indexOf(targetId);if(i>=0)list.splice(i,1);else list.push(targetId);return {ok:true,message:i>=0?'เลิกปักหมุด':'ปักหมุดกิจกรรมแล้ว'};}
  const age=getAgeInYears(s.simulationMonth,s.player.birthMonth),e=s.player.education.currentEnrollment,j=s.player.employment,g=s.player.govService,job=j??g;
  const r=s.social.relationships.find(x=>x.alive&&x.personId===targetId);
