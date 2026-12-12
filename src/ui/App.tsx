@@ -184,7 +184,7 @@ export function App() {
           }}
           onResetNewLife={handleStartNewLife} />}
       </main>
-      {activeTab==='LIFE'&&lastPage&&state.phase==='ACTIVE'&&<div className="recent-page-strip"><button type="button" className="recent-page-button" aria-label="กลับหน้าล่าสุด" disabled={busy} onClick={()=>navigate(lastPage)}><span aria-hidden="true">↶</span> กลับหน้าล่าสุด</button></div>}
+      {activeTab==='LIFE'&&lastPage&&state.phase!=='DECEASED'&&<div className="recent-page-strip" style={{flexShrink:0,position:'relative',zIndex:10,padding:'6px 12px'}}><button type="button" className="pixel-btn recent-page-button w-full" style={{minHeight:44}} aria-label="กลับหน้าล่าสุด" disabled={busy} onClick={()=>navigate(lastPage)}><span aria-hidden="true">↶</span> กลับหน้าล่าสุด</button></div>}
       <footer className="game-footer life-footer">
         <nav className="life-nav" aria-label="เมนูหลัก">
           <button type="button" aria-current={selected==='CAREER'?'page':undefined} onClick={()=>navigate('CAREER')} aria-label={lifeAge(state)<15?'การศึกษา':'อาชีพ'}><PixelIcon icon={lifeAge(state)<15?'🎓':'💼'} size={22}/>{lifeAge(state)<15?'การศึกษา':'อาชีพ'}</button>
