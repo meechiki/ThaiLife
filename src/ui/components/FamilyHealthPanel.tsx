@@ -27,7 +27,7 @@ export function FamilyHealthPanel({ state, section }: FamilyHealthPanelProps) {
           </div>
         </div>
 
-        <h3 className="text-xs font-bold text-[var(--text-muted)] mb-1">อาการป่วย / บาดเจ็บปัจจุบัน</h3>
+        <details open={player.health.conditions.length>0}><summary className="font-bold text-sm">อาการป่วย / บาดเจ็บปัจจุบัน</summary>
         {player.health.conditions.length === 0 ? (
           <p className="text-sm text-[var(--accent-green)] font-semibold">ร่างกายแข็งแรงดี ไม่มีอาการบาดเจ็บ</p>
         ) : (
@@ -42,7 +42,7 @@ export function FamilyHealthPanel({ state, section }: FamilyHealthPanelProps) {
             ))}
           </div>
         )}
-      </section>}
+      </details></section>}
 
       {section !== 'health' && <section className="pixel-card p-3 sm:p-4">
         <h2 className="text-base font-bold mb-2">ครอบครัวและคนรู้จัก</h2>

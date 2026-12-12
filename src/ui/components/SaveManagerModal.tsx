@@ -82,7 +82,7 @@ export function SaveManagerPanel({
             className="hidden"
           />
 
-          <button
+          <details className="pixel-card p-2"><summary className="font-bold">เริ่มชีวิตใหม่ / ล้างเซฟ</summary><button
             type="button"
             disabled={readOnly}
             onClick={() => {
@@ -91,7 +91,7 @@ export function SaveManagerPanel({
             className="pixel-btn py-2 text-sm bg-[var(--bg-surface)] text-[var(--danger)] mt-2"
           >
             เริ่มชีวิตใหม่
-          </button>
+          </button></details>
         </div>
     </section>
   );
