@@ -156,6 +156,7 @@ export interface CareerExtras {
   internshipCompleted?:number;
   freelanceCompleted:number;
   freelanceReputation:number;
+  paidLeave?:{year:number;daysUsed:number};
   workActionsMonth?:number;
   workActions?:string[];
 }
