@@ -2,25 +2,25 @@ import type { GameState } from '../../domain/types.ts';
 
 interface FamilyHealthPanelProps {
   state: GameState;
+  section?: 'health' | 'relationships';
 }
 
-export function FamilyHealthPanel({ state }: FamilyHealthPanelProps) {
+export function FamilyHealthPanel({ state, section }: FamilyHealthPanelProps) {
   const { player, social } = state;
 
   return (
     <div className="space-y-3">
-      {/* Health & Fitness */}
-      <section className="pixel-card p-3 sm:p-4">
+      {section !== 'relationships' && <section className="pixel-card p-3 sm:p-4">
         <h2 className="text-base font-bold mb-2">สุขภาพและสมรรถภาพร่างกาย</h2>
         <div className="grid grid-cols-2 gap-2.5 mb-3">
           <div className="p-2.5 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)]">
-            <div className="text-xs text-[var(--text-muted)]">ความฟิตระยะยาว (Fitness)</div>
+            <div className="text-xs text-[var(--text-muted)]">ความฟิต</div>
             <div className="text-base font-bold text-[var(--accent-green)]">
               {player.health.fitness}/100
             </div>
           </div>
           <div className="p-2.5 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)]">
-            <div className="text-xs text-[var(--text-muted)]">ความเหนื่อยล้าสะสม (Fatigue)</div>
+            <div className="text-xs text-[var(--text-muted)]">ความเหนื่อยล้า</div>
             <div className="text-base font-bold text-[var(--danger)]">
               {player.health.fatigue}/100
             </div>
@@ -42,11 +42,10 @@ export function FamilyHealthPanel({ state }: FamilyHealthPanelProps) {
             ))}
           </div>
         )}
-      </section>
+      </section>}
 
-      {/* Family & Relationships */}
-      <section className="pixel-card p-3 sm:p-4">
-        <h2 className="text-base font-bold mb-2">ครอบครัวและความสัมพันธ์ (NPC)</h2>
+      {section !== 'health' && <section className="pixel-card p-3 sm:p-4">
+        <h2 className="text-base font-bold mb-2">ครอบครัวและคนรู้จัก</h2>
         <div className="space-y-2">
           {social.relationships.map((rel) => (
             <div
@@ -65,7 +64,7 @@ export function FamilyHealthPanel({ state }: FamilyHealthPanelProps) {
             </div>
           ))}
         </div>
-      </section>
+      </section>}
     </div>
   );
 }
