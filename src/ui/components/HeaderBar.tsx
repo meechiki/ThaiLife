@@ -28,7 +28,7 @@ export function HeaderBar({
     <header className="game-header">
       <div className="flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="border border-[var(--border-soft)] rounded-md overflow-hidden shrink-0">
+          <div className="border border-[var(--border-soft)] overflow-hidden shrink-0">
             <PixelSprite state={state} size={64} />
           </div>
           <div className="min-w-0">
@@ -82,9 +82,9 @@ function MiniMeter({ label, value, color }: { label: string; value: number; colo
         <span className="truncate">{label}</span>
         <span className="font-pixel ml-1">{value}%</span>
       </div>
-      <div className="w-full h-1.5 bg-black/15 rounded-full overflow-hidden">
+      <div className="pixel-meter">
         <div
-          className="h-full rounded-full"
+          className="pixel-meter-fill"
           style={{ width: `${Math.max(0, Math.min(100, value))}%`, backgroundColor: color }}
         />
       </div>

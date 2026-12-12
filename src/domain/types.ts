@@ -366,10 +366,9 @@ export interface ActivityDefinition {
   category: 'EDUCATION' | 'SKILL' | 'SPORTS' | 'MUSIC_ART' | 'WORK' | 'HEALTH' | 'SOCIAL' | 'LEISURE';
   description: string;
   costSatang: number;
-  energyCost: number;
   minAgeYears: number;
   maxAgeYears: number;
-  maxPerMonth: number;
+  maxPerMonth: number; // Monthly effective sessions; hard limits only for income and clinic
   blocksWhenInjured?: boolean;
   statDeltas: Partial<Record<PrimaryStatKey | SecondaryStatKey, number>>;
   skillXp?: { skillId: string; xp: number };

@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  --bg-page: #F4F3EB;
-  --bg-surface: #FFFEFA;
-  --bg-surface-alt: #F0EEE6;
-  --border-pixel: #594536;
+  --bg-page: #F2E9D4;
+  --bg-surface: #FFF8E8;
+  --bg-surface-alt: #E9DFC7;
+  --border-pixel: #534234;
   --border-soft: rgba(89, 69, 54, 0.2);
-  --accent-green: #496B47;
+  --accent-green: #456C43;
   --accent-gold: #E8B83E;
   --accent-sky: #5FA8E6;
   --text-main: #2E2118;
@@ -28,12 +28,12 @@ body {
   font-family: 'Pixelify Sans', monospace;
 }
 
-/* Clean Cozy Card: soft border & gentle shadow so the screen doesn't feel cluttered */
+/* Pixel frame hierarchy: subtle cards, strong action buttons. */
 .pixel-card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-soft);
-  box-shadow: none;
-  border-radius: 12px;
+  box-shadow: 2px 2px 0 #dfd2b9;
+  border-radius: 0;
 }
 
 /* Prominent Pixel Frame: reserved for important Event Dialogs */
@@ -41,14 +41,14 @@ body {
   background-color: var(--bg-surface);
   border: 2px solid var(--border-pixel);
   box-shadow: 3px 3px 0px var(--border-pixel);
-  border-radius: 10px;
+  border-radius: 0;
 }
 
 /* Clean Button with comfortable 44px touch target */
 .pixel-btn {
   min-height: 44px;
   border: 1px solid var(--border-soft);
-  border-radius: 10px;
+  border-radius: 0;
   font-weight: 600;
   
   cursor: pointer;
@@ -57,8 +57,8 @@ body {
 .pixel-btn-primary {
   min-height: 44px;
   border: 2px solid var(--border-pixel);
-  box-shadow: none;
-  border-radius: 10px;
+  box-shadow: 3px 3px 0 var(--border-pixel);
+  border-radius: 0;
   font-weight: 700;
   
   cursor: pointer;
@@ -100,3 +100,12 @@ select:focus-visible {
 .menu-icon { width: 32px; text-align: center; font-size: 20px; flex: none; }
 .game-toast { flex: none; padding: 8px 16px; background: var(--bg-surface-alt); font-size: 13px; }
 @media(min-width: 640px) { .game-shell { border-inline: 1px solid var(--border-soft); } .game-header, .game-content { padding: 20px 24px; } }
+
+.game-header { border-bottom: 2px solid var(--border-pixel); }
+.game-footer { border-top: 2px solid var(--border-pixel); }
+.game-nav button[aria-current="page"] { background: #e3ead6; }
+.game-nav button { font-weight: 700; }
+.pixel-btn-primary:active:not(:disabled) { box-shadow: 1px 1px 0 var(--border-pixel); transform: translate(2px, 2px); }
+.pixel-meter { height: 10px; border: 1px solid var(--border-pixel); background: #e3d8be; overflow: hidden; }
+.pixel-meter-fill { height: 100%; background-image: repeating-linear-gradient(to right, transparent 0 7px, #fff8e870 7px 8px); }
+.game-content { scrollbar-color: #a49378 transparent; }

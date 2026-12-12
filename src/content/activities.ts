@@ -9,7 +9,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'EDUCATION',
     description: 'เพิ่มความฉลาดและวินัย (ช่วยเตรียมสอบและเพิ่มเกรด)',
     costSatang: 0,
-    energyCost: 20,
     minAgeYears: 5,
     maxAgeYears: 90,
     maxPerMonth: 2,
@@ -21,7 +20,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'SKILL',
     description: 'เพิ่มทักษะ Programming และ Technical Skill',
     costSatang: thbToSatang(300),
-    energyCost: 25,
     minAgeYears: 10,
     maxAgeYears: 80,
     maxPerMonth: 2,
@@ -34,7 +32,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'SKILL',
     description: 'เพิ่มทักษะ Cybersecurity สำหรับสายเทคและ DSI/ตำรวจไซเบอร์',
     costSatang: thbToSatang(500),
-    energyCost: 25,
     minAgeYears: 15,
     maxAgeYears: 80,
     maxPerMonth: 2,
@@ -47,7 +44,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'SKILL',
     description: 'เพิ่มทักษะบัญชีและการเงินสำหรับงานธุรกิจ/สรรพากร',
     costSatang: thbToSatang(400),
-    energyCost: 22,
     minAgeYears: 15,
     maxAgeYears: 80,
     maxPerMonth: 2,
@@ -60,7 +56,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'SKILL',
     description: 'เตรียมความพร้อมสอบ ก.พ. / นิติกร / สัญญาบัตร',
     costSatang: thbToSatang(250),
-    energyCost: 22,
     minAgeYears: 16,
     maxAgeYears: 80,
     maxPerMonth: 2,
@@ -73,7 +68,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'SKILL',
     description: 'เพิ่มทักษะภาษาอังกฤษและ Communication',
     costSatang: thbToSatang(200),
-    energyCost: 18,
     minAgeYears: 8,
     maxAgeYears: 85,
     maxPerMonth: 2,
@@ -88,7 +82,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'SPORTS',
     description: 'เพิ่มสมรรถภาพร่างกายระยะยาว (จำเป็นสำหรับสอบทหาร-ตำรวจ)',
     costSatang: 0,
-    energyCost: 25,
     minAgeYears: 6,
     maxAgeYears: 90,
     maxPerMonth: 2,
@@ -103,7 +96,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'SPORTS',
     description: 'เพิ่มความแข็งแรง ความคล่องตัว และทักษะการต่อสู้',
     costSatang: thbToSatang(600),
-    energyCost: 30,
     minAgeYears: 10,
     maxAgeYears: 65,
     maxPerMonth: 2,
@@ -119,7 +111,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'SPORTS',
     description: 'เพิ่มความฟิต ความคล่องตัว และความสุขในการเล่นเป็นทีม',
     costSatang: thbToSatang(150),
-    energyCost: 25,
     minAgeYears: 7,
     maxAgeYears: 60,
     maxPerMonth: 2,
@@ -135,7 +126,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'SPORTS',
     description: 'เพิ่มความอึดและสุขภาพปอดโดยไม่กระแทกข้อต่อ',
     costSatang: thbToSatang(120),
-    energyCost: 22,
     minAgeYears: 6,
     maxAgeYears: 80,
     maxPerMonth: 2,
@@ -151,7 +141,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'SPORTS',
     description: 'ฝึกไหวพริบ การตัดสินใจไว และทักษะกีฬาดิจิทัล',
     costSatang: 0,
-    energyCost: 18,
     minAgeYears: 10,
     maxAgeYears: 45,
     maxPerMonth: 2,
@@ -166,7 +155,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'MUSIC_ART',
     description: 'เพิ่มความคิดสร้างสรรค์ เสน่ห์ และทักษะดนตรี',
     costSatang: thbToSatang(250),
-    energyCost: 18,
     minAgeYears: 6,
     maxAgeYears: 90,
     maxPerMonth: 2,
@@ -179,7 +167,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'MUSIC_ART',
     description: 'พัฒนาความคิดสร้างสรรค์ สมาธิ และทักษะศิลปะ',
     costSatang: thbToSatang(200),
-    energyCost: 18,
     minAgeYears: 5,
     maxAgeYears: 90,
     maxPerMonth: 2,
@@ -192,7 +179,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'MUSIC_ART',
     description: 'ผ่อนคลายอารมณ์ เพิ่มความสุขและลดความเครียด',
     costSatang: thbToSatang(250),
-    energyCost: 12,
     minAgeYears: 4,
     maxAgeYears: 120,
     maxPerMonth: 2,
@@ -206,10 +192,9 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'HEALTH',
     description: 'ลดความเหนื่อยล้า (Fatigue) และลดความเครียด ฟื้นฟูสุขภาพ',
     costSatang: 0,
-    energyCost: 15,
     minAgeYears: 0,
     maxAgeYears: 120,
-    maxPerMonth: 3,
+    maxPerMonth: 2,
     statDeltas: { health: 2, stress: -12, happiness: 3 },
     fatigueDelta: -30,
   },
@@ -219,7 +204,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'HEALTH',
     description: 'รักษาอาการป่วยและฟื้นฟูสุขภาพตามสิทธิ์',
     costSatang: thbToSatang(800),
-    energyCost: 15,
     minAgeYears: 0,
     maxAgeYears: 120,
     maxPerMonth: 1,
@@ -232,9 +216,8 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     id: 'act.part_time',
     nameTh: 'รับงานพาร์ทไทม์ / ฟรีแลนซ์',
     category: 'WORK',
-    description: 'หารายได้เสริม 1,800 บาทต่อครั้ง แลกพลังงานและความเครียด',
+    description: 'หารายได้เสริม 1,800 บาทต่อครั้ง แลกความเหนื่อยล้าและความเครียด',
     costSatang: 0,
-    energyCost: 35,
     minAgeYears: 15,
     maxAgeYears: 75,
     maxPerMonth: 2,
@@ -251,7 +234,6 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'SOCIAL',
     description: 'เพิ่มความสุข เสน่ห์ และทักษะการสื่อสาร',
     costSatang: thbToSatang(350),
-    energyCost: 15,
     minAgeYears: 4,
     maxAgeYears: 120,
     maxPerMonth: 2,
@@ -263,10 +245,24 @@ export const ACTIVITIES: readonly ActivityDefinition[] = [
     category: 'SOCIAL',
     description: 'เพิ่มชื่อเสียงและความสุขทางใจ',
     costSatang: thbToSatang(200),
-    energyCost: 20,
     minAgeYears: 8,
     maxAgeYears: 120,
     maxPerMonth: 1,
     statDeltas: { reputation: 3, happiness: 6, integrity: 2, stress: -5 },
   },
 ];
+
+/** Only income and clinic visits have hard monthly limits. Other activities can be repeated for fun. */
+export function isActivityHardLimited(act: ActivityDefinition): boolean {
+  return act.category === 'WORK' || act.id === 'act.clinic';
+}
+
+/** First session full, second half, subsequent sessions have no mechanical effect. */
+export function activityEffectMultiplier(act: ActivityDefinition, used: number): number {
+  if (used >= act.maxPerMonth) return 0;
+  return isActivityHardLimited(act) || used === 0 ? 1 : 0.5;
+}
+
+export function scaleActivityDelta(delta: number, multiplier: number): number {
+  return Math.sign(delta) * Math.round(Math.abs(delta) * multiplier);
+}

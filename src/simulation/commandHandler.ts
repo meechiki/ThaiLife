@@ -1,4 +1,4 @@
-import { ACTIVITIES } from '../content/activities.ts';
+import { ACTIVITIES, activityEffectMultiplier, isActivityHardLimited, scaleActivityDelta } from '../content/activities.ts';
 import { PRIVATE_CAREERS } from '../content/careers.ts';
 import { EDUCATION_PROGRAMS, hasEquivalentDegree } from '../content/education.ts';
 import { LIFE_EVENTS } from '../content/events.ts';
@@ -234,7 +234,8 @@ function handleApplyActivity(
   }
 
   const usedCount = currentState.player.activityCountsThisMonth[act.id] ?? 0;
-  if (usedCount >= act.maxPerMonth) {
+  const multiplier = activityEffectMultiplier(act, usedCount);
+  if (multiplier === 0 && isActivityHardLimited(act)) {
     return fail('MONTHLY_LIMIT_REACHED', `ทำกิจกรรม "${act.nameTh}" ครบโควตา ${act.maxPerMonth} ครั้ง/เดือนแล้ว`);
   }
 
@@ -242,9 +243,10 @@ function handleApplyActivity(
     return fail('BLOCKED_BY_HEALTH', 'มีอาการบาดเจ็บอยู่ ไม่สามารถทำกิจกรรมใช้แรงกายนี้ได้');
   }
 
-  const currentEnergy = getEffectiveStat(currentState, 'energy');
-  if (currentEnergy < act.energyCost) {
-    return fail('INSUFFICIENT_ENERGY', `พลังงานไม่พอ (ต้องการ ${act.energyCost}, คงเหลือ ${currentEnergy})`);
+  // Repeat sessions after the monthly benefit cap are free and have no side effects.
+  if (multiplier === 0) {
+    const message = 'ทำกิจกรรมนี้แล้ว แต่เดือนนี้ได้รับผลเต็มที่แล้ว (ไม่เสียเงิน)';
+    return succeed(currentState, command.commandId, message, [{type:'ACTIVITY', message}]);
   }
 
   if (currentState.finance.cashSatang < act.costSatang) {
@@ -254,7 +256,6 @@ function handleApplyActivity(
   // Atomic execution
   let state = structuredClone(currentState);
   state.player.activityCountsThisMonth[act.id] = usedCount + 1;
-  state = applyStatDelta(state, 'energy', -act.energyCost);
 
   if (act.costSatang > 0) {
     state.finance = recordLedgerTransaction(state.finance, {
@@ -280,24 +281,28 @@ function handleApplyActivity(
 
   for (const [k, d] of Object.entries(act.statDeltas)) {
     if (d !== undefined) {
-      state = applyStatDelta(state, k as PrimaryStatKey | SecondaryStatKey, d);
+      state = applyStatDelta(state, k as PrimaryStatKey | SecondaryStatKey, scaleActivityDelta(d, multiplier));
     }
   }
 
   if (act.skillXp) {
-    state = addSkillXp(state, act.skillXp.skillId, act.skillXp.xp);
+    state = addSkillXp(state, act.skillXp.skillId, scaleActivityDelta(act.skillXp.xp, multiplier));
   }
   if (act.fatigueDelta) {
-    state.player.health.fatigue = Math.max(0, Math.min(100, state.player.health.fatigue + act.fatigueDelta));
+    state.player.health.fatigue = Math.max(0, Math.min(100, state.player.health.fatigue + scaleActivityDelta(act.fatigueDelta, multiplier)));
   }
   if (act.fitnessDelta) {
-    state.player.health.fitness = Math.max(0, Math.min(100, state.player.health.fitness + act.fitnessDelta));
+    state.player.health.fitness = Math.max(0, Math.min(100, state.player.health.fitness + scaleActivityDelta(act.fitnessDelta, multiplier)));
   }
 
   state.revision += 1;
-  return succeed(state, command.commandId, `ทำกิจกรรม: ${act.nameTh}`, [
-    { type: 'ACTIVITY', message: `ทำกิจกรรม "${act.nameTh}" สำเร็จ` },
-  ]);
+  const visibleStats = [['health','สุขภาพ'], ['happiness','ความสุข'], ['appearance','รูปลักษณ์'], ['intelligence','ความฉลาด']] as const;
+  const changes = visibleStats.flatMap(([key,label]) => {
+    const delta = getEffectiveStat(state,key) - getEffectiveStat(currentState,key);
+    return delta === 0 ? [] : [label + ' ' + (delta > 0 ? '+' : '') + delta];
+  });
+  const message = act.nameTh + ' สำเร็จ' + (changes.length ? ' · ' + changes.join(' · ') : ' · ค่าสถานะหลักไม่เปลี่ยน') + (multiplier < 1 ? ' (ผลลดลงจากการทำซ้ำ)' : '');
+  return succeed(state, command.commandId, message, [{type:'ACTIVITY', message}]);
 }
 
 function handleEnrollEducation(

@@ -1,12 +1,12 @@
 import { useState } from 'react';
-import { ACTIVITIES } from '../../content/activities.ts';
-import { getEffectiveStat } from '../../domain/invariants.ts';
+import { ACTIVITIES, activityEffectMultiplier, isActivityHardLimited } from '../../content/activities.ts';
 import { formatThb } from '../../domain/money.ts';
 import { getAgeInYears } from '../../domain/time.ts';
 import type { ActivityDefinition, GameState } from '../../domain/types.ts';
 
 interface ActivitiesPanelProps {
   state: GameState;
+  busy?: boolean;
   onApplyActivity: (activityId: string) => void;
 }
 
@@ -41,11 +41,10 @@ function getCategoryLabel(cat: ActivityDefinition['category']): string {
   }
 }
 
-export function ActivitiesPanel({ state, onApplyActivity }: ActivitiesPanelProps) {
+export function ActivitiesPanel({ state, onApplyActivity, busy = false }: ActivitiesPanelProps) {
   const [filter, setFilter] = useState<CategoryFilter>('ALL');
   const [showAllAges, setShowAllAges] = useState(false);
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
-  const energy = getEffectiveStat(state, 'energy');
   const injured = state.player.health.conditions.some((c) => c.blocksPhysicalActivities);
 
   const filtered = ACTIVITIES.filter((act) => {
@@ -60,11 +59,10 @@ export function ActivitiesPanel({ state, onApplyActivity }: ActivitiesPanelProps
     <section className="pixel-card p-3 sm:p-4 space-y-3">
       <div className="flex flex-wrap justify-between items-center gap-2">
         <h2 className="text-base font-bold">กิจกรรมประจำเดือน</h2>
-        <span className="text-xs text-[var(--text-muted)]">
-          พลังงานคงเหลือ: <strong>{energy}/100</strong>
-        </span>
+
       </div>
 
+      <p className="text-sm text-[var(--text-muted)]">ครั้งแรกได้ผลเต็ม ครั้งที่สองได้ผลลดลง ทำซ้ำต่อได้ฟรีโดยไม่เพิ่มค่า ส่วนงานเสริมและคลินิกมีจำนวนครั้งจำกัด</p>
       <div className="flex flex-wrap items-center gap-3">
         <label className="text-sm flex items-center gap-2">ประเภท <select className="pixel-btn px-3 bg-[var(--bg-surface)]" value={filter} onChange={e => setFilter(e.target.value as CategoryFilter)}>
           {CATEGORY_TABS.map(tab => <option key={tab.key} value={tab.key}>{tab.label}</option>)}
@@ -76,18 +74,17 @@ export function ActivitiesPanel({ state, onApplyActivity }: ActivitiesPanelProps
         {filtered.map((act) => {
           const used = state.player.activityCountsThisMonth[act.id] ?? 0;
           const ageOut = ageYears < act.minAgeYears || ageYears > act.maxAgeYears;
-          const limitHit = used >= act.maxPerMonth;
-          const noEnergy = energy < act.energyCost;
-          const noCash = state.finance.cashSatang < act.costSatang;
+          const multiplier = activityEffectMultiplier(act, used);
+          const limitHit = multiplier === 0 && isActivityHardLimited(act);
+          const noCash = multiplier > 0 && state.finance.cashSatang < act.costSatang;
           const injuryBlocked = Boolean(act.blocksWhenInjured && injured);
           const disabled =
-            state.phase !== 'ACTIVE' || ageOut || limitHit || noEnergy || noCash || injuryBlocked;
+            busy || state.phase !== 'ACTIVE' || ageOut || limitHit || noCash || injuryBlocked;
 
           let reason = '';
           if (ageOut) reason = `สำหรับอายุ ${act.minAgeYears}–${act.maxAgeYears} ปี`;
           else if (injuryBlocked) reason = 'งดชั่วคราวขณะบาดเจ็บ';
           else if (limitHit) reason = `ครบโควตา ${act.maxPerMonth} ครั้ง/เดือน`;
-          else if (noEnergy) reason = 'พลังงานไม่พอ';
           else if (noCash) reason = 'เงินสดไม่พอ';
 
           return (
@@ -102,7 +99,7 @@ export function ActivitiesPanel({ state, onApplyActivity }: ActivitiesPanelProps
                 <div className="flex justify-between items-start gap-2">
                   <span className="text-sm font-bold">{act.nameTh}</span>
                   <span className="text-xs px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-pixel)] shrink-0">
-                    {used}/{act.maxPerMonth}
+                    {isActivityHardLimited(act) ? used + '/' + act.maxPerMonth : multiplier === 0 ? 'ครบผลเดือนนี้' : multiplier === 1 ? 'ผลเต็ม' : 'ผลลดลง'}
                   </span>
                 </div>
                 <div className="text-xs text-[var(--text-muted)] mt-0.5">
@@ -112,9 +109,8 @@ export function ActivitiesPanel({ state, onApplyActivity }: ActivitiesPanelProps
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs pt-1 border-t border-black/10">
                 <span>
-                  ⚡ -{act.energyCost} · 💰{' '}
-                  {act.costSatang > 0 ? `-${formatThb(act.costSatang)}` : 'ฟรี'}
-                  {act.cashRewardSatang ? ` (+${formatThb(act.cashRewardSatang)})` : ''}
+                  {multiplier > 0 && act.costSatang > 0 ? `ค่าใช้จ่าย ${formatThb(act.costSatang)}` : 'ฟรี'}
+                  {act.cashRewardSatang && multiplier > 0 ? ` (+${formatThb(act.cashRewardSatang)})` : ''}
                 </span>
                 {reason && <span className="text-[var(--danger)] font-semibold">{reason}</span>}
               </div>

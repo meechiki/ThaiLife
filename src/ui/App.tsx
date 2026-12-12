@@ -131,7 +131,7 @@ export function App() {
         </div>}
         {activeTab === 'LIFE' && <TimelineView state={state} onNavigateTab={navigate} busy={busy || readOnlyTab}
           onResolveChoice={(eventInstanceId, choiceId) => runCommand({type:'RESOLVE_EVENT_CHOICE', ...commandBase(), eventInstanceId, choiceId})} />}
-        {activeTab === 'ACTIVITIES' && <ActivitiesPanel state={state}
+        {activeTab === 'ACTIVITIES' && <ActivitiesPanel state={state} busy={busy || readOnlyTab}
           onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} />}
         {activeTab === 'MENU' && <section className="pixel-card p-4">
           <h2 className="text-lg font-bold mb-3">เมนูชีวิต</h2>

@@ -88,62 +88,39 @@ describe('P1 Deterministic Simulation & Pipeline (AC-01, AC-02, AC-03, AC-06)', 
     }
   });
 
-  it('AC-03 & AC-06: rejects insufficient energy/funds without mutating RNG or cash, and idempotent commands do not double-apply', () => {
+  it('AC-03 & AC-06: activity benefits diminish, income stays capped and commands are idempotent', () => {
     let state = createNewHardcoreLife({ seed: 'idempotency-test', provinces: THAI_PROVINCES, startingAgeYears: 20 });
-    const initialCash = state.finance.cashSatang;
-    const initialRng = { ...state.rngStates };
-
-    // Drain energy via 2x part_time (35 energy each = 70) + 1x exercise (25) = 95 energy
-    for (let i = 0; i < 2; i++) {
-      const r = executeCommand(state, {
-        type: 'APPLY_ACTIVITY',
-        commandId: `pt-${i}`,
-        actorId: state.playerId,
-        activityId: 'act.part_time',
-        expectedRevision: state.revision,
-      });
-      expect(r.ok).toBe(true);
-      if (r.ok) state = r.state;
+    state.player.stats.primary.energy.base = 0; // legacy save: energy no longer blocks play
+    state.player.stats.primary.intelligence.base = 50;
+    state.player.stats.primary.intelligence.modifier = 0;
+    const apply = (activityId: string, commandId: string) => executeCommand(state, {
+      type:'APPLY_ACTIVITY', activityId, commandId, actorId:state.playerId, expectedRevision:state.revision
+    });
+    for (let i=0; i<3; i++) {
+      const res = apply('act.study_hard', 'study-'+i);
+      expect(res.ok).toBe(true);
+      if (res.ok) state = res.state;
+      expect(state.player.stats.primary.intelligence.base).toBe([52,53,53][i]);
     }
-    const rEx = executeCommand(state, {
-      type: 'APPLY_ACTIVITY',
-      commandId: 'ex-1',
-      actorId: state.playerId,
-      activityId: 'act.exercise',
-      expectedRevision: state.revision,
-    });
-    expect(rEx.ok).toBe(true);
-    if (rEx.ok) state = rEx.state;
-
-    const cashBeforeFail = state.finance.cashSatang;
-    const rngBeforeFail = { ...state.rngStates };
-
-    // Now energy is 5, trying act.rest (15 energy) should fail cleanly
-    const failRes = executeCommand(state, {
-      type: 'APPLY_ACTIVITY',
-      commandId: 'rest-fail',
-      actorId: state.playerId,
-      activityId: 'act.rest',
-      expectedRevision: state.revision,
-    });
-    expect(failRes.ok).toBe(false);
-    expect(state.finance.cashSatang).toBe(cashBeforeFail);
-    expect(state.rngStates).toEqual(rngBeforeFail);
-
-    // Idempotency: re-sending pt-0 should return same receipt and NOT add another 1,800 THB
-    const replayRes = executeCommand(state, {
-      type: 'APPLY_ACTIVITY',
-      commandId: 'pt-0',
-      actorId: state.playerId,
-      activityId: 'act.part_time',
-      expectedRevision: state.revision,
-    });
-    expect(replayRes.ok).toBe(true);
-    if (replayRes.ok) {
-      expect(replayRes.state.finance.cashSatang).toBe(cashBeforeFail);
+    expect(state.player.stats.primary.energy.base).toBe(0);
+    for (let i=0; i<2; i++) {
+      const res = apply('act.part_time','pt-'+i);
+      expect(res.ok).toBe(true);
+      if(res.ok) state=res.state;
     }
-    expect(initialCash).not.toBe(cashBeforeFail);
-    expect(initialRng).toEqual(rngBeforeFail);
+    const cash=state.finance.cashSatang;
+    const rng={...state.rngStates};
+    const fail=apply('act.part_time','pt-2');
+    expect(fail.ok).toBe(false);
+    if(!fail.ok) expect(fail.errorCode).toBe('MONTHLY_LIMIT_REACHED');
+    const replay=apply('act.part_time','pt-0');
+    expect(replay.ok).toBe(true);
+    if(replay.ok) expect(replay.state.finance.cashSatang).toBe(cash);
+    expect(state.rngStates).toEqual(rng);
+    state.finance.cashSatang=0;
+    const noFunds=apply('act.learn_programming','no-funds');
+    expect(noFunds.ok).toBe(false);
+    if(!noFunds.ok) expect(noFunds.errorCode).toBe('INSUFFICIENT_FUNDS');
   });
 
   it('Performance benchmark: 12 monthly ticks execute well under 1000ms', () => {
