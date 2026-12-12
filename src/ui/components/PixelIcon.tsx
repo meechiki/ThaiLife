@@ -17,6 +17,23 @@ const ring=[R(8,2,8,2,B),R(6,4,12,4,b),R(8,8,8,2,o),R(5,10,14,12,o),R(7,12,10,8,
 const bank=[R(2,7,20,3,o),R(5,4,14,3,w),R(9,2,6,2,y),R(3,10,18,10,c),R(5,11,3,8,w),R(10,11,3,8,w),R(16,11,3,8,w),R(2,20,20,2,o)];
 const computer=[R(2,3,20,15,o),R(4,5,16,11,b),R(10,18,4,3,d),R(6,21,12,1,o),R(6,7,8,2,B),R(6,10,4,2,B)];
 const tree=[R(10,12,4,10,w),R(4,8,16,6,G),R(6,4,12,8,g),R(9,2,6,3,g),R(3,21,18,1,G)];
+const plane=[R(10,2,4,20,o),R(11,3,2,18,c),R(3,10,18,5,o),R(4,11,16,3,B),R(8,18,8,3,B),R(11,3,2,4,b)];
+const bicycle=[R(2,12,8,8,o),R(4,14,4,4,c),R(14,12,8,8,o),R(16,14,4,4,c),R(8,10,2,6,B),R(10,13,6,2,B),R(13,7,2,7,B),R(12,6,5,2,o),R(7,8,4,2,o)];
+const motor=[R(2,15,7,7,o),R(4,17,3,3,d),R(15,15,7,7,o),R(17,17,3,3,d),R(6,13,12,4,B),R(8,10,7,4,r),R(4,9,7,2,o),R(17,7,2,9,o),R(15,5,5,2,o),R(18,9,4,3,y)];
+const boat=[R(2,14,20,3,o),R(4,17,16,3,B),R(5,20,14,1,d),R(9,5,2,9,o),R(11,6,7,7,c),R(11,10,9,3,b),R(3,21,7,1,b),R(14,22,8,1,b)];
+const camera=[R(3,7,18,14,o),R(5,9,14,10,d),R(7,4,6,4,o),R(9,10,8,8,B),R(11,12,4,4,b),R(17,9,2,2,y)];
+const phone=[R(6,2,12,20,o),R(8,4,8,15,b),R(9,5,6,2,c),R(11,20,2,1,c)];
+const hospital=[R(3,7,18,15,o),R(5,9,14,11,c),R(9,2,6,7,r),R(6,4,12,3,r),R(8,12,3,3,B),R(14,12,3,3,B),R(10,16,4,4,d)];
+const sun=[R(8,5,8,14,y),R(5,8,14,8,y),R(11,1,2,3,w),R(11,20,2,3,w),R(1,11,3,2,w),R(20,11,3,2,w),R(5,4,2,2,w),R(17,4,2,2,w),R(5,18,2,2,w),R(17,18,2,2,w)];
+const bottle=[R(8,3,8,3,o),R(9,6,6,3,c),R(6,8,12,14,o),R(8,10,8,10,b),R(8,14,8,3,c)];
+const shirt=[R(6,3,12,2,o),R(2,5,20,7,o),R(4,7,5,4,B),R(15,7,5,4,B),R(7,5,10,17,o),R(9,7,6,13,b),R(10,5,4,3,c)];
+const trophy=[R(6,3,12,10,o),R(8,5,8,6,y),R(3,5,4,7,w),R(17,5,4,7,w),R(10,13,4,5,y),R(6,18,12,4,o),R(8,19,8,2,y)];
+const pet=[R(5,5,4,4,o),R(15,5,4,4,o),R(3,10,4,5,o),R(17,10,4,5,o),R(7,11,10,10,w),R(9,13,6,6,c)];
+const brush=[R(3,16,8,6,r),R(9,12,4,5,o),R(12,9,4,4,w),R(15,5,4,5,w),R(18,2,4,4,o)];
+const bed=[R(2,6,3,16,o),R(5,10,5,6,c),R(10,8,11,8,B),R(4,16,18,4,o),R(5,17,16,2,w),R(20,13,2,9,o)];
+const scissors=[R(4,14,6,6,o),R(6,16,2,2,c),R(14,14,6,6,o),R(16,16,2,2,c),R(9,11,6,4,d),R(5,3,4,3,d),R(8,6,4,4,d),R(15,3,4,3,d),R(12,6,4,4,d)];
+const ball=[R(7,3,10,18,o),R(3,7,18,10,o),R(7,5,10,14,c),R(5,8,14,8,c),R(10,9,4,5,d),R(6,6,3,3,d),R(15,6,3,3,d),R(7,16,3,3,d),R(14,16,3,3,d)];
+const musicKeys=[R(2,6,20,14,o),R(4,8,16,10,c),...Array.from({length:5},(_,i)=>R(6+i*3,8,1,10,o)),R(6,8,2,6,d),R(12,8,2,6,d),R(15,8,2,6,d)];
 const icons:Record<string,ReactNode[]>={
- '💵':gold,'🪙':gold,'📈':chart,'📊':chart,'₿':gold,'🏠':house,'🏡':house,'🏘️':house,'🏢':office,'🏦':bank,'🏛️':bank,'🏪':house,'🚗':car,'🚘':car,'💍':ring,'📿':ring,'⌚':ring,'🌳':tree,'🎓':book,'📚':book,'📄':book,'📜':book,'📝':book,'💻':computer,'💼':bag,'🧰':bag,'🤝':person,'👥':person,'👨':person,'👩':person,'♥':heart,'❤️':heart,'⚽':sport,'🏋️':sport,'🎵':music,'🎮':computer,'★':gold};
+ '💵':gold,'🪙':gold,'📈':chart,'📊':chart,'₿':gold,'🏠':house,'🏡':house,'🏘️':house,'🏢':office,'🏦':bank,'🏛️':bank,'🏪':house,'🚗':car,'🚘':car,'💍':ring,'📿':ring,'⌚':ring,'🌳':tree,'🎓':book,'📚':book,'📄':book,'📜':book,'📝':book,'💻':computer,'💼':bag,'🧰':bag,'🤝':person,'👥':person,'👨':person,'👩':person,'♥':heart,'❤️':heart,'⚽':sport,'🏋️':sport,'🎵':music,'🎮':computer,'★':trophy,'✦':trophy,'✈️':plane,'🚁':plane,'🚤':boat,'🚲':bicycle,'🏍️':motor,'📱':phone,'📷':camera,'🏥':hospital,'☀️':sun,'🧴':bottle,'👕':shirt,'🦷':hospital,'💆':bottle,'💇':scissors,'💈':scissors,'🎨':brush,'🖌️':brush,'🛏️':bed,'🎬':camera,'💬':person,'👩‍🏫':book,'🏆':trophy,'🐾':pet,'🐕':pet,'🐈':pet,'🐇':pet,'🐹':pet,'🐦':pet,'🐟':pet,'🚶':sport,'🏃':sport,'💪':sport,'🧘':sport,'🥋':shirt,'🥊':sport,'🏀':ball,'🏊':sport,'🎹':musicKeys,'🎻':music,'🎸':music,'🎤':music,'🔐':computer,'🤖':computer,'📖':book,'🔤':book,'🀄':book,'🗾':book,'🇰🇷':book,'🧮':chart,'💰':gold,'⚖️':bank,'🔬':hospital,'🍳':bottle,'🔧':scissors,'📋':book,'👟':sport,'🚪':house,'💔':heart,'💑':heart,'👶':person,'👫':person,'🧒':person,'🕯️':sun,'♪':music,'f':phone,'🔑':gold,'🏺':bottle};
 export function PixelIcon({icon,size=40}:{icon:string;size?:number}){const art=icons[icon];return art?<svg width={size} height={size} viewBox="0 0 24 24" shapeRendering="crispEdges" aria-hidden="true" className="pixel-icon">{art}</svg>:<span aria-hidden="true" className="pixel-icon-fallback" style={{fontSize:size*.65}}>{icon}</span>;}

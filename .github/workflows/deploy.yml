@@ -27,10 +27,26 @@ jobs:
           cache: npm
       - name: Install dependencies
         run: npm ci
+      - name: Audit dependency report
+        continue-on-error: true
+        run: npm audit --json
       - name: Run tests and typecheck
         run: npm test && npm run typecheck
       - name: Build
         run: npm run build
+      - name: Mobile browser smoke
+        run: |
+          npm install --no-save --package-lock=false playwright@1.56.1
+          npx playwright install --with-deps chromium
+          npm run preview -- --host 127.0.0.1 --port 4173 > /tmp/thailife-preview.log 2>&1 &
+          for i in {1..30}; do curl -fs http://127.0.0.1:4173/ && break || sleep 1; done
+          node qa/mobile-smoke.mjs
+      - name: Browser screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-qa-screenshots
+          path: qa-results
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

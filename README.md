@@ -27,3 +27,6 @@
 * **P4:** Government (พลเรือน + ทหาร + ตำรวจ) + Economy จริง (ภาษี/ประกันสังคม พ.ศ. 2569)
 * **P5:** Web MVP Hardening (สุขภาพ, ครอบครัวพื้นฐาน, จบชีวิต, Offline PWA, Accessibility, Performance)
 * **P6:** Expansion (รุ่นลูก/มรดก, ธุรกิจ, การลงทุน, การเมือง, Achievements หลังได้ต้นฉบับครบ)
+
+## Development status — V16 (alpha)
+ThaiLife is under development. See [release checklist](docs/RELEASE_CHECKLIST_TH.md) for the outstanding requirements. A successful build alone does not mean the game is release-ready.

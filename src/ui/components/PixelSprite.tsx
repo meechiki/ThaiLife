@@ -48,11 +48,12 @@ export function PixelSprite({ state, size = 64 }: PixelSpriteProps) {
     <svg
       width={size}
       height={size}
-      viewBox="0 0 16 16"
+      viewBox="0 0 32 32"
       shapeRendering="crispEdges"
       className="pixel-art"
       aria-label={`ภาพตัวละคร ${player.identity.firstName}`}
     >
+      <g transform="scale(2)">
       {/* Background sky/room tile */}
       <rect x="0" y="0" width="16" height="16" fill={isDeceased ? '#3B3632' : '#E7F3FA'} />
       <rect x="0" y="13" width="16" height="3" fill={isDeceased ? '#26221F' : '#8FC070'} />
@@ -118,9 +119,13 @@ export function PixelSprite({ state, size = 64 }: PixelSpriteProps) {
       <rect x="7" y="8" width="2" height="2" fill={accentColor} />
       {player.govService && <rect x="4" y="8" width="2" height="1" fill="#E8B83E" />}
 
+      <rect x="5" y="9" width="1" height="3" fill="#ffffff" opacity=".17"/>
+      <rect x="10" y="5" width="1" height="1" fill="#fff5dc" opacity=".45"/>
       {/* Legs */}
       <rect x="5" y="13" width="2" height="2" fill="#3B332E" />
       <rect x="9" y="13" width="2" height="2" fill="#3B332E" />
+      </g>
+      <rect x="1" y="1" width="30" height="30" fill="none" stroke="#49372d" strokeWidth="1"/>
     </svg>
   );
 }

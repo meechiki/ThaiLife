@@ -1,3 +1,4 @@
+import {PixelIcon} from './PixelIcon.tsx';
 import {partTimeMonthly} from '../../domain/economyBalance.ts';
 import type { ReactNode } from 'react';
 import {PART_TIME,FREELANCE,BUSINESSES,MANAGER_MONTHLY_COST} from '../../content/careerExtras.ts';
@@ -12,7 +13,7 @@ export function ScheduleMeter({state}:{state:GameState}){const l=scheduleLoad(st
 export function CareerExtrasPanel({state,busy,onAction,section,onLife}:Props){
  const e=careerExtras(state),age=getAgeInYears(state.simulationMonth,state.player.birthMonth),gov=!!state.player.govService;
  const btn=(label:string,action:CareerAction,id?:string,disabled=false)=><button type="button" className="pixel-btn px-3 py-2 text-sm" disabled={busy||disabled} onClick={()=>onAction(action,id)}>{label}</button>;
- const row=(name:string,icon:string,detail:string,button:ReactNode)=><div key={name} className="flex gap-3 items-center border-b border-[var(--border-soft)] py-2"><span className="skill-icon" aria-hidden="true">{icon}</span><div className="flex-1 min-w-0"><strong className="text-sm">{name}</strong><p className="text-xs text-[var(--text-muted)]">{detail}</p></div>{button}</div>;
+ const row=(name:string,icon:string,detail:string,button:ReactNode)=><div key={name} className="flex gap-3 items-center border-b border-[var(--border-soft)] py-2"><span className="skill-icon" aria-hidden="true"><PixelIcon icon={icon}/></span><div className="flex-1 min-w-0"><strong className="text-sm">{name}</strong><p className="text-xs text-[var(--text-muted)]">{detail}</p></div>{button}</div>;
  if(section==='parttime'){
  const current=PART_TIME.find(j=>j.id===e.partTime?.jobId);
  return <CategoryPage title="อาชีพเสริม / พาร์ทไทม์">{gov&&<p className="text-xs">ระหว่างรับราชการต้องขออนุญาตก่อน เกมยังไม่รองรับ</p>}{age<15&&<p className="text-sm">เริ่มทำงานได้เมื่ออายุ 15 ปี</p>}{current?<>{row(current.name,current.icon,'กำลังทำงาน · รับค่าจ้างเมื่อเวลาเดิน',btn('ลาออก','QUIT_PARTTIME'))}</>:PART_TIME.slice().sort((a,b)=>partTimeMonthly(state,b)-partTimeMonthly(state,a)).map(j=>row(j.name,j.icon,(age<18?Math.min(j.hours,12):j.hours)+' ชม./สัปดาห์ · '+formatThb(partTimeMonthly(state,j))+'/เดือน',btn('สมัคร','START_PARTTIME',j.id,age<j.minAge||gov)))}</CategoryPage>;

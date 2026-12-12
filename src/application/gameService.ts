@@ -31,7 +31,7 @@ export async function dispatchAndAutosave(
     return { result };
   }
 
-  const saveRes = await saveGameAtomic(result.state, ACTIVE_SAVE_ID);
+  const saveRes = await saveGameAtomic(result.state, ACTIVE_SAVE_ID,currentState.revision);
   if (!saveRes.ok) {
     return { result, saveWarning: saveRes.errorTh };
   }
@@ -45,7 +45,8 @@ export async function startNewHardcoreLifeAndSave(seed: string, startingAgeYears
     provinces: THAI_PROVINCES,
     startingAgeYears,
   });
-  await saveGameAtomic(newState, ACTIVE_SAVE_ID);
+  const saved=await saveGameAtomic(newState, ACTIVE_SAVE_ID);
+  if(!saved.ok)throw new Error(saved.errorTh);
   return newState;
 }
 

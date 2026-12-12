@@ -1,3 +1,4 @@
+import {PixelIcon} from './PixelIcon.tsx';
 import { useEffect } from 'react';
 import { SKILL_DEFINITIONS } from '../../content/education.ts';
 import { skillProgress } from '../../domain/skills.ts';
@@ -8,7 +9,7 @@ export function SkillIcon({id}:{id:string}) {
  if(id==='skill.guitar'||id==='skill.bass')return <svg aria-hidden="true" className="skill-icon" viewBox="0 0 24 24" shapeRendering="crispEdges"><path fill="#503b2d" d="M17 2h5v5h-3v3h-3v3h-2v2h2v5h-3v2H5v-2H2v-5h3v-3h5v2h2v-3h2V8h3Z"/><path fill={id==='skill.bass'?'#688a95':'#c39151'} d="M6 13h4v3h4v4H5v-2H4v-3h2Z"/><path fill="#f1d5a3" d="M12 14h2v-3h2V8h2V5h2v2h-1v3h-2v3h-2v3h-3Z"/><path fill="#473527" d="M7 16h4v3H7Z"/></svg>;
  if(id==='skill.drums')return <svg aria-hidden="true" className="skill-icon" viewBox="0 0 24 24" shapeRendering="crispEdges"><path fill="#534234" d="M3 8h18v12H3Z M2 5h20v4H2Z M2 19h20v3H2Z M5 1h2v5H5Z M16 1h2v5h-2Z"/><path fill="#ad6752" d="M5 10h14v9H5Z"/><path fill="#ead5a8" d="M4 6h16v2H4Z M4 20h16v1H4Z M8 10h2v9H8Z M14 10h2v9h-2Z"/></svg>;
  if(id==='skill.singing')return <svg aria-hidden="true" className="skill-icon" viewBox="0 0 24 24" shapeRendering="crispEdges"><path fill="#4f4036" d="M13 2h7v2h2v7h-2v2h-5v4h-3v3h-3v2H4v-5h3v-3h3v-3h1V4h2Z"/><path fill="#9aa5a0" d="M14 4h5v2h1v4h-6Z M12 13h3v3h-3v3H9v1H6v-2h3v-3h3Z"/></svg>;
- return <span aria-hidden="true" className="skill-icon">{icons[id]??'✦'}</span>;
+ return <span aria-hidden="true" className="skill-icon"><PixelIcon icon={icons[id]??'✦'}/></span>;
 }
 export function SkillBar({xp,label}:{xp:number;label:string}){const progress=skillProgress(xp);return <div className="skill-bar" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress*100)}><div className="skill-bar-fill" style={{width:progress*100+'%'}}/></div>;}
 export function SkillsPanel({state}:{state:GameState}){const skills=Object.entries(state.player.skills).filter(([,s])=>s.xp>0).sort((a,b)=>b[1].xp-a[1].xp);return <section className="pixel-card p-4 space-y-3"><h2 className="font-bold">ความสามารถของฉัน</h2>{skills.length===0?<p className="text-sm text-[var(--text-muted)]">ยังไม่มีทักษะที่ฝึกฝน</p>:skills.map(([id,s])=><div key={id} className="flex items-center gap-3"><SkillIcon id={id}/><div className="flex-1"><p className="font-semibold text-sm mb-1">{skillName(id)}</p><SkillBar xp={s.xp} label={skillName(id)}/></div></div>)}</section>;}

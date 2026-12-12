@@ -1,6 +1,6 @@
 export const CURRENT_SCHEMA_VERSION = 2;
-export const CURRENT_ENGINE_VERSION = '0.2.0';
-export const CURRENT_CONTENT_VERSION = '2569.1.0';
+export const CURRENT_ENGINE_VERSION = '0.16.0';
+export const CURRENT_CONTENT_VERSION = '2569.16.0';
 
 export type GamePhase = 'ACTIVE' | 'AWAITING_EVENT' | 'DECEASED';
 

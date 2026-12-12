@@ -1,3 +1,4 @@
+import {PixelIcon} from './components/PixelIcon.tsx';
 import { useEffect, useRef, useState } from 'react';
 import {
   dispatchAndAutosave,
@@ -35,6 +36,7 @@ const DESTINATIONS = [
 
 export function App() {
   const [state, setState] = useState<GameState | null>(null);
+  const [loadError,setLoadError]=useState<string|null>(null);
   const [activeTab, setActiveTab] = useState<MainTabKey>('LIFE');
   const [saveStatus, setSaveStatus] = useState('กำลังโหลด...');
   const [toast, setToast] = useState<string | null>(null);
@@ -60,13 +62,13 @@ export function App() {
       if (loaded.ok && loaded.envelope) {
         setState(loaded.envelope.snapshot);
         setSaveStatus('บันทึกแล้ว ✓');
-      } else {
+      } else if(!loaded.ok){setLoadError(loaded.errorTh);return;} else {
         const seed = `seed-${Date.now()}`;
         const fresh = await startNewHardcoreLifeAndSave(seed, 0);
         setState(fresh);
         setSaveStatus('บันทึกแล้ว ✓');
       }
-    })();
+    })().catch(e=>setLoadError(e instanceof Error?e.message:'โหลดหรือสร้างเซฟไม่สำเร็จ'));
 
     return () => lock.release();
   }, []);
@@ -137,6 +139,7 @@ export function App() {
   }, [activeTab,state?.simulationMonth,state?.pendingEvents[0]?.eventInstanceId]);
   const navigate = (tab: MainTabKey) => setActiveTab(tab);
 
+  if(loadError&&!state)return <main className="game-shell p-6 space-y-4"><h1 className="text-lg font-bold">ไม่สามารถเปิดไฟล์เซฟได้</h1><p>{loadError}</p><p>เกมยังไม่ได้เขียนทับเซฟเดิม</p><button className="pixel-btn" onClick={()=>location.reload()}>ลองโหลดใหม่</button><label>นำเข้าไฟล์สำรอง JSON <input type="file" accept=".json,application/json" onChange={async e=>{const file=e.target.files?.[0];if(file&&confirm('นำเข้าไฟล์สำรองแทนเซฟปัจจุบัน?')){const res=await importSaveJsonSafely(await file.text());if(res.ok){setState(res.state);setLoadError(null);setSaveStatus('บันทึกแล้ว ✓');}else setLoadError(res.errorTh);}}}/></label><button className="pixel-btn" onClick={async()=>{if(confirm('ยืนยันเริ่มชีวิตใหม่แทนเซฟที่อ่านไม่ได้?')){try{await handleStartNewLife();setLoadError(null);}catch{setLoadError('บันทึกชีวิตใหม่ไม่สำเร็จ');}}}}>เริ่มชีวิตใหม่</button></main>;
   if (!state) return <div className="min-h-screen flex items-center justify-center">กำลังเตรียมโลกจำลอง…</div>;
   const current = DESTINATIONS.find((d) => d.key === activeTab);
   const selected = activeTab === 'EDUCATION' ? 'CAREER' : activeTab === 'FINANCE' || activeTab === 'SKILLS' || activeTab === 'HEALTH' || activeTab==='PROFILE' ? 'MENU' : activeTab;
@@ -180,11 +183,11 @@ export function App() {
       </main>
       <footer className="game-footer life-footer">
         <nav className="life-nav" aria-label="เมนูหลัก">
-          <button type="button" aria-current={selected==='CAREER'?'page':undefined} onClick={()=>navigate('CAREER')}>อาชีพ</button>
-          <button type="button" aria-current={selected==='RELATIONSHIPS'?'page':undefined} onClick={()=>navigate('RELATIONSHIPS')}>ผู้คน</button>
+          <button type="button" aria-current={selected==='CAREER'?'page':undefined} onClick={()=>navigate('CAREER')} aria-label="อาชีพ"><PixelIcon icon="💼" size={22}/>อาชีพ</button>
+          <button type="button" aria-current={selected==='RELATIONSHIPS'?'page':undefined} onClick={()=>navigate('RELATIONSHIPS')} aria-label="ผู้คน"><PixelIcon icon="👥" size={22}/>ผู้คน</button>
           <div className="age-stack"><button type="button" className="age-button" disabled={blocked} onClick={()=>runCommand({type:'ADVANCE_TIME',...commandBase(),months:period})}>เพิ่มอายุ {period===12?'1 ปี':period+' เดือน'}</button><select aria-label="ช่วงเวลา" value={period} disabled={blocked} onChange={e=>setPeriod(Number(e.target.value) as 1|3|6|12)}><option value={12}>1 ปี</option><option value={6}>6 เดือน</option><option value={3}>3 เดือน</option><option value={1}>1 เดือน</option></select></div>
-          <button type="button" aria-current={selected==='ACTIVITIES'?'page':undefined} onClick={()=>{if(activeTab!=='ACTIVITIES'){setActivityKey(k=>k+1);activityScroll.current=0;}navigate('ACTIVITIES')}}>กิจกรรม</button>
-          <button type="button" aria-current={selected==='MENU'?'page':undefined} onClick={()=>navigate('MENU')}>สินทรัพย์</button>
+          <button type="button" aria-current={selected==='ACTIVITIES'?'page':undefined} onClick={()=>{if(activeTab!=='ACTIVITIES'){setActivityKey(k=>k+1);activityScroll.current=0;}navigate('ACTIVITIES')}} aria-label="กิจกรรม"><PixelIcon icon="🎮" size={22}/>กิจกรรม</button>
+          <button type="button" aria-current={selected==='MENU'?'page':undefined} onClick={()=>navigate('MENU')} aria-label="สินทรัพย์"><PixelIcon icon="💵" size={22}/>สินทรัพย์</button>
         </nav>
       </footer>
       {stat&&!skillResult&&state.phase==='ACTIVE'&&<CoreStatPopup state={state} stat={stat} onClose={()=>setStat(null)} onActivity={()=>{setStat(null);navigate('ACTIVITIES')}}/>}
