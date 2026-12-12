@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {lifeCalendar} from '../src/domain/time.ts';
+import {lifeCalendar,npcBirthdays} from '../src/domain/time.ts';
 import {scheduleLoad} from '../src/domain/careerLoad.ts';
 import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
 import {THAI_PROVINCES} from '../src/content/provinces.ts';
@@ -12,6 +12,7 @@ import {verifyStateInvariants} from '../src/domain/invariants.ts';
 const make=(seed='journal',age=0)=>createNewHardcoreLife({seed,provinces:THAI_PROVINCES,startingAgeYears:age});
 const base=(s:ReturnType<typeof make>,id:string)=>({commandId:id,actorId:s.playerId,expectedRevision:s.revision});
 describe('journal and activity licenses',()=>{
+ it('lists only living human NPC birthday months',()=>{const p={alive:true,ageMonths:24,relation:'FRIEND'};expect(npcBirthdays([p,{...p,ageMonths:25},{...p,alive:false},{...p,relation:'PET'},{...p,ageMonths:0}])).toEqual([p]);});
  it('derives calendar and weekly free time without save migration',()=>{expect(lifeCalendar(3,3)).toMatchObject({monthNameTh:'เมษายน',season:'ฤดูร้อน',birthday:true,holidays:['สงกรานต์']});expect(lifeCalendar(15,3).birthday).toBe(true);expect(lifeCalendar(4,3).birthday).toBe(false);const l=scheduleLoad(make('calendar',20));expect(l.freeHours).toBe(Math.max(0,168-l.sleep-l.personal-l.total));});
  it('shows the quiet current month and groups years',()=>{const s=make();s.simulationMonth=s.player.birthMonth+1;expect(journalYears(s)[0].months.at(-1)).toMatchObject({current:true,entries:[]});expect(exactAge(s.simulationMonth,s.player.birthMonth)).toBe('0 ปี 1 เดือน');s.simulationMonth=s.player.birthMonth+15;expect(journalYears(s).map(v=>v.age)).toEqual([0,1]);});
  it('logs every manual activity once per command',()=>{for(const act of ACTIVITIES){const age=Math.max(20,act.minAgeYears);if(age>act.maxAgeYears)continue;let s=make('activity-'+act.id,age);s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'EVENT',amountSatang:100000000,sourceId:'fixture',description:'fixture',txSeq:999});const command={...base(s,'act-test'),type:'APPLY_ACTIVITY' as const,activityId:act.id};const r=executeCommand(s,command);if(!r.ok)throw Error(act.id+': '+r.messageTh);s=r.state;expect(s.timeline.filter(t=>t.id==='activity-log-act-test')).toHaveLength(1);expect(s.timeline[0].title).toBe(act.nameTh);const replay=executeCommand(s,command);if(!replay.ok)throw Error('replay');expect(replay.state.timeline.length).toBe(s.timeline.length);expect(verifyStateInvariants(s)).toEqual([]);}});
