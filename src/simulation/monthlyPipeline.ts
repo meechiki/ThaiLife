@@ -1,3 +1,4 @@
+import {maintainAssets} from '../domain/assetCredit.ts';
 import {advanceCreator} from '../domain/creator.ts';
 import {ASSET_OFFERS,acquireAsset} from '../domain/assetInventory.ts';
 import {advanceAssets} from '../domain/assetInventory.ts';
@@ -149,6 +150,7 @@ export function advanceSingleMonth(
 
   advanceHousehold(state);
   advanceAssets(state);
+  maintainAssets(state);
   advanceCreator(state);
   const sideIncome=settleCareerMonth(state,domainEvents);
   advanceCore(state);
@@ -445,19 +447,24 @@ export function advanceSingleMonth(
   // Repay active loans
   for (const loan of state.finance.loans) {
     if (!loan.inGracePeriod && loan.principalRemainingSatang > 0) {
-      const pay = Math.min(loan.principalRemainingSatang, loan.monthlyPaymentSatang);
+      const interest=loan.type==='PERSONAL_LOAN'?Math.round(loan.principalRemainingSatang*loan.annualInterestRate/12):0;
+      const pay = Math.min(loan.principalRemainingSatang+interest, loan.monthlyPaymentSatang);
       if (state.finance.cashSatang >= pay) {
-        loan.principalRemainingSatang -= pay;
+        loan.principalRemainingSatang = Math.max(0,loan.principalRemainingSatang+interest-pay);
+        loan.consecutiveMissed=0;
         state.finance = recordLedgerTransaction(state.finance, {
           month: nextMonth,
           category: 'LOAN_REPAY',
           amountSatang: -pay,
           sourceId: loan.id,
-          description: 'ชำระคืนเงินกู้ กยศ.',
+          description: loan.type==='STUDENT_LOAN'?'ชำระคืนเงินกู้ กยศ.':'ชำระสินเชื่อทรัพย์สิน',
           txSeq: txSeq++,
         });
       } else {
         loan.missedPayments += 1;
+        loan.consecutiveMissed=(loan.consecutiveMissed??0)+1;
+        loan.principalRemainingSatang+=interest;
+        if(loan.collateralAssetId&&loan.consecutiveMissed>=3){const asset=state.finance.assets?.find(a=>a.id===loan.collateralAssetId);if(asset){const recovery=Math.floor(asset.valueSatang*.75);const excess=Math.max(0,recovery-loan.principalRemainingSatang);loan.principalRemainingSatang=Math.max(0,loan.principalRemainingSatang-recovery);state.finance.assets=state.finance.assets!.filter(a=>a.id!==asset.id);if(excess)state.finance=recordLedgerTransaction(state.finance,{month:nextMonth,category:'ASSET',amountSatang:excess,sourceId:asset.id,description:'เงินส่วนเกินจากขายหลักประกัน',txSeq:txSeq++});state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'FINANCE',title:'ถูกยึด '+asset.name,detail:'ผิดนัดชำระสินเชื่อ'});loan.collateralAssetId=undefined;}}
       }
     }
   }

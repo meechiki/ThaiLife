@@ -88,6 +88,7 @@ export function App() {
       return;
     }
     setState(result.state);
+    if(cmd.type==='CONTINUE_CHILD'){setLastActivity(false);setActivityKey(k=>k+1);setActiveTab('LIFE');}
     if(cmd.type==='APPLY_ACTIVITY'){
       if(activeTab==='ACTIVITIES'){setLastActivity(true);activityScroll.current=scrollRef.current?.scrollTop??0;}
       const id=ACTIVITIES.find(a=>a.id===cmd.activityId)?.skillXp?.skillId;
@@ -155,14 +156,14 @@ export function App() {
         <div hidden={activeTab!=='ACTIVITIES'}><ActivitiesPanel key={activityKey} state={state} busy={busy || readOnlyTab}
           onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} onRoutine={(activityId,days,minutes)=>runCommand({type:'SET_ROUTINE',...commandBase(),activityId,days,minutes})} onDiet={diet=>runCommand({type:'SET_DIET',...commandBase(),diet})} /></div>
         {activeTab!=='LIFE' && activeTab!=='SETTINGS' && !current && <button type="button" className="journal-back" onClick={()=>navigate('LIFE')}>‹ บันทึกชีวิต</button>}
-        {activeTab==='MENU'&&<AssetsHub state={state} onPersonal={navigate} busy={blocked} onBank={(direction,amountSatang)=>runCommand({type:'BANK_TRANSFER',...commandBase(),direction,amountSatang})} onLifestyle={lifestyle=>runCommand({type:'SET_LIFESTYLE',...commandBase(),lifestyle})} onTrade={(action,targetId)=>runCommand({type:'ASSET_TRADE',...commandBase(),action,targetId})} onMarket={(action,targetId,units)=>runCommand({type:'MARKET_TRADE',...commandBase(),action,targetId,units})}/>}
+        {activeTab==='MENU'&&<AssetsHub state={state} onPersonal={navigate} busy={blocked} onBank={(direction,amountSatang)=>runCommand({type:'BANK_TRANSFER',...commandBase(),direction,amountSatang})} onLifestyle={lifestyle=>runCommand({type:'SET_LIFESTYLE',...commandBase(),lifestyle})} onFinanceAsset={targetId=>runCommand({type:'FINANCE_ASSET',...commandBase(),targetId})} onTrade={(action,targetId)=>runCommand({type:'ASSET_TRADE',...commandBase(),action,targetId})} onMarket={(action,targetId,units)=>runCommand({type:'MARKET_TRADE',...commandBase(),action,targetId,units})}/>}
         {(activeTab==='CAREER'||activeTab==='EDUCATION')&&<CareerHub key={activeTab} state={state} initialSection={activeTab==='EDUCATION'?'education':undefined} busy={blocked}
           onEnroll={(programId,useStudentLoan,fundingSource)=>runCommand({type:'ENROLL_EDUCATION',...commandBase(),programId,useStudentLoan,fundingSource})}
           onApplyJob={careerId=>runCommand({type:'APPLY_JOB',...commandBase(),careerId})}
           onTakeGovExam={examId=>runCommand({type:'TAKE_GOV_EXAM',...commandBase(),examId})}
           onResign={()=>runCommand({type:'RESIGN_JOB',...commandBase()})}
           onCareerAction={(action,targetId)=>runCommand({type:'CAREER_ACTION',...commandBase(),action,targetId})}/>}
-        {activeTab==='PROFILE'&&<ProfileHubPanel state={state}/>}
+        {activeTab==='PROFILE'&&<ProfileHubPanel state={state} onMove={provinceId=>runCommand({type:'MOVE_PROVINCE',...commandBase(),provinceId})}/>}
         {activeTab === 'SKILLS' && <SkillsPanel state={state}/>}
         {activeTab === 'FINANCE' && <FinancePanel state={state} />}
         {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}
@@ -189,7 +190,7 @@ export function App() {
       {stat&&!skillResult&&state.phase==='ACTIVE'&&<CoreStatPopup state={state} stat={stat} onClose={()=>setStat(null)} onActivity={()=>{setStat(null);navigate('ACTIVITIES')}}/>}
       {skillResult&&<SkillResult id={skillResult.id} xp={state.player.skills[skillResult.id]?.xp??0} improved={skillResult.improved} onClose={()=>{setSkillResult(null);setActiveTab('LIFE');}}/>}
       {state.phase==='AWAITING_EVENT'&&state.pendingEvents.length>0&&<DecisionPopup state={state} busy={busy||readOnlyTab} onResolveChoice={(eventInstanceId,choiceId)=>runCommand({type:'RESOLVE_EVENT_CHOICE',...commandBase(),eventInstanceId,choiceId})}/>}
-      <LifeSummaryModal state={state} onStartNewLife={handleStartNewLife} />
+      <LifeSummaryModal state={state} onStartNewLife={handleStartNewLife} onContinueChild={targetId=>runCommand({type:'CONTINUE_CHILD',...commandBase(),targetId})} />
     </div>
   );
 }

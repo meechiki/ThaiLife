@@ -233,10 +233,11 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
         ageYears: startAge,
         type: 'LIFE',
         title: startAge === 0 ? 'ลืมตาดูโลก!' : 'เริ่มต้นชีวิตวัยผู้ใหญ่',
-        detail: `${fnPick.item} ${lnPick.item} (${nnPick.item}) เกิดที่จังหวัด${provPick.item.nameTh} ฐานะครอบครัวระดับ ${wealth.tier} (โหมดสุ่มแท้ Hardcore)`,
+        detail: `${fnPick.item} ${lnPick.item} (${nnPick.item}) เกิดที่จังหวัด${provPick.item.nameTh} ฐานะครอบครัวระดับ ${wealth.tier} (Realistic)`,
       },
     ],
   };
+  if(startAge===0){const variant=rngInt(rngNpc,1,100);if(variant.value<=10){state.social.relationships=state.social.relationships.filter(r=>r.relation!=='FATHER');state.timeline[0].detail+=' · ครอบครัวแม่เลี้ยงเดี่ยว';}else if(variant.value<=15){state.social.relationships=state.social.relationships.filter(r=>r.relation!=='MOTHER');state.timeline[0].detail+=' · ครอบครัวพ่อเลี้ยงเดี่ยว';}}
   ensureHousehold(state);
   return state;
 }

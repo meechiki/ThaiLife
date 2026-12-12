@@ -7,9 +7,10 @@ import { PixelSprite } from './PixelSprite.tsx';
 interface LifeSummaryModalProps {
   state: GameState;
   onStartNewLife: () => void;
+  onContinueChild?:(id:string)=>void;
 }
 
-export function LifeSummaryModal({ state, onStartNewLife }: LifeSummaryModalProps) {
+export function LifeSummaryModal({ state, onStartNewLife,onContinueChild }: LifeSummaryModalProps) {
   if (state.phase !== 'DECEASED') return null;
   const ageYears = getAgeInYears(state.player.deceasedAtMonth ?? state.simulationMonth, state.player.birthMonth);
 
@@ -56,12 +57,13 @@ export function LifeSummaryModal({ state, onStartNewLife }: LifeSummaryModalProp
           </div>
         </div>
 
+        {state.social.relationships.filter(r=>r.alive&&r.relation==='CHILD').map(r=><button key={r.personId} type="button" className="pixel-btn w-full" onClick={()=>onContinueChild?.(r.personId)}>เล่นต่อเป็น {r.name} · {Math.floor(r.ageMonths/12)} ปี</button>)}
         <button
           type="button"
           onClick={onStartNewLife}
           className="pixel-btn w-full py-2.5 text-sm bg-[var(--accent-green)] text-white"
         >
-          เริ่มต้นชีวิตใหม่ (สุ่มแท้ Hardcore)
+          เริ่มต้นชีวิตใหม่ (Realistic)
         </button>
       </div>
     </div>

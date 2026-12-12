@@ -73,6 +73,7 @@ export interface GameState {
   finance: FinanceState;
   social: SocialState;
   timeline: TimelineEntry[];
+  ancestors?: {name:string;age:number;timeline:TimelineEntry[]}[];
 }
 
 export interface Person {
@@ -255,10 +256,12 @@ export interface LoanContract {
   monthlyPaymentSatang: number;
   inGracePeriod: boolean;
   missedPayments: number;
+  collateralAssetId?:string;
+  consecutiveMissed?:number;
 }
 
 export type AssetKind='VALUABLE'|'HOUSE'|'CONDO'|'LAND'|'CAR'|'MOTORCYCLE'|'BICYCLE'|'BOAT'|'PLANE'|'HELICOPTER';
-export interface OwnedAsset {id:string;offerId:string;kind:AssetKind;name:string;detail:string;icon:string;valueSatang:number;acquiredMonth:number;source:'PURCHASE'|'GIFT'}
+export interface OwnedAsset {id:string;offerId:string;kind:AssetKind;name:string;detail:string;icon:string;valueSatang:number;acquiredMonth:number;condition?:number;mileage?:number;modelYear?:number;source:'PURCHASE'|'GIFT'}
 export interface FinanceState {
   assets?: OwnedAsset[];
   holdings?: Record<string,number>;
@@ -289,6 +292,8 @@ export interface RelationshipEdge {
   monthlyIncomeSatang?: number;
   personality?: 'KIND' | 'STRICT' | 'FRUGAL' | 'SUPPORTIVE' | 'BUSY';
   health?: number;
+  educationStage?:string;
+  parentId?:string;
 }
 export interface HouseholdState {
   cashSatang: number;
@@ -463,6 +468,9 @@ export type GameCommand =
   | { type:'SET_ROUTINE'; commandId:string; actorId:string; expectedRevision:number; activityId:string; days:number; minutes:number }
   | { type:'SET_LIFESTYLE'; commandId:string; actorId:string; expectedRevision:number; lifestyle:Lifestyle }
   | { type:'SET_DIET'; commandId:string; actorId:string; expectedRevision:number; diet:Diet }
+  | { type:'CONTINUE_CHILD'; commandId:string; actorId:string; expectedRevision:number; targetId:string }
+  | { type:'FINANCE_ASSET'; commandId:string; actorId:string; expectedRevision:number; targetId:string }
+  | { type:'MOVE_PROVINCE'; commandId:string; actorId:string; expectedRevision:number; provinceId:string }
   | { type:'ASSET_TRADE'; commandId:string; actorId:string; expectedRevision:number; action:'BUY'|'SELL'; targetId:string }
   | { type:'MARKET_TRADE'; commandId:string; actorId:string; expectedRevision:number; action:'BUY'|'SELL'; targetId:string;units:number }
   | { type:'CREATOR_ACTION'; commandId:string; actorId:string; expectedRevision:number; platform:string; action:'CREATE'|'POST' }
