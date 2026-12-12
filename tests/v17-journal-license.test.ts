@@ -1,6 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {lifeCalendar,npcBirthdays} from '../src/domain/time.ts';
-import {scheduleLoad} from '../src/domain/careerLoad.ts';
+import {scheduleLoad,paidLeave} from '../src/domain/careerLoad.ts';
 import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
 import {THAI_PROVINCES} from '../src/content/provinces.ts';
 import {ACTIVITIES} from '../src/content/activities.ts';
@@ -12,6 +12,7 @@ import {verifyStateInvariants} from '../src/domain/invariants.ts';
 const make=(seed='journal',age=0)=>createNewHardcoreLife({seed,provinces:THAI_PROVINCES,startingAgeYears:age});
 const base=(s:ReturnType<typeof make>,id:string)=>({commandId:id,actorId:s.playerId,expectedRevision:s.revision});
 describe('journal and activity licenses',()=>{
+ it('resets paid leave allowance by calendar year and preserves legacy saves',()=>{const s=make('leave',25);expect(paidLeave(s).remaining).toBe(12);s.player.careerExtras={freelanceCompleted:0,freelanceReputation:50,paidLeave:{year:Math.floor(s.simulationMonth/12),daysUsed:12}};expect(paidLeave(s).remaining).toBe(0);s.simulationMonth+=12;expect(paidLeave(s).remaining).toBe(12);});
  it('lists only living human NPC birthday months',()=>{const p={alive:true,ageMonths:24,relation:'FRIEND'};expect(npcBirthdays([p,{...p,ageMonths:25},{...p,alive:false},{...p,relation:'PET'},{...p,ageMonths:0}])).toEqual([p]);});
  it('derives calendar and weekly free time without save migration',()=>{expect(lifeCalendar(3,3)).toMatchObject({monthNameTh:'เมษายน',season:'ฤดูร้อน',birthday:true,holidays:['สงกรานต์']});expect(lifeCalendar(15,3).birthday).toBe(true);expect(lifeCalendar(4,3).birthday).toBe(false);const l=scheduleLoad(make('calendar',20));expect(l.freeHours).toBe(Math.max(0,168-l.sleep-l.personal-l.total));});
  it('shows the quiet current month and groups years',()=>{const s=make();s.simulationMonth=s.player.birthMonth+1;expect(journalYears(s)[0].months.at(-1)).toMatchObject({current:true,entries:[]});expect(exactAge(s.simulationMonth,s.player.birthMonth)).toBe('0 ปี 1 เดือน');s.simulationMonth=s.player.birthMonth+15;expect(journalYears(s).map(v=>v.age)).toEqual([0,1]);});
