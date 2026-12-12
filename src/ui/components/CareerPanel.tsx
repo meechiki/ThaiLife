@@ -1,0 +1,190 @@
+import { PRIVATE_CAREERS } from '../../content/careers.ts';
+import { hasEquivalentDegree } from '../../content/education.ts';
+import { GOV_EXAMS, GOV_RANK_TREES } from '../../content/government.ts';
+import { getEffectiveStat } from '../../domain/invariants.ts';
+import { formatThb } from '../../domain/money.ts';
+import { getAgeInYears } from '../../domain/time.ts';
+import type { GameState } from '../../domain/types.ts';
+
+interface CareerPanelProps {
+  state: GameState;
+  onApplyJob: (careerId: string) => void;
+  onTakeGovExam: (examId: string) => void;
+  onResign: () => void;
+}
+
+export function CareerPanel({ state, onApplyJob, onTakeGovExam, onResign }: CareerPanelProps) {
+  const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
+  const intel = getEffectiveStat(state, 'intelligence');
+  const fitness = getEffectiveStat(state, 'fitness');
+  const { employment, govService } = state.player;
+
+  const activeRankTree = govService
+    ? GOV_RANK_TREES[
+        govService.branch === 'CIVIL'
+          ? 'tree.civil_general'
+          : govService.branch === 'MILITARY'
+          ? govService.track === 'COMMISSIONED'
+            ? 'tree.army_officer'
+            : 'tree.army_nco'
+          : govService.track === 'COMMISSIONED'
+          ? 'tree.police_officer'
+          : 'tree.police_nco'
+      ]
+    : undefined;
+
+  return (
+    <div className="space-y-3">
+      {/* Current Job / Gov Service */}
+      <section className="pixel-card p-3 sm:p-4">
+        <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
+          <h2 className="text-base font-bold">อาชีพและราชการปัจจุบัน</h2>
+          {(employment || govService) && (
+            <button
+              type="button"
+              disabled={state.phase !== 'ACTIVE'}
+              onClick={onResign}
+              className="pixel-btn px-3 py-1.5 text-xs bg-[var(--danger)] text-white"
+            >
+              ลาออก
+            </button>
+          )}
+        </div>
+
+        {govService ? (
+          <div className="p-3 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] space-y-2">
+            <div className="font-bold text-sm">
+              {govService.rankName} · {govService.positionTitle}
+            </div>
+            <div className="text-xs text-[var(--text-muted)]">
+              หน่วยงาน: {govService.agencyName} · เงินเดือน {formatThb(govService.baseSalarySatang)}
+              {govService.positionAllowanceSatang > 0
+                ? ` + เงินประจำตำแหน่ง ${formatThb(govService.positionAllowanceSatang)}`
+                : ''}{' '}
+              · อายุราชการ {govService.totalServiceMonths} เดือน
+            </div>
+            {activeRankTree && (
+              <div className="pt-2 border-t border-black/10">
+                <div className="text-xs font-semibold mb-1">เส้นทางยศ/ระดับ (Rank Tree):</div>
+                <div className="flex flex-wrap gap-1">
+                  {activeRankTree.map((r, idx) => (
+                    <span
+                      key={r.id}
+                      className={`text-[11px] px-2 py-0.5 rounded border ${
+                        idx === govService.rankIndex
+                          ? 'bg-[var(--accent-green)] text-white border-[var(--border-pixel)] font-bold'
+                          : idx < govService.rankIndex
+                          ? 'bg-[var(--accent-gold)] text-[#2E2118] border-[var(--border-pixel)]'
+                          : 'bg-[var(--bg-surface)] text-[var(--text-muted)] border-black/20'
+                      }`}
+                    >
+                      {r.nameTh}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+        ) : employment ? (
+          <div className="p-3 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)]">
+            <div className="font-bold text-sm">
+              {PRIVATE_CAREERS.find((c) => c.id === employment.careerId)?.levels[employment.levelIndex]?.title ??
+                employment.careerId}
+            </div>
+            <div className="text-xs text-[var(--text-muted)] mt-1">
+              {employment.companyName} · เงินเดือน {formatThb(employment.monthlySalarySatang)} · ผลงาน{' '}
+              {employment.performanceScore}/100
+            </div>
+          </div>
+        ) : (
+          <p className="text-sm text-[var(--text-muted)]">ยังไม่ได้ทำงานประจำ (ต้องอายุ 18 ปีขึ้นไปจึงจะสมัครงานได้)</p>
+        )}
+      </section>
+
+      {/* Government Exams: Civil + Military + Police */}
+      <section className="pixel-card p-3 sm:p-4">
+        <h2 className="text-base font-bold mb-1">สนามสอบราชการ (พลเรือน · ทหาร · ตำรวจ)</h2>
+        <p className="text-xs text-[var(--text-muted)] mb-3">
+          สอบแข่งขันจัดอันดับเทียบกับผู้สมัคร NPC ตามจำนวนอัตราที่เปิดรับจริง (ความฉลาด {intel}, สมรรถภาพ {fitness})
+        </p>
+        <div className="space-y-2">
+          {GOV_EXAMS.map((exam) => {
+            const ageOk = ageYears >= exam.minAgeYears && ageYears <= exam.maxAgeYears;
+            const degOk = exam.requiredDegreeIds.every((r) =>
+              hasEquivalentDegree(state.player.education.completedDegreeIds, r)
+            );
+            const statOk = intel >= exam.minIntelligence && fitness >= exam.minFitness;
+            const disabled = state.phase !== 'ACTIVE' || !ageOk || !degOk || !statOk;
+
+            return (
+              <div
+                key={exam.id}
+                className="p-2.5 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] flex flex-wrap justify-between items-center gap-2"
+              >
+                <div>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="text-[11px] px-1.5 py-0.5 rounded bg-[var(--accent-gold)] text-[#2E2118] font-bold">
+                      {exam.branch === 'CIVIL' ? 'พลเรือน' : exam.branch === 'MILITARY' ? 'ทหาร' : 'ตำรวจ'}
+                    </span>
+                    <span className="text-sm font-bold">{exam.agencyName}</span>
+                  </div>
+                  <div className="text-xs mt-0.5">{exam.positionTitle}</div>
+                  <div className="text-xs text-[var(--text-muted)]">
+                    รับ {exam.openSlots} อัตรา (คู่แข่ง ~{exam.applicantPoolSize} คน) · อายุ {exam.minAgeYears}–
+                    {exam.maxAgeYears} ปี · ฉลาด {exam.minIntelligence}+ · ฟิต {exam.minFitness}+
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onTakeGovExam(exam.id)}
+                  className="pixel-btn px-3 py-1.5 text-xs bg-[var(--accent-green)] text-white"
+                >
+                  สมัครสอบ
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Private Sector Careers */}
+      <section className="pixel-card p-3 sm:p-4">
+        <h2 className="text-base font-bold mb-2">ตลาดงานเอกชน (Career Tree)</h2>
+        <div className="space-y-2">
+          {PRIVATE_CAREERS.map((career) => {
+            const degOk = career.requiredDegreeIds.every((r) =>
+              hasEquivalentDegree(state.player.education.completedDegreeIds, r)
+            );
+            const skillLvl = state.player.skills[career.primarySkillId]?.level ?? 0;
+            const skillOk = skillLvl >= career.minSkillLevel;
+            const disabled = state.phase !== 'ACTIVE' || ageYears < 18 || !degOk || !skillOk;
+
+            return (
+              <div
+                key={career.id}
+                className="p-2.5 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] flex flex-wrap justify-between items-center gap-2"
+              >
+                <div>
+                  <div className="text-sm font-bold">{career.nameTh}</div>
+                  <div className="text-xs text-[var(--text-muted)]">
+                    เงินเดือนเริ่มต้น {formatThb(career.levels[0].monthlySalarySatang)} · ทักษะขั้นต่ำ Lv.
+                    {career.minSkillLevel} (ของคุณ Lv.{skillLvl})
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled={disabled}
+                  onClick={() => onApplyJob(career.id)}
+                  className="pixel-btn px-3 py-1.5 text-xs bg-[var(--bg-surface)]"
+                >
+                  ยื่นสมัครงาน
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}

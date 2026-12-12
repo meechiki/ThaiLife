@@ -1,0 +1,10 @@
+{
+  "name": "ThaiLife — ชีวิตนี้เลือกเอง",
+  "short_name": "ThaiLife",
+  "description": "เกมจำลองชีวิตคนไทยแนว 16-bit Pixel Art RPG",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F7EBD5",
+  "theme_color": "#287D46",
+  "lang": "th"
+}

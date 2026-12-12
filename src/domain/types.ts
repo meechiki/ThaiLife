@@ -1,0 +1,437 @@
+export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_ENGINE_VERSION = '0.1.0';
+export const CURRENT_CONTENT_VERSION = '2569.1.0';
+
+export type GamePhase = 'ACTIVE' | 'AWAITING_EVENT' | 'DECEASED';
+
+export type PrimaryStatKey =
+  | 'health'
+  | 'happiness'
+  | 'intelligence'
+  | 'appearance'
+  | 'fitness'
+  | 'discipline'
+  | 'charisma'
+  | 'reputation'
+  | 'stress'
+  | 'energy';
+
+export type SecondaryStatKey =
+  | 'strength'
+  | 'endurance'
+  | 'agility'
+  | 'leadership'
+  | 'creativity'
+  | 'communication'
+  | 'financialLiteracy'
+  | 'technicalSkill'
+  | 'integrity'
+  | 'resilience';
+
+export type HiddenStatKey = 'luck' | 'genetics' | 'diseaseRisk' | 'naturalTalent';
+
+export type WealthTier = 'POOR' | 'LOW_INCOME' | 'MIDDLE' | 'WEALTHY' | 'TYCOON';
+export type Gender = 'MALE' | 'FEMALE' | 'NON_BINARY';
+export type RegionId = 'NORTH' | 'NORTHEAST' | 'CENTRAL' | 'EAST' | 'WEST' | 'SOUTH' | 'BANGKOK';
+
+export interface StatValue {
+  base: number;
+  modifier: number; // Temporary or equipment/condition modifier
+}
+
+export interface RngStreams {
+  world: number;
+  event: number;
+  npc: number;
+}
+
+export interface SaveEnvelope {
+  schemaVersion: number;
+  contentVersion: string;
+  engineVersion: string;
+  saveId: string;
+  revision: number;
+  checksum: string;
+  updatedAtIso: string;
+  snapshot: GameState;
+}
+
+export interface GameState {
+  worldId: string;
+  seed: string;
+  playerId: string;
+  simulationMonth: number; // Integer months since world epoch (0 = Jan 2569 / 2026)
+  revision: number;
+  phase: GamePhase;
+  rngStates: RngStreams;
+  pendingEvents: PendingEventInstance[];
+  eventCooldowns: Record<string, number>; // eventId -> lastTriggeredMonth
+  triggeredUniqueEvents: string[];
+  processedCommandIds: Record<string, CommandReceipt>;
+  player: Person;
+  world: WorldState;
+  finance: FinanceState;
+  social: SocialState;
+  timeline: TimelineEntry[];
+}
+
+export interface Person {
+  id: string;
+  birthMonth: number;
+  identity: {
+    firstName: string;
+    lastName: string;
+    nickname: string;
+    gender: Gender;
+    birthProvinceId: string;
+    currentProvinceId: string;
+    wealthTier: WealthTier;
+  };
+  appearance: {
+    skinTone: string;
+    hairStyle: string;
+    hairColor: string;
+    eyeStyle: string;
+    outfitId: string;
+  };
+  stats: {
+    primary: Record<PrimaryStatKey, StatValue>;
+    secondary: Record<SecondaryStatKey, StatValue>;
+    hidden: Record<HiddenStatKey, number>;
+  };
+  traits: string[];
+  education: {
+    currentEnrollment?: EnrollmentRecord;
+    transcripts: TranscriptRecord[];
+    completedDegreeIds: string[];
+  };
+  skills: Record<string, { xp: number; level: number }>;
+  employment?: EmploymentContract;
+  workHistory: WorkHistoryRecord[];
+  govService?: GovernmentServiceRecord;
+  health: {
+    conditions: HealthConditionInstance[];
+    fatigue: number; // 0-100 short-term fatigue
+    fitness: number; // 0-100 long-term physical fitness
+  };
+  activityCountsThisMonth: Record<string, number>;
+  deceasedAtMonth?: number;
+  causeOfDeathKey?: string;
+}
+
+export interface EnrollmentRecord {
+  programId: string;
+  enrolledMonth: number;
+  monthsCompleted: number;
+  gpa: number;
+  attendance: number; // 0-100
+  usesStudentLoan: boolean; // กยศ.
+}
+
+export interface TranscriptRecord {
+  programId: string;
+  completedMonth: number;
+  finalGpa: number;
+  graduated: boolean;
+}
+
+export interface EmploymentContract {
+  careerId: string;
+  levelIndex: number;
+  companyName: string;
+  monthlySalarySatang: number;
+  startedMonth: number;
+  performanceScore: number; // 0-100
+}
+
+export interface WorkHistoryRecord {
+  title: string;
+  organization: string;
+  startedMonth: number;
+  endedMonth: number;
+  endReason: 'RESIGNED' | 'LAID_OFF' | 'PROMOTED' | 'RETIRED' | 'DECEASED' | 'SWITCHED';
+}
+
+export type GovBranch = 'CIVIL' | 'MILITARY' | 'POLICE';
+export type GovTrack = 'CIVIL_GENERAL' | 'NON_COMMISSIONED' | 'COMMISSIONED';
+
+export interface GovernmentServiceRecord {
+  branch: GovBranch;
+  subBranch?: 'ARMY' | 'NAVY' | 'AIR_FORCE' | 'POLICE' | 'CIVIL';
+  agencyId: string;
+  agencyName: string;
+  track: GovTrack;
+  rankIndex: number;
+  rankId: string;
+  rankName: string;
+  positionTitle: string;
+  joinedMonth: number;
+  monthsInRank: number;
+  totalServiceMonths: number;
+  baseSalarySatang: number;
+  positionAllowanceSatang: number;
+  performanceScore: number; // 0-100
+  disciplinaryPoints: number;
+}
+
+export interface HealthConditionInstance {
+  id: string;
+  name: string;
+  severity: 'MILD' | 'MODERATE' | 'SEVERE';
+  startedMonth: number;
+  remainingMonths: number;
+  blocksPhysicalActivities: boolean;
+  monthlyTreatmentCostSatang: number;
+}
+
+export interface WorldState {
+  economyIndex: number;       // 100 = baseline
+  costOfLivingIndex: number;  // 100 = baseline
+  unemploymentRate: number;   // e.g. 0.015 = 1.5%
+  depositInterestRate: number;// annual rate e.g. 0.015
+  loanInterestRate: number;   // annual rate e.g. 0.06
+  npcCohortSize: number;
+}
+
+export type LedgerCategory =
+  | 'INITIAL'
+  | 'SALARY'
+  | 'ALLOWANCE'
+  | 'TAX'
+  | 'SSO'
+  | 'EDUCATION'
+  | 'LIVING'
+  | 'LOAN_DISBURSE'
+  | 'LOAN_REPAY'
+  | 'INTEREST'
+  | 'HEALTH'
+  | 'ACTIVITY'
+  | 'EVENT';
+
+export interface LedgerEntry {
+  transactionId: string;
+  month: number;
+  category: LedgerCategory;
+  amountSatang: number; // positive = inflow, negative = outflow
+  balanceAfterSatang: number;
+  sourceId: string;
+  description: string;
+}
+
+export interface LoanContract {
+  id: string;
+  type: 'STUDENT_LOAN' | 'PERSONAL_LOAN';
+  principalRemainingSatang: number;
+  annualInterestRate: number;
+  monthlyPaymentSatang: number;
+  inGracePeriod: boolean;
+  missedPayments: number;
+}
+
+export interface FinanceState {
+  cashSatang: number;
+  bankDepositSatang: number;
+  loans: LoanContract[];
+  ledger: LedgerEntry[];
+  taxYearSummary: {
+    buddhistYear: number;
+    grossIncomeSatang: number;
+    ssoPaidSatang: number;
+    withheldTaxSatang: number;
+  };
+}
+
+export interface RelationshipEdge {
+  personId: string;
+  name: string;
+  relation: 'FATHER' | 'MOTHER' | 'SIBLING' | 'FRIEND' | 'PARTNER' | 'COLLEAGUE';
+  ageMonths: number;
+  affinity: number; // -100 to 100
+  memories: string[];
+  alive: boolean;
+}
+
+export interface SocialState {
+  relationships: RelationshipEdge[];
+}
+
+export interface TimelineEntry {
+  id: string;
+  month: number;
+  ageYears: number;
+  type: 'LIFE' | 'EDUCATION' | 'CAREER' | 'GOVERNMENT' | 'FINANCE' | 'HEALTH' | 'EVENT' | 'SYSTEM';
+  title: string;
+  detail: string;
+}
+
+export interface PendingEventInstance {
+  eventInstanceId: string;
+  eventId: string;
+  triggeredMonth: number;
+  title: string;
+  description: string;
+  choices: EventChoice[];
+  remainingYearTicksAfter?: number; // Set when interrupted during ADVANCE_YEAR
+}
+
+export interface EventChoice {
+  id: string;
+  label: string;
+  minCashSatang?: number;
+  minStats?: Partial<Record<PrimaryStatKey, number>>;
+  effects: EventEffect;
+}
+
+export interface EventEffect {
+  statDeltas?: Partial<Record<PrimaryStatKey | SecondaryStatKey, number>>;
+  skillXpDeltas?: Record<string, number>;
+  cashDeltaSatang?: number;
+  memoryNote?: string;
+  addConditionId?: string;
+  followUpEventId?: string;
+  logText: string;
+}
+
+// Content Definitions
+export interface ProvinceDefinition {
+  id: string;
+  nameTh: string;
+  regionId: RegionId;
+  costMultiplier: number; // e.g., 1.25 for Bangkok, 0.85 for rural
+}
+
+export interface EducationProgram {
+  id: string;
+  nameTh: string;
+  level: 'KINDERGARTEN' | 'PRIMARY' | 'LOWER_SEC' | 'UPPER_SEC' | 'VOCATIONAL' | 'BACHELOR' | 'MASTER' | 'DOCTORATE';
+  durationMonths: number;
+  monthlyTuitionSatang: number;
+  minAgeYears: number;
+  maxAgeYears: number;
+  requiredDegreeIds: string[];
+  minIntelligence: number;
+  allowsStudentLoan: boolean; // กยศ.
+}
+
+export interface CareerLevel {
+  title: string;
+  monthlySalarySatang: number;
+  minExperienceMonths: number;
+  minSkillLevel: number;
+}
+
+export interface CareerDefinition {
+  id: string;
+  nameTh: string;
+  sector: 'TECH' | 'BUSINESS' | 'HEALTHCARE' | 'SERVICE' | 'CREATIVE' | 'GENERAL';
+  requiredDegreeIds: string[];
+  primarySkillId: string;
+  minSkillLevel: number;
+  openingsPerYear: number;
+  levels: CareerLevel[];
+}
+
+export interface GovRankDefinition {
+  id: string;
+  nameTh: string;
+  baseSalarySatang: number;
+  allowanceSatang: number;
+  minMonthsInRank: number;
+  minPerformance: number;
+  minFitness?: number;
+  requiresDegreeId?: string;
+}
+
+export interface GovExamDefinition {
+  id: string;
+  branch: GovBranch;
+  subBranch: 'ARMY' | 'NAVY' | 'AIR_FORCE' | 'POLICE' | 'CIVIL';
+  track: GovTrack;
+  agencyId: string;
+  agencyName: string;
+  positionTitle: string;
+  minAgeYears: number;
+  maxAgeYears: number;
+  requiredDegreeIds: string[];
+  minIntelligence: number;
+  minFitness: number;
+  openSlots: number;
+  applicantPoolSize: number;
+  rankTreeId: string;
+}
+
+export interface ActivityDefinition {
+  id: string;
+  nameTh: string;
+  category: 'EDUCATION' | 'SKILL' | 'SPORTS' | 'MUSIC_ART' | 'WORK' | 'HEALTH' | 'SOCIAL' | 'LEISURE';
+  description: string;
+  costSatang: number;
+  energyCost: number;
+  minAgeYears: number;
+  maxAgeYears: number;
+  maxPerMonth: number;
+  blocksWhenInjured?: boolean;
+  statDeltas: Partial<Record<PrimaryStatKey | SecondaryStatKey, number>>;
+  skillXp?: { skillId: string; xp: number };
+  cashRewardSatang?: number;
+  fatigueDelta?: number;
+  fitnessDelta?: number;
+}
+
+export interface EventDefinition {
+  id: string;
+  type: 'RANDOM' | 'LIFE_STAGE' | 'CAREER' | 'ECONOMY' | 'HEALTH' | 'FAMILY' | 'CHAIN';
+  title: string;
+  description: string;
+  priority: number; // Higher executes first
+  weight: number;   // >= 0
+  cooldownMonths: number;
+  unique?: boolean;
+  minAgeYears: number;
+  maxAgeYears: number;
+  requiresEmployed?: boolean;
+  requiresGovBranch?: GovBranch;
+  requiresEconomyBelow?: number;
+  choices: EventChoice[];
+}
+
+// Commands
+export type GameCommand =
+  | { type: 'APPLY_ACTIVITY'; commandId: string; actorId: string; activityId: string; expectedRevision: number }
+  | { type: 'ADVANCE_MONTH'; commandId: string; actorId: string; expectedRevision: number }
+  | { type: 'ADVANCE_YEAR'; commandId: string; actorId: string; expectedRevision: number }
+  | { type: 'RESOLVE_EVENT_CHOICE'; commandId: string; actorId: string; eventInstanceId: string; choiceId: string; expectedRevision: number }
+  | { type: 'ENROLL_EDUCATION'; commandId: string; actorId: string; programId: string; useStudentLoan: boolean; expectedRevision: number }
+  | { type: 'APPLY_JOB'; commandId: string; actorId: string; careerId: string; expectedRevision: number }
+  | { type: 'RESIGN_JOB'; commandId: string; actorId: string; expectedRevision: number }
+  | { type: 'TAKE_GOV_EXAM'; commandId: string; actorId: string; examId: string; expectedRevision: number };
+
+export interface DomainEvent {
+  type: string;
+  message: string;
+}
+
+export interface CommandReceipt {
+  commandId: string;
+  revisionAfter: number;
+  summary: string;
+  domainEvents: DomainEvent[];
+}
+
+export type ErrorCode =
+  | 'REVISION_CONFLICT'
+  | 'DECEASED_LOCKED'
+  | 'PENDING_EVENT_REQUIRED'
+  | 'NO_PENDING_EVENT'
+  | 'INSUFFICIENT_FUNDS'
+  | 'INSUFFICIENT_ENERGY'
+  | 'AGE_REQUIREMENT_NOT_MET'
+  | 'MISSING_PREREQUISITE'
+  | 'MONTHLY_LIMIT_REACHED'
+  | 'BLOCKED_BY_HEALTH'
+  | 'NOT_FOUND'
+  | 'INVALID_STATE';
+
+export type CommandResult =
+  | { ok: true; state: GameState; domainEvents: DomainEvent[]; receipt: CommandReceipt }
+  | { ok: false; errorCode: ErrorCode; messageTh: string };

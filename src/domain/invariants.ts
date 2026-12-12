@@ -1,0 +1,74 @@
+import type { GameState, PrimaryStatKey, SecondaryStatKey } from './types.ts';
+
+export function getEffectiveStat(
+  state: GameState,
+  key: PrimaryStatKey | SecondaryStatKey
+): number {
+  const p = state.player.stats.primary[key as PrimaryStatKey];
+  if (p) return clampStat(p.base + p.modifier);
+  const s = state.player.stats.secondary[key as SecondaryStatKey];
+  if (s) return clampStat(s.base + s.modifier);
+  return 0;
+}
+
+export function clampStat(val: number): number {
+  if (!Number.isFinite(val)) return 0;
+  return Math.max(0, Math.min(100, Math.round(val)));
+}
+
+export function verifyStateInvariants(state: GameState): string[] {
+  const errors: string[] = [];
+
+  if (!Number.isInteger(state.finance.cashSatang)) {
+    errors.push('cashSatang must be an integer');
+  }
+  if (!Number.isInteger(state.finance.bankDepositSatang)) {
+    errors.push('bankDepositSatang must be an integer');
+  }
+  if (state.finance.ledger.length > 0) {
+    const lastEntry = state.finance.ledger[state.finance.ledger.length - 1];
+    if (lastEntry.balanceAfterSatang !== state.finance.cashSatang) {
+      errors.push(
+        `Ledger mismatch: last entry balance (${lastEntry.balanceAfterSatang}) !== cashSatang (${state.finance.cashSatang})`
+      );
+    }
+  }
+
+  for (const [k, v] of Object.entries(state.player.stats.primary)) {
+    if (!Number.isFinite(v.base) || !Number.isFinite(v.modifier)) {
+      errors.push(`Non-finite primary stat: ${k}`);
+    }
+  }
+
+  if (state.player.deceasedAtMonth !== undefined && state.phase !== 'DECEASED') {
+    errors.push('Deceased player must have phase === DECEASED');
+  }
+
+  if (state.simulationMonth < state.player.birthMonth) {
+    errors.push('simulationMonth cannot be earlier than birthMonth');
+  }
+
+  return errors;
+}
+
+export function computeSimpleStateHash(state: GameState): string {
+  const canonical = JSON.stringify({
+    worldId: state.worldId,
+    simulationMonth: state.simulationMonth,
+    phase: state.phase,
+    rngStates: state.rngStates,
+    cashSatang: state.finance.cashSatang,
+    bankDepositSatang: state.finance.bankDepositSatang,
+    primaryStats: state.player.stats.primary,
+    skills: state.player.skills,
+    completedDegrees: state.player.education.completedDegreeIds,
+    employment: state.player.employment,
+    govService: state.player.govService,
+    pendingEventIds: state.pendingEvents.map((e) => e.eventId),
+  });
+  let hash = 5381;
+  for (let i = 0; i < canonical.length; i++) {
+    hash = ((hash << 5) + hash + canonical.charCodeAt(i)) >>> 0;
+  }
+  return hash.toString(16).padStart(8, '0');
+}
