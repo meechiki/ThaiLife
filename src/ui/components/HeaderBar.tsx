@@ -1,93 +1,42 @@
 import { getProvinceById } from '../../content/provinces.ts';
+import { EDUCATION_PROGRAMS } from '../../content/education.ts';
+import { PRIVATE_CAREERS } from '../../content/careers.ts';
 import { getEffectiveStat } from '../../domain/invariants.ts';
-import { formatThb } from '../../domain/money.ts';
-import { formatThaiDate, getAgeInYears } from '../../domain/time.ts';
+import { getAgeInYears } from '../../domain/time.ts';
 import type { GameState } from '../../domain/types.ts';
 import { PixelSprite } from './PixelSprite.tsx';
 
-interface HeaderBarProps {
-  state: GameState;
-  saveStatus: string;
-  onOpenSettings: () => void;
+interface HeaderBarProps {state:GameState;saveStatus:string;onOpenSettings:()=>void;}
+export function HeaderBar({state,saveStatus,onOpenSettings}:HeaderBarProps){
+ const p=state.player;
+ const age=getAgeInYears(state.simulationMonth,p.birthMonth);
+ const province=getProvinceById(p.identity.currentProvinceId);
+ const program=EDUCATION_PROGRAMS.find(e=>e.id===p.education.currentEnrollment?.programId);
+ const job=PRIVATE_CAREERS.find(c=>c.id===p.employment?.careerId);
+ const status=p.govService?p.govService.rankName+' · '+p.govService.positionTitle:p.employment?(job?.levels[p.employment.levelIndex]?.title??'พนักงาน')+(program?' / กำลังศึกษา':''):program?program.nameTh:age<3?'วัยทารก':age<18?'ยังไม่ได้เข้าเรียน':'ยังไม่ได้ทำงาน';
+ const prefix=age<15?(p.identity.gender==='MALE'?'เด็กชาย':p.identity.gender==='FEMALE'?'เด็กหญิง':''):(p.identity.gender==='MALE'?'นาย':p.identity.gender==='FEMALE'?'นางสาว':'');
+ const money=new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(state.finance.cashSatang/100);
+ return <header className="game-header life-header">
+ <div className="life-identity">
+  <button className="life-avatar" onClick={onOpenSettings} title={'ตั้งค่า · '+saveStatus} aria-label="ตั้งค่าและจัดการเซฟ"><PixelSprite state={state} size={64}/><span className="avatar-gear" aria-hidden="true">⚙</span></button>
+  <div className="life-person"><h1>{prefix} {p.identity.firstName} {p.identity.lastName}</h1><p>อาศัยอยู่ที่ {province.nameTh}</p><p>อาชีพ : {status}</p></div>
+  <div className="life-balance"><strong>THB {money}</strong><span>{age} ปี</span></div>
+ </div>
+ <div className="life-stats">
+  <Meter kind="happy" label="ความสุข" value={getEffectiveStat(state,'happiness')}/>
+  <Meter kind="brain" label="ความฉลาด" value={getEffectiveStat(state,'intelligence')}/>
+  <Meter kind="health" label="สุขภาพ" value={getEffectiveStat(state,'health')}/>
+  <Meter kind="looks" label="รูปลักษณ์" value={getEffectiveStat(state,'appearance')}/>
+ </div></header>;
 }
-
-export function HeaderBar({
-  state,
-  saveStatus,
-  onOpenSettings,
-}: HeaderBarProps) {
-  const { player } = state;
-  const age = getAgeInYears(state.simulationMonth, player.birthMonth);
-  const prov = getProvinceById(player.identity.currentProvinceId);
-  const health = getEffectiveStat(state, 'health');
-  const happy = getEffectiveStat(state, 'happiness');
-  const looks = getEffectiveStat(state, 'appearance');
-  const intelligence = getEffectiveStat(state, 'intelligence');
-
-  return (
-    <header className="game-header">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="border border-[var(--border-soft)] overflow-hidden shrink-0">
-            <PixelSprite state={state} size={64} />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-base sm:text-lg font-bold truncate">
-                {player.identity.firstName} {player.identity.lastName}
-              </h1>
-              <span className="text-xs text-[var(--text-muted)] font-medium">
-                {age} ปี
-              </span>
-            </div>
-            <p className="text-xs text-[var(--text-muted)] truncate">
-              {formatThaiDate(state.simulationMonth)} · จ.{prov.nameTh}
-            </p>
-            <p className="text-xs sm:text-sm font-bold text-[var(--accent-green)] mt-0.5 truncate">
-              {formatThb(state.finance.cashSatang)}
-              {player.govService
-                ? ` · ${player.govService.rankName}`
-                : player.employment
-                ? ` · ทำงานเอกชน`
-                : ''}
-            </p>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={onOpenSettings}
-          className="pixel-btn px-3 py-1.5 text-xs bg-[var(--bg-surface-alt)] shrink-0"
-          aria-label="ตั้งค่าและจัดการเซฟ" title={saveStatus}
-        >
-          ⚙ ตั้งค่า
-        </button>
-      </div>
-
-      {/* Compact 4-stat bar */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-2 mt-3">
-        <MiniMeter label="สุขภาพ" value={health} color="#52744D" />
-        <MiniMeter label="ความสุข" value={happy} color="#52744D" />
-        <MiniMeter label="รูปลักษณ์" value={looks} color="#52744D" />
-        <MiniMeter label="ความฉลาด" value={intelligence} color="#52744D" />
-      </div>
-    </header>
-  );
-}
-
-function MiniMeter({ label, value, color }: { label: string; value: number; color: string }) {
-  return (
-    <div className="py-0.5">
-      <div className="flex justify-between items-center text-xs font-semibold mb-1">
-        <span className="truncate">{label}</span>
-        <span className="font-pixel ml-1">{value}%</span>
-      </div>
-      <div className="pixel-meter">
-        <div
-          className="pixel-meter-fill"
-          style={{ width: `${Math.max(0, Math.min(100, value))}%`, backgroundColor: color }}
-        />
-      </div>
-    </div>
-  );
+function Meter({kind,label,value}:{kind:'happy'|'brain'|'health'|'looks';label:string;value:number}){
+ return <div className="life-stat" title={label}>
+ <svg viewBox="0 0 16 16" className="life-stat-icon" aria-hidden="true" shapeRendering="crispEdges">
+ {kind==='happy'&&<><path fill="#f4cf72" d="M4 1h8v2h2v3h1v5h-2v3H3v-2H1V5h2V3h1Z"/><path fill="#514136" d="M4 5h2v2H4z M10 5h2v2h-2z M4 9h2v2h4V9h2v3H4z"/></>}
+ {kind==='brain'&&<><path fill="#e99a91" d="M4 2h4v1h4v2h3v6h-3v2H9v2H6v-3H3v-2H1V5h3Z"/><path fill="#ac625e" d="M7 3h1v9H7z M3 6h3v1H3z M10 5h3v1h-3z M9 9h4v1H9z"/></>}
+ {kind==='health'&&<><path fill="#ce6c64" d="M2 2h4v2h4V2h4v2h2v5h-2v2h-2v2h-2v2H6v-2H4v-2H2V9H0V4h2Z"/><path fill="#fff3df" d="M1 8h4V6h2v4h2V7h2v1h4v1h-5v3H8V8H6v1H1z"/></>}
+ {kind==='looks'&&<><path fill="#e6bd94" d="M3 2h10v2h2v8h-3v3H4v-3H1V4h2Z"/><path fill="#514136" d="M3 1h10v2h2v4h-3V4H4v3H1V3h2z M4 8h2v2H4z M10 8h2v2h-2z M6 12h4v1H6z"/></>}
+ </svg>
+ <div className="life-meter" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(100,value))}><div style={{width:Math.max(0,Math.min(100,value))+'%'}}/></div>
+ </div>;
 }

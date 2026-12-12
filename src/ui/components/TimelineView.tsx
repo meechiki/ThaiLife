@@ -1,7 +1,7 @@
 import { getEffectiveStat } from '../../domain/invariants.ts';
 import { formatThb } from '../../domain/money.ts';
 import { formatThaiDate, getAgeInYears } from '../../domain/time.ts';
-import type { GameState } from '../../domain/types.ts';
+import type { GameState, TimelineEntry } from '../../domain/types.ts';
 
 interface TimelineViewProps {
   state: GameState;
@@ -33,7 +33,7 @@ function getNextStepAdvice(state: GameState): {
   if (age < 3) {
     return { text: 'ยังเป็นวัยทารก กดปุ่ม "+1 ปี" เพื่อเติบโตจนถึงวัยเข้าอนุบาล (3 ปี)' };
   }
-  if (age >= 3 && age < 18 && !enrolled) {
+  if (age >= 12 && age < 18 && !enrolled) {
     return {
       text: `อายุ ${age} ปีแล้ว! เข้าไปสมัครเรียนตามระดับชั้นได้เลย`,
       ctaLabel: 'สมัครเรียน',
@@ -58,6 +58,14 @@ export function TimelineView({
 }: TimelineViewProps) {
   const pending = state.pendingEvents[0];
   const advice = getNextStepAdvice(state);
+  const currentAge = getAgeInYears(state.simulationMonth,state.player.birthMonth);
+  const grouped = new Map<number,TimelineEntry[]>();
+  for(const item of [...state.timeline].reverse()){
+    const entries=grouped.get(item.ageYears)??[];
+    entries.push(item);grouped.set(item.ageYears,entries);
+  }
+  if(!grouped.has(currentAge))grouped.set(currentAge,[]);
+  const years=[...grouped.entries()].sort((a,b)=>a[0]-b[0]);
 
   return (
     <div className="space-y-3">
@@ -119,27 +127,14 @@ export function TimelineView({
         </section>
       )}
 
-      {/* Clean Life Timeline Log */}
-      <section className="pixel-card p-3.5 sm:p-4">
-        <div className="flex justify-between items-center mb-2.5">
-          <h2 className="text-base font-bold">บันทึกชีวิต</h2>
-        </div>
-        <div className="space-y-2 divide-y divide-[var(--border-soft)]">
-          {state.timeline.map((item) => (
-            <div
-              key={item.id}
-              className="py-3"
-            >
-              <div className="flex justify-between items-center text-[11px] text-[var(--text-muted)] mb-0.5">
-                <span>
-                  อายุ {item.ageYears} ปี · {formatThaiDate(item.month)}
-                </span>
-              </div>
-              <div className="text-sm font-bold">{item.title}</div>
-              <div className="text-sm text-[var(--text-muted)] mt-0.5">{item.detail}</div>
-            </div>
-          ))}
-        </div>
+      <section className="life-journal" aria-label="บันทึกชีวิต">
+        {years.map(([age, entries]) => <article className="journal-year" key={age}>
+          <h2>อายุ {age} ปี</h2>
+          {entries.length===0 ? <p className="journal-quiet">ยังไม่มีเหตุการณ์สำคัญในปีนี้</p> : entries.map((item,i)=><div className="journal-entry" key={item.id+'-'+i}>
+            <p className="journal-title">{item.title}</p>
+            {item.detail && <p>{item.detail}</p>}
+          </div>)}
+        </article>)}
       </section>
     </div>
   );

@@ -121,3 +121,37 @@ select:focus-visible {
 .skill-result .skill-bar { width:100%; }
 .skill-result .skill-icon {width:64px;height:64px;font-size:48px;line-height:64px;}
 .skill-close {position:absolute;top:5px;right:8px;width:36px;height:36px;font-size:26px;cursor:pointer;}
+
+/* Home layout: fixed identity strip, chronological life journal, prominent annual action. */
+.life-header {background:#51463a;color:#fff7e5;padding:14px 12px 12px;border-bottom:3px solid #382e24;}
+.life-identity {display:grid;grid-template-columns:64px minmax(0,1fr) auto;align-items:start;gap:10px;}
+.life-avatar {position:relative;min-height:76px;width:64px;background:#f2e6cd;border:2px solid #30281e;display:flex;align-items:center;justify-content:center;cursor:pointer;overflow:hidden;}
+.avatar-gear {position:absolute;bottom:0;right:0;background:#51463a;color:white;font-size:13px;line-height:18px;padding:0 3px;}
+.life-person {min-width:0;}
+.life-person h1 {font-size:15px;font-weight:700;line-height:1.35;overflow-wrap:anywhere;margin:0 0 5px;}
+.life-person p {font-size:12px;line-height:1.5;overflow-wrap:anywhere;margin:2px 0;color:#f4e8d5;}
+.life-balance {text-align:right;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;min-height:76px;gap:9px;max-width:125px;}
+.life-balance strong {font-size:15px;line-height:1.2;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;}
+.life-balance span {font-weight:700;font-size:17px;}
+.life-stats {display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin-top:12px;}
+.life-stat {display:flex;align-items:center;gap:8px;min-width:0;}
+.life-stat-icon {width:25px;height:25px;flex:none;image-rendering:pixelated;}
+.life-meter {flex:1;height:13px;border:1px solid #342a20;background:#837768;overflow:hidden;}
+.life-meter>div {height:100%;background:#25bd70;}
+.game-journal-content {background:#fffcf4;padding:18px 16px;}
+.life-journal {display:flex;flex-direction:column;gap:22px;}
+.journal-year h2 {font-size:19px;font-weight:750;margin:0 0 9px;}
+.journal-entry {margin:0 0 10px;padding-left:6px;line-height:1.65;font-size:14px;overflow-wrap:anywhere;}
+.journal-entry p {margin:0;}
+.journal-title {font-weight:650;}
+.journal-quiet {font-size:13px;color:var(--text-muted);}
+.journal-back {min-height:44px;margin-bottom:8px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text-muted);}
+.life-footer {background:#51463a;border-top:3px solid #382e24;padding:9px 8px calc(9px + env(safe-area-inset-bottom,0px));}
+.life-nav {display:grid;grid-template-columns:1fr 1fr 1.75fr 1fr 1fr;gap:5px;align-items:center;}
+.life-nav button {min-width:0;min-height:50px;background:#e9dec5;border:2px solid #33291e;box-shadow:0 3px 0 #33291e;padding:5px 1px;color:#33291e;font-size:12px;font-weight:750;cursor:pointer;white-space:normal;}
+.life-nav button[aria-current="page"] {background:#c9d7ad;}
+.life-nav .age-button {min-height:62px;background:#56834b;color:white;font-size:14px;}
+.life-nav .age-button:disabled {opacity:.55;cursor:not-allowed;}
+.pending-return {display:block;width:100%;font-size:12px;color:#fff3df;padding:4px 0 10px;cursor:pointer;}
+@media(max-width:360px){.life-identity{grid-template-columns:52px minmax(0,1fr) auto;gap:6px}.life-avatar{width:52px}.life-balance{max-width:88px}.life-balance strong{font-size:12px}.life-person h1{font-size:13px}.life-person p{font-size:11px}.life-nav{gap:3px}.life-nav button{font-size:11px}.life-nav .age-button{font-size:12px}}
+@media(min-width:640px){.life-header{padding:20px 24px}.life-identity{grid-template-columns:84px minmax(0,1fr) auto;gap:16px}.life-avatar{width:84px;min-height:90px}.life-person h1{font-size:20px}.life-person p{font-size:15px}.life-balance{max-width:220px}.life-balance strong{font-size:24px}.life-balance span{font-size:22px}.life-nav button{font-size:15px}.life-nav .age-button{font-size:19px}.game-journal-content{padding:24px 28px}}

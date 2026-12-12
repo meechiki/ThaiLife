@@ -24,12 +24,9 @@ import { RelationshipsPanel } from './components/RelationshipsPanel.tsx';
 import { FamilyHealthPanel } from './components/FamilyHealthPanel.tsx';
 
 type MainTabKey = 'LIFE' | 'ACTIVITIES' | 'MENU' | 'EDUCATION' | 'CAREER' | 'FINANCE' | 'HEALTH' | 'RELATIONSHIPS' | 'SKILLS' | 'SETTINGS';
-const MAIN_TABS = [
-  { key: 'LIFE', label: 'ชีวิต' }, { key: 'CAREER', label: 'อาชีพ' }, { key: 'RELATIONSHIPS', label: 'ผู้คน' }, { key: 'ACTIVITIES', label: 'กิจกรรม' }, { key: 'MENU', label: 'เมนู' },
-] as const;
 const DESTINATIONS = [
   { key: 'SKILLS', label: 'ความสามารถ', detail: 'ทักษะที่เคยฝึกฝน', icon: '✦' },
-  { key: 'FINANCE', label: 'การเงิน', detail: 'รายรับ รายจ่าย และหนี้สิน', icon: '💰' },
+  { key: 'FINANCE', label: 'การเงินและสินทรัพย์', detail: 'เงินสด เงินฝาก และหนี้สิน', icon: '💰' },
   { key: 'HEALTH', label: 'สุขภาพ', detail: 'สภาพร่างกายและการพักฟื้น', icon: '♥' },
 ] as const;
 
@@ -87,7 +84,7 @@ export function App() {
       const id=ACTIVITIES.find(a=>a.id===cmd.activityId)?.skillXp?.skillId;
       if(id)setSkillResult({id,improved:(result.state.player.skills[id]?.xp??0)>(state.player.skills[id]?.xp??0)});
     }
-    if (cmd.type === 'ADVANCE_MONTH' || cmd.type === 'ADVANCE_YEAR' || cmd.type === 'RESOLVE_EVENT_CHOICE') scrollRef.current?.scrollTo(0, 0);
+    if (cmd.type === 'ADVANCE_YEAR' || cmd.type === 'RESOLVE_EVENT_CHOICE') setActiveTab('LIFE');
     if (saveWarning) {
       setSaveStatus('⚠️ บันทึกล้มเหลว');
       showToast(saveWarning);
@@ -118,7 +115,11 @@ export function App() {
   };
 
   const scrollRef = useRef<HTMLElement>(null);
-  useEffect(() => { scrollRef.current?.scrollTo(0, 0); }, [activeTab, state?.pendingEvents[0]?.eventInstanceId]);
+  useEffect(() => {
+    const el=scrollRef.current;if(!el)return;
+    if(activeTab==='LIFE'&&!state?.pendingEvents.length)el.scrollTo(0,el.scrollHeight);
+    else el.scrollTo(0,0);
+  }, [activeTab,state?.simulationMonth,state?.pendingEvents[0]?.eventInstanceId]);
   const navigate = (tab: MainTabKey) => {
     if(tab==='CAREER' && state && (state.player.education.currentEnrollment || (state.simulationMonth-state.player.birthMonth<216&&!state.player.employment&&!state.player.govService))) setActiveTab('EDUCATION');
     else setActiveTab(tab);
@@ -126,7 +127,7 @@ export function App() {
 
   if (!state) return <div className="min-h-screen flex items-center justify-center">กำลังเตรียมโลกจำลอง…</div>;
   const current = DESTINATIONS.find((d) => d.key === activeTab);
-  const selected = activeTab === 'EDUCATION' ? 'CAREER' : MAIN_TABS.some(t=>t.key===activeTab) ? activeTab : 'MENU';
+  const selected = activeTab === 'EDUCATION' ? 'CAREER' : activeTab === 'FINANCE' || activeTab === 'SKILLS' || activeTab === 'HEALTH' ? 'MENU' : activeTab;
   const blocked = readOnlyTab || busy || state.phase !== 'ACTIVE';
   const commandBase = () => ({commandId: nextCmdId(), actorId: state.playerId, expectedRevision: state.revision});
 
@@ -134,7 +135,7 @@ export function App() {
     <div className="game-shell">
       <HeaderBar state={state} saveStatus={saveStatus} onOpenSettings={() => navigate('SETTINGS')} />
       {toast && <div role="status" className="game-toast">{toast}</div>}
-      <main ref={scrollRef} className="game-content">
+      <main ref={scrollRef} className={'game-content'+(activeTab==='LIFE'?' game-journal-content':'')}>
         {(current || activeTab === 'SETTINGS') && <div className="flex items-center gap-3 mb-4">
           <button type="button" className="pixel-btn px-3 text-sm" onClick={() => navigate(current ? 'MENU' : 'LIFE')}>‹ กลับ</button>
           <h2 className="text-lg font-bold">{current?.label ?? 'ตั้งค่า'}</h2>
@@ -143,8 +144,9 @@ export function App() {
           onResolveChoice={(eventInstanceId, choiceId) => runCommand({type:'RESOLVE_EVENT_CHOICE', ...commandBase(), eventInstanceId, choiceId})} />}
         {activeTab === 'ACTIVITIES' && <ActivitiesPanel state={state} busy={busy || readOnlyTab}
           onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} />}
+        {activeTab!=='LIFE' && activeTab!=='SETTINGS' && !current && <button type="button" className="journal-back" onClick={()=>navigate('LIFE')}>‹ บันทึกชีวิต</button>}
         {activeTab === 'MENU' && <section className="pixel-card p-4">
-          <h2 className="text-lg font-bold mb-3">เมนูชีวิต</h2>
+          <h2 className="text-lg font-bold mb-3">สินทรัพย์และข้อมูลส่วนตัว</h2>
           <div className="divide-y divide-[var(--border-soft)]">
             {DESTINATIONS.map(d => <button key={d.key} type="button" className="menu-row" onClick={() => navigate(d.key)}>
               <span className="menu-icon" aria-hidden="true">{d.icon}</span>
@@ -173,14 +175,14 @@ export function App() {
           }}
           onResetNewLife={handleStartNewLife} />}
       </main>
-      <footer className="game-footer">
-        {activeTab === 'LIFE' && <div className="time-controls">
-          {state.phase === 'AWAITING_EVENT' && <p className="col-span-2 text-xs text-center text-[var(--text-muted)]">เลือกคำตอบของเหตุการณ์ก่อนเดินเวลาต่อ</p>}
-          <button type="button" className="pixel-btn" disabled={blocked} onClick={() => runCommand({type:'ADVANCE_MONTH', ...commandBase()})}>+1 เดือน</button>
-          <button type="button" className="pixel-btn-primary bg-[var(--accent-green)] text-white" disabled={blocked} onClick={() => runCommand({type:'ADVANCE_YEAR', ...commandBase()})}>+1 ปี</button>
-        </div>}
-        <nav className="game-nav" aria-label="เมนูหลัก">
-          {MAIN_TABS.map(t => <button key={t.key} type="button" aria-current={activeTab !== 'SETTINGS' && selected === t.key ? 'page' : undefined} onClick={() => navigate(t.key)}>{t.label}</button>)}
+      <footer className="game-footer life-footer">
+        {state.phase==='AWAITING_EVENT'&&<button className="pending-return" onClick={()=>navigate('LIFE')}>มีเหตุการณ์รอการตัดสินใจ · กลับบันทึกชีวิต</button>}
+        <nav className="life-nav" aria-label="เมนูหลัก">
+          <button type="button" aria-current={selected==='CAREER'?'page':undefined} onClick={()=>navigate('CAREER')}>อาชีพ</button>
+          <button type="button" aria-current={selected==='RELATIONSHIPS'?'page':undefined} onClick={()=>navigate('RELATIONSHIPS')}>ผู้คน</button>
+          <button type="button" className="age-button" disabled={blocked} onClick={()=>runCommand({type:'ADVANCE_YEAR',...commandBase()})}>เพิ่มอายุ 1 ปี</button>
+          <button type="button" aria-current={selected==='ACTIVITIES'?'page':undefined} onClick={()=>navigate('ACTIVITIES')}>กิจกรรม</button>
+          <button type="button" aria-current={selected==='MENU'?'page':undefined} onClick={()=>navigate('MENU')}>สินทรัพย์</button>
         </nav>
       </footer>
       {skillResult&&<SkillResult id={skillResult.id} xp={state.player.skills[skillResult.id]?.xp??0} improved={skillResult.improved} onClose={()=>setSkillResult(null)}/>}
