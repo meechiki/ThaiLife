@@ -1,28 +1,30 @@
 @import "tailwindcss";
 
 :root {
-  --bg-page: #F7EBD5;
-  --bg-surface: #FFF8EB;
-  --bg-surface-alt: #F1E2C6;
+  --bg-page: #F6EFE2;
+  --bg-surface: #FFFDF8;
+  --bg-surface-alt: #EFE5D2;
   --border-pixel: #594536;
+  --border-soft: rgba(89, 69, 54, 0.2);
   --accent-green: #287D46;
   --accent-gold: #E8B83E;
-  --accent-sky: #75B9F0;
+  --accent-sky: #5FA8E6;
   --text-main: #2E2118;
-  --text-muted: #6E5847;
+  --text-muted: #705C4B;
   --danger: #C23B2B;
 }
 
 .dark {
-  --bg-page: #1E1814;
-  --bg-surface: #2B221C;
-  --bg-surface-alt: #382C24;
-  --border-pixel: #9C7F66;
+  --bg-page: #1A1512;
+  --bg-surface: #251E19;
+  --bg-surface-alt: #322821;
+  --border-pixel: #A68A72;
+  --border-soft: rgba(166, 138, 114, 0.22);
   --accent-green: #3AA660;
   --accent-gold: #F2C95C;
   --accent-sky: #75B9F0;
-  --text-main: #F7EBD5;
-  --text-muted: #CBB8A6;
+  --text-main: #F6EFE2;
+  --text-muted: #BCA895;
   --danger: #E05A47;
 }
 
@@ -31,7 +33,7 @@ body {
   color: var(--text-main);
   font-family: 'Anuphan', system-ui, -apple-system, sans-serif;
   margin: 0;
-  line-height: 1.5;
+  line-height: 1.55;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -39,34 +41,55 @@ body {
   font-family: 'Pixelify Sans', monospace;
 }
 
+/* Clean Cozy Card: soft border & gentle shadow so the screen doesn't feel cluttered */
 .pixel-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-soft);
+  box-shadow: 0 2px 8px rgba(46, 33, 24, 0.06);
+  border-radius: 12px;
+}
+
+/* Prominent Pixel Frame: reserved for important Event Dialogs */
+.pixel-highlight {
   background-color: var(--bg-surface);
   border: 2px solid var(--border-pixel);
   box-shadow: 3px 3px 0px var(--border-pixel);
-  border-radius: 6px;
+  border-radius: 10px;
 }
 
+/* Clean Button with comfortable 44px touch target */
 .pixel-btn {
+  min-height: 44px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  font-weight: 600;
+  transition: transform 80ms ease, filter 120ms ease;
+  cursor: pointer;
+}
+
+.pixel-btn-primary {
   min-height: 44px;
   border: 2px solid var(--border-pixel);
   box-shadow: 2px 2px 0px var(--border-pixel);
-  border-radius: 6px;
-  font-weight: 600;
+  border-radius: 10px;
+  font-weight: 700;
   transition: transform 80ms ease;
   cursor: pointer;
 }
 
-.pixel-btn:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: 0px 0px 0px var(--border-pixel);
+.pixel-btn:active:not(:disabled),
+.pixel-btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
-.pixel-btn:disabled {
-  opacity: 0.5;
+.pixel-btn:disabled,
+.pixel-btn-primary:disabled {
+  opacity: 0.48;
   cursor: not-allowed;
 }
 
 .pixel-btn:focus-visible,
+.pixel-btn-primary:focus-visible,
 button:focus-visible,
 input:focus-visible,
 select:focus-visible {

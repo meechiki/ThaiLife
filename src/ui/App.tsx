@@ -9,30 +9,27 @@ import {
 import type { GameCommand, GameState } from '../domain/types.ts';
 import { ACTIVE_SAVE_ID } from '../infrastructure/indexedDbSave.ts';
 import { acquireTabLock } from '../infrastructure/tabLock.ts';
-import { ActivitiesPanel } from './components/ActivitiesPanel.tsx';
-import { CareerPanel } from './components/CareerPanel.tsx';
-import { EducationPanel } from './components/EducationPanel.tsx';
-import { FamilyHealthPanel } from './components/FamilyHealthPanel.tsx';
-import { FinancePanel } from './components/FinancePanel.tsx';
+import { ActionsHubPanel } from './components/ActionsHubPanel.tsx';
+import { CareerFinanceHubPanel } from './components/CareerFinanceHubPanel.tsx';
 import { HeaderBar } from './components/HeaderBar.tsx';
 import { LifeSummaryModal } from './components/LifeSummaryModal.tsx';
+import { ProfileHubPanel } from './components/ProfileHubPanel.tsx';
 import { SaveManagerModal } from './components/SaveManagerModal.tsx';
 import { TimelineView } from './components/TimelineView.tsx';
 
-type TabKey = 'TIMELINE' | 'ACTIVITIES' | 'EDUCATION' | 'CAREER' | 'FINANCE' | 'FAMILY';
+type MainTabKey = 'LIFE' | 'ACTIONS' | 'CAREER_MONEY' | 'PROFILE';
 
-const TABS: Array<{ key: TabKey; label: string; shortLabel: string }> = [
-  { key: 'TIMELINE', label: '🏠 หน้าหลัก', shortLabel: '🏠 หลัก' },
-  { key: 'ACTIVITIES', label: '⚡ กิจกรรม', shortLabel: '⚡ กิจกรรม' },
-  { key: 'EDUCATION', label: '🎓 การศึกษา', shortLabel: '🎓 เรียน' },
-  { key: 'CAREER', label: '💼 อาชีพ/ราชการ', shortLabel: '💼 งาน' },
-  { key: 'FINANCE', label: '💰 การเงิน', shortLabel: '💰 เงิน' },
-  { key: 'FAMILY', label: '❤️ สุขภาพ/ครอบครัว', shortLabel: '❤️ สุขภาพ' },
+const MAIN_TABS: Array<{ key: MainTabKey; icon: string; label: string }> = [
+  { key: 'LIFE', icon: '🏠', label: 'ชีวิต' },
+  { key: 'ACTIONS', icon: '🎯', label: 'กิจกรรม & เรียน' },
+  { key: 'CAREER_MONEY', icon: '💼', label: 'งาน & เงิน' },
+  { key: 'PROFILE', icon: '👤', label: 'ตัวฉัน' },
 ];
 
 export function App() {
   const [state, setState] = useState<GameState | null>(null);
-  const [activeTab, setActiveTab] = useState<TabKey>('TIMELINE');
+  const [activeTab, setActiveTab] = useState<MainTabKey>('LIFE');
+  const [subTabHint, setSubTabHint] = useState<string | undefined>(undefined);
   const [saveStatus, setSaveStatus] = useState('กำลังโหลด...');
   const [toast, setToast] = useState<string | null>(null);
   const [darkMode, setDarkMode] = useState(false);
@@ -44,7 +41,7 @@ export function App() {
   useEffect(() => {
     const lock = acquireTabLock(ACTIVE_SAVE_ID, () => {
       setReadOnlyTab(true);
-      setSaveStatus('⚠️ เปิดซ้อนหลายแท็บ (อ่านอย่างเดียว)');
+      setSaveStatus('⚠️ เปิดซ้อนหลายแท็บ');
     });
 
     (async () => {
@@ -100,7 +97,7 @@ export function App() {
   const handleStartNewLife = async () => {
     const fresh = await startNewHardcoreLifeAndSave(`seed-${Date.now()}`, 0);
     setState(fresh);
-    setActiveTab('TIMELINE');
+    setActiveTab('LIFE');
     setSaveStatus('บันทึกแล้ว ✓');
     showToast('สุ่มชีวิตใหม่เรียบร้อยแล้ว!');
   };
@@ -117,50 +114,50 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen max-w-4xl mx-auto p-3 sm:p-5 pb-24 sm:pb-12">
+    <div className="min-h-screen max-w-3xl mx-auto p-3 sm:p-5 pb-24 sm:pb-12">
       <HeaderBar
         state={state}
         saveStatus={saveStatus}
-        darkMode={darkMode}
         reduceMotion={reduceMotion}
-        onToggleDark={() => setDarkMode((d) => !d)}
-        onToggleMotion={() => setReduceMotion((m) => !m)}
-        onOpenSaveModal={() => setSaveModalOpen(true)}
+        onOpenSettings={() => setActiveTab('PROFILE')}
       />
 
       {toast && (
         <div
           role="status"
-          className="pixel-card p-2.5 mb-3 text-xs sm:text-sm font-semibold bg-[var(--accent-gold)] text-[#2E2118]"
+          className="pixel-card px-3.5 py-2.5 mb-3 text-xs sm:text-sm font-semibold bg-[var(--accent-gold)] text-[#2E2118]"
         >
           {toast}
         </div>
       )}
 
-      {/* Desktop/Tablet Navigation Tabs */}
-      <nav className="hidden sm:flex flex-wrap gap-1.5 mb-3" aria-label="เมนูหลัก">
-        {TABS.map((t) => (
+      {/* Desktop/Tablet 4-Tab Navigation */}
+      <nav className="hidden sm:grid grid-cols-4 gap-2 mb-3" aria-label="เมนูหลัก">
+        {MAIN_TABS.map((t) => (
           <button
             key={t.key}
             type="button"
             onClick={() => setActiveTab(t.key)}
-            className={`pixel-btn px-3 py-2 text-xs sm:text-sm ${
+            className={`pixel-btn px-3 py-2 text-sm ${
               activeTab === t.key
                 ? 'bg-[var(--accent-green)] text-white'
                 : 'bg-[var(--bg-surface)] text-[var(--text-main)]'
             }`}
           >
-            {t.label}
+            {t.icon} {t.label}
           </button>
         ))}
       </nav>
 
       {/* Main Content */}
       <main>
-        {activeTab === 'TIMELINE' && (
+        {activeTab === 'LIFE' && (
           <TimelineView
             state={state}
-            onNavigateTab={(tab) => setActiveTab(tab)}
+            onNavigateTab={(tab, sub) => {
+              setSubTabHint(sub);
+              setActiveTab(tab);
+            }}
             onAdvanceMonth={() =>
               runCommand({
                 type: 'ADVANCE_MONTH',
@@ -190,9 +187,10 @@ export function App() {
           />
         )}
 
-        {activeTab === 'ACTIVITIES' && (
-          <ActivitiesPanel
+        {activeTab === 'ACTIONS' && (
+          <ActionsHubPanel
             state={state}
+            initialSubTab={subTabHint}
             onApplyActivity={(activityId) =>
               runCommand({
                 type: 'APPLY_ACTIVITY',
@@ -202,12 +200,6 @@ export function App() {
                 expectedRevision: state.revision,
               })
             }
-          />
-        )}
-
-        {activeTab === 'EDUCATION' && (
-          <EducationPanel
-            state={state}
             onEnroll={(programId, useStudentLoan) =>
               runCommand({
                 type: 'ENROLL_EDUCATION',
@@ -221,9 +213,10 @@ export function App() {
           />
         )}
 
-        {activeTab === 'CAREER' && (
-          <CareerPanel
+        {activeTab === 'CAREER_MONEY' && (
+          <CareerFinanceHubPanel
             state={state}
+            initialSubTab={subTabHint}
             onApplyJob={(careerId) =>
               runCommand({
                 type: 'APPLY_JOB',
@@ -253,8 +246,16 @@ export function App() {
           />
         )}
 
-        {activeTab === 'FINANCE' && <FinancePanel state={state} />}
-        {activeTab === 'FAMILY' && <FamilyHealthPanel state={state} />}
+        {activeTab === 'PROFILE' && (
+          <ProfileHubPanel
+            state={state}
+            darkMode={darkMode}
+            reduceMotion={reduceMotion}
+            onToggleDark={() => setDarkMode((d) => !d)}
+            onToggleMotion={() => setReduceMotion((m) => !m)}
+            onOpenSaveModal={() => setSaveModalOpen(true)}
+          />
+        )}
       </main>
 
       <LifeSummaryModal state={state} onStartNewLife={handleStartNewLife} />
@@ -276,23 +277,24 @@ export function App() {
         onResetNewLife={handleStartNewLife}
       />
 
-      {/* Mobile Bottom Navigation Bar */}
+      {/* Spacious 4-Tab Mobile Bottom Navigation Bar */}
       <nav
-        className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-surface)] border-t-2 border-[var(--border-pixel)] grid grid-cols-6 gap-0.5 p-1"
+        className="sm:hidden fixed bottom-0 left-0 right-0 z-40 bg-[var(--bg-surface)] border-t border-[var(--border-soft)] shadow-[0_-2px_10px_rgba(0,0,0,0.08)] grid grid-cols-4 gap-1 px-2 py-1.5"
         aria-label="เมนูมือถือ"
       >
-        {TABS.map((t) => (
+        {MAIN_TABS.map((t) => (
           <button
             key={t.key}
             type="button"
             onClick={() => setActiveTab(t.key)}
-            className={`min-h-[44px] rounded text-[11px] font-bold flex flex-col items-center justify-center leading-tight ${
+            className={`min-h-[48px] rounded-xl text-xs font-bold flex flex-col items-center justify-center gap-0.5 ${
               activeTab === t.key
                 ? 'bg-[var(--accent-green)] text-white'
                 : 'text-[var(--text-main)]'
             }`}
           >
-            {t.shortLabel}
+            <span className="text-base leading-none">{t.icon}</span>
+            <span className="text-[11px] leading-none">{t.label}</span>
           </button>
         ))}
       </nav>
