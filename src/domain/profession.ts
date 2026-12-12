@@ -9,4 +9,4 @@ export function professionAction(s:GameState,action:string,id?:string){const bad
  else return bad('ไม่พบกิจกรรม');
  s.timeline.unshift({id:'profession-'+s.revision,month:s.simulationMonth,ageYears:age,type:'CAREER',title:message,detail:''});return {ok:true,message};
 }
-export function careerQualification(s:GameState,id:string){const p=EDUCATION_PROGRAMS.find(p=>p.id===id);return p?.nameTh??id;}
+export function careerQualification(_s:GameState,id:string){const p=EDUCATION_PROGRAMS.find(p=>p.id===id);return p?.nameTh??id;}

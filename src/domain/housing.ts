@@ -5,6 +5,7 @@ export function assetProvince(a:OwnedAsset){return a.provinceId??(a.offerId==='h
 export function isResidence(a:OwnedAsset){return a.kind==='HOUSE'||a.kind==='CONDO';}
 export function familyHome(s:GameState){return s.player.identity.currentProvinceId===s.player.identity.birthProvinceId&&s.social.relationships.some(r=>r.alive&&(r.relation==='FATHER'||r.relation==='MOTHER'));}
 export function housingCost(s:GameState,fullLiving:number){const h=s.finance.housing;if(!h)return fullLiving;const rest=Math.round(fullLiving*.65);
+ if(h.mode==='SHELTER')return Math.min(rest,thbToSatang(1800));
  if(h.mode==='OWN'&&s.finance.assets?.some(a=>a.id===h.assetId&&isResidence(a)&&!a.rentedOut&&assetProvince(a)===s.player.identity.currentProvinceId))return rest;
  if(h.mode==='FAMILY'&&familyHome(s))return rest;
  return rest+rentPrice(s,h.rentType??'ROOM');
@@ -12,7 +13,8 @@ export function housingCost(s:GameState,fullLiving:number){const h=s.finance.hou
 export function rentIncome(a:OwnedAsset){return Math.max(0,Math.round(a.valueSatang*.045/12*.85));}
 export function housingAction(s:GameState,action:string,id?:string):{ok:boolean;message:string}{
  const fail=(message:string)=>({ok:false,message});if(getAgeInYears(s.simulationMonth,s.player.birthMonth)<18)return fail('ยังต้องอยู่ในการดูแลของผู้ปกครอง');const a=s.finance.assets?.find(x=>x.id===id);let message='';
- if(action==='HOME_FAMILY'){if(!familyHome(s))return fail('ไม่มีบ้านครอบครัวในจังหวัดนี้');s.finance.housing={mode:'FAMILY'};message='กลับไปพักกับครอบครัว';}
+ if(action==='HOME_SHELTER'){if(s.finance.cashSatang>=0)return fail('สำหรับผู้ที่ขาดที่พักและเงินใช้จ่าย');s.finance.housing={mode:'SHELTER'};message='ขอพักในที่พักชั่วคราว';}
+ else if(action==='HOME_FAMILY'){if(!familyHome(s))return fail('ไม่มีบ้านครอบครัวในจังหวัดนี้');s.finance.housing={mode:'FAMILY'};message='กลับไปพักกับครอบครัว';}
  else if(action==='HOME_RENT'){const r=RENT_TYPES.find(x=>x.id===id);if(!r)return fail('ไม่พบประเภทที่พัก');if(s.finance.housing?.mode==='RENT'&&s.finance.housing.rentType===r.id)return fail('พักอยู่ที่นี่แล้ว');const cost=rentPrice(s,r.id);if(s.finance.cashSatang<cost)return fail('เงินค่าขนย้ายและเข้าอยู่ไม่พอ');s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'LIVING',amountSatang:-cost,sourceId:'move-in',description:'ค่าเข้าอยู่และขนย้าย (ครั้งเดียว)',txSeq:74001+s.revision});s.finance.housing={mode:'RENT',rentType:r.id};message='ย้ายเข้า'+r.name;}
  else if(action==='HOME_OWN'){if(!a||!isResidence(a)||assetProvince(a)!==s.player.identity.currentProvinceId||a.rentedOut)return fail('ต้องเป็นบ้านว่างของตนเองในจังหวัดปัจจุบัน');s.finance.housing={mode:'OWN',assetId:a.id};message='เข้าอยู่ '+a.name;}
  else if(action==='RENT_OUT'){if(!a||!isResidence(a)||s.finance.housing?.assetId===a.id||a.rentedOut)return fail('ต้องเป็นที่พักว่างที่ไม่ได้เข้าอยู่เอง');a.rentedOut=true;message='เริ่มปล่อยเช่า '+a.name;}

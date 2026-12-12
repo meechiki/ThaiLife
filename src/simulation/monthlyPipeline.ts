@@ -1,3 +1,4 @@
+import {settleInsurance,updateHealthRisks} from '../domain/lifeServices.ts';
 import {advanceFamilyLife} from '../domain/familyLife.ts';
 import {randomEventAllowed,eventWeight,meaningfulChoice} from '../domain/eventPacing.ts';
 import {assessTerm,openIssues} from '../domain/academic.ts';
@@ -161,6 +162,7 @@ export function advanceSingleMonth(
   const club=clubSkill(state.player.education.currentEnrollment?.club);if(club)state=addSkillXp(state,club,35);
   maintainAssets(state);
   settleRent(state);
+  settleInsurance(state);
   advanceCreator(state);
   const sideIncome=settleCareerMonth(state,domainEvents);
   advanceCore(state);
@@ -490,6 +492,8 @@ export function advanceSingleMonth(
   state.player.health.fatigue = Math.max(0, state.player.health.fatigue - (scheduleLoad(state).overload>0?8:25));
   state.player.stats.primary.energy.base = 100;
 
+  updateHealthRisks(state);
+  if(state.finance.housing?.mode==='SHELTER'){state=applyStatDelta(state,'health',-1);state=applyStatDelta(state,'happiness',-2);}
   // Recover health conditions
   const remainingConds = [];
   for (const cond of state.player.health.conditions) {
@@ -499,13 +503,14 @@ export function advanceSingleMonth(
       state.finance = recordLedgerTransaction(state.finance, {
         month: nextMonth,
         category: 'HEALTH',
-        amountSatang: -cond.monthlyTreatmentCostSatang,
+        amountSatang: -Math.round(cond.monthlyTreatmentCostSatang*(state.finance.insurance?.health?.25:1)),
         sourceId: cond.id,
         description: `ค่ารักษาต่อเนื่อง: ${cond.name}`,
         txSeq: txSeq++,
       });
     }
-    if (cond.remainingMonths > 1) {
+    if(cond.chronic){remainingConds.push(cond);state=applyStatDelta(state,'health',state.finance.cashSatang<0?-1:0);}
+    else if (cond.remainingMonths > 1) {
       remainingConds.push({ ...cond, remainingMonths: cond.remainingMonths - 1 });
     } else {
       domainEvents.push({ type: 'HEALTH', message: `หายจากอาการ ${cond.name} แล้ว` });
@@ -604,6 +609,7 @@ export function advanceSingleMonth(
 
 export function eligibleContext(s:GameState,e:EventDefinition){
  const alive=s.social.relationships.filter(r=>r.alive),p=s.player;
+ if(e.id==='evt.traffic_fine'&&!s.player.licenses?.includes('driver'))return false;
  if(e.id==='evt.lottery_luck')return false; // no ticket purchasing mechanic yet
  if(e.id==='evt.tax_refund'&&s.finance.taxYearSummary.withheldTaxSatang<=0)return false;
  if(e.id==='evt.flood_rainy'&&![5,6,7,8,9].includes(s.simulationMonth%12))return false;
