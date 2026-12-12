@@ -75,6 +75,16 @@ function succeed(state: GameState, commandId: string, summary: string, domainEve
 }
 
 export function executeCommand(currentState: GameState, command: GameCommand): CommandResult {
+ const result=executeCommandInternal(currentState,command);
+ if(!result.ok||currentState.processedCommandIds[command.commandId]||['ADVANCE_MONTH','ADVANCE_YEAR','ADVANCE_TIME','CONTINUE_CHILD'].includes(command.type))return result;
+ if(result.state.timeline.length===currentState.timeline.length||result.state.timeline[0]?.id===currentState.timeline[0]?.id){
+  const state={...result.state};
+  logActivity(state,command.commandId,result.receipt.summary);
+  return {...result,state};
+ }
+ return result;
+}
+function executeCommandInternal(currentState: GameState, command: GameCommand): CommandResult {
   // Idempotency check
   const existingReceipt = currentState.processedCommandIds[command.commandId];
   if (existingReceipt) {
@@ -718,7 +728,7 @@ function handleRelationship(currentState:GameState, command:Extract<GameCommand,
  const prev=currentState.social.relationships.find(p=>p.personId===r.personId);
  const affinityDelta=r.affinity-(prev?.affinity??r.affinity);
  const happinessDelta=getEffectiveStat(next,'happiness')-getEffectiveStat(currentState,'happiness');
- const notes=[r.relation==='FATHER'?'พ่อ':r.relation==='MOTHER'?'แม่':r.relation==='PET'?'สัตว์เลี้ยง':'',affinityDelta?'ความสัมพันธ์ '+(affinityDelta>0?'+':'')+affinityDelta:'',happinessDelta?'ความสุข '+(happinessDelta>0?'+':'')+happinessDelta:''].filter(Boolean);
+ const notes=[r.relation==='FATHER'?'พ่อ':r.relation==='MOTHER'?'แม่':r.relation==='PET'?'สัตว์เลี้ยง':r.contextRole==='COWORKER'?'เพื่อนร่วมงาน':r.contextRole==='BOSS'?'หัวหน้างาน':r.contextRole==='CLASSMATE'?'เพื่อนร่วมชั้น':r.contextRole==='TEACHER'?'ครูหรืออาจารย์':'',affinityDelta?'ความสัมพันธ์ '+(affinityDelta>0?'+':'')+affinityDelta:'',happinessDelta?'ความสุข '+(happinessDelta>0?'+':'')+happinessDelta:''].filter(Boolean);
  logActivity(next,command.commandId,message,notes.join(' · '));
  next.revision+=1;
  return succeed(next,command.commandId,message,[{type:'RELATIONSHIP',message}]);
