@@ -8,12 +8,14 @@ import type { GameState } from '../../domain/types.ts';
 
 interface CareerPanelProps {
   state: GameState;
+  section?: 'current'|'government'|'private';
+  busy?: boolean;
   onApplyJob: (careerId: string) => void;
   onTakeGovExam: (examId: string) => void;
   onResign: () => void;
 }
 
-export function CareerPanel({ state, onApplyJob, onTakeGovExam, onResign }: CareerPanelProps) {
+export function CareerPanel({ state, section, busy=false, onApplyJob, onTakeGovExam, onResign }: CareerPanelProps) {
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
   const intel = getEffectiveStat(state, 'intelligence');
   const fitness = getEffectiveStat(state, 'fitness');
@@ -36,13 +38,13 @@ export function CareerPanel({ state, onApplyJob, onTakeGovExam, onResign }: Care
   return (
     <div className="space-y-3">
       {/* Current Job / Gov Service */}
-      <section className="pixel-card p-3 sm:p-4">
+      {(!section||section==='current')&&<section className="pixel-card p-3 sm:p-4">
         <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
           <h2 className="text-base font-bold">อาชีพและราชการปัจจุบัน</h2>
           {(employment || govService) && (
             <button
               type="button"
-              disabled={state.phase !== 'ACTIVE'}
+              disabled={busy||state.phase !== 'ACTIVE'}
               onClick={onResign}
               className="pixel-btn px-3 py-1.5 text-xs bg-[var(--danger)] text-white"
             >
@@ -99,22 +101,23 @@ export function CareerPanel({ state, onApplyJob, onTakeGovExam, onResign }: Care
         ) : (
           <p className="text-sm text-[var(--text-muted)]">ยังไม่ได้ทำงานประจำ (ต้องอายุ 18 ปีขึ้นไปจึงจะสมัครงานได้)</p>
         )}
-      </section>
+      </section>}
 
       {/* Government Exams: Civil + Military + Police */}
-      <section className="pixel-card p-3 sm:p-4">
+      {(!section||section==='government')&&<section className="pixel-card p-3 sm:p-4">
         <h2 className="text-base font-bold mb-1">สนามสอบราชการ (พลเรือน · ทหาร · ตำรวจ)</h2>
         <p className="text-xs text-[var(--text-muted)] mb-3">
           สอบแข่งขันจัดอันดับเทียบกับผู้สมัคร NPC ตามจำนวนอัตราที่เปิดรับจริง (ความฉลาด {intel}, สมรรถภาพ {fitness})
         </p>
         <div className="space-y-2">
-          {GOV_EXAMS.map((exam) => {
+          {!GOV_EXAMS.some(exam=>ageYears>=exam.minAgeYears&&ageYears<=exam.maxAgeYears)&&<p className="text-sm text-[var(--text-muted)]">ยังไม่มีสนามสอบที่ตรงกับช่วงอายุ</p>}
+          {GOV_EXAMS.filter(exam=>ageYears>=exam.minAgeYears&&ageYears<=exam.maxAgeYears).map((exam) => {
             const ageOk = ageYears >= exam.minAgeYears && ageYears <= exam.maxAgeYears;
             const degOk = exam.requiredDegreeIds.every((r) =>
               hasEquivalentDegree(state.player.education.completedDegreeIds, r)
             );
             const statOk = intel >= exam.minIntelligence && fitness >= exam.minFitness;
-            const disabled = state.phase !== 'ACTIVE' || !ageOk || !degOk || !statOk;
+            const disabled = busy||state.phase !== 'ACTIVE' || !ageOk || !degOk || !statOk;
 
             return (
               <div
@@ -146,19 +149,20 @@ export function CareerPanel({ state, onApplyJob, onTakeGovExam, onResign }: Care
             );
           })}
         </div>
-      </section>
+      </section>}
 
       {/* Private Sector Careers */}
-      <section className="pixel-card p-3 sm:p-4">
+      {(!section||section==='private')&&<section className="pixel-card p-3 sm:p-4">
         <h2 className="text-base font-bold mb-2">ตลาดงานเอกชน (Career Tree)</h2>
         <div className="space-y-2">
-          {PRIVATE_CAREERS.map((career) => {
+          {ageYears<18&&<p className="text-sm text-[var(--text-muted)]">เปิดรับสมัครเมื่ออายุ 18 ปีขึ้นไป</p>}
+          {ageYears>=18&&PRIVATE_CAREERS.map((career) => {
             const degOk = career.requiredDegreeIds.every((r) =>
               hasEquivalentDegree(state.player.education.completedDegreeIds, r)
             );
             const skillLvl = state.player.skills[career.primarySkillId]?.level ?? 0;
             const skillOk = skillLvl >= career.minSkillLevel;
-            const disabled = state.phase !== 'ACTIVE' || ageYears < 18 || !degOk || !skillOk;
+            const disabled = busy||state.phase !== 'ACTIVE' || ageYears < 18 || !degOk || !skillOk;
 
             return (
               <div
@@ -183,7 +187,7 @@ export function CareerPanel({ state, onApplyJob, onTakeGovExam, onResign }: Care
             );
           })}
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

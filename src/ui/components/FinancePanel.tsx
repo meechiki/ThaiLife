@@ -31,6 +31,7 @@ export function FinancePanel({ state }: FinancePanelProps) {
           </div>
         </div>
 
+        <div className="mt-3 p-2.5 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] text-sm space-y-1"><p>เงินฝากธนาคาร: <strong>{formatThb(finance.bankDepositSatang)}</strong></p><p>เงินสดและเงินฝาก หักหนี้: <strong>{formatThb(finance.cashSatang+finance.bankDepositSatang-totalDebt)}</strong></p></div>
         <div className="mt-3 p-2.5 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] text-xs flex flex-wrap gap-4">
           <span>
             ภาษีหัก ณ ที่จ่ายสะสม: <strong>{formatThb(finance.taxYearSummary.withheldTaxSatang)}</strong>

@@ -4,13 +4,13 @@ import { formatThb } from '../../domain/money.ts';
 import { getAgeInYears } from '../../domain/time.ts';
 import type { ActivityDefinition, GameState } from '../../domain/types.ts';
 import { SkillIcon,skillName } from './SkillProgress.tsx';
-interface ActivitiesPanelProps {state:GameState;busy?:boolean;onApplyActivity:(activityId:string)=>void}
+interface ActivitiesPanelProps {state:GameState;busy?:boolean;initialGroup?:string;onApplyActivity:(activityId:string)=>void}
 const groups=[{id:'LEARN',name:'เรียนและทักษะ',icon:'📚',categories:['EDUCATION','SKILL']},{id:'SPORTS',name:'กีฬา',icon:'⚽',categories:['SPORTS']},{id:'MUSIC',name:'ดนตรี',icon:'🎵',categories:['MUSIC_ART']},{id:'ART',name:'ศิลปะและพักผ่อน',icon:'🎨',categories:['MUSIC_ART']},{id:'WORK',name:'งานเสริม',icon:'💼',categories:['WORK']},{id:'HEALTH',name:'สุขภาพ',icon:'♥',categories:['HEALTH']},{id:'SOCIAL',name:'สังคม',icon:'🤝',categories:['SOCIAL','LEISURE']}] as const;
 const musicIds=['skill.drums','skill.guitar','skill.bass','skill.singing','skill.piano','skill.violin'];
 const order=(a:ActivityDefinition)=>musicIds.indexOf(a.skillXp?.skillId??'');
 const simpleIcons:Record<string,string>={'act.rest':'🛏️','act.clinic':'🏥','act.part_time':'💼','act.socialize':'💬','act.volunteer':'🤝','act.watch_movie':'🎬'};
-export function ActivitiesPanel({state,onApplyActivity,busy=false}:ActivitiesPanelProps){
- const [group,setGroup]=useState<string|null>(null);
+export function ActivitiesPanel({state,onApplyActivity,busy=false,initialGroup}:ActivitiesPanelProps){
+ const [group,setGroup]=useState<string|null>(initialGroup??null);
  const age=getAgeInYears(state.simulationMonth,state.player.birthMonth);
  const selected=groups.find(g=>g.id===group);
  const injured=state.player.health.conditions.some(c=>c.blocksPhysicalActivities);

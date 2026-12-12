@@ -1,0 +1,11 @@
+import type { ReactNode } from 'react';
+export interface CategoryItem { id:string;label:string;icon:string;count?:number; }
+export function CategoryGrid({items,onSelect}:{items:readonly CategoryItem[];onSelect:(id:string)=>void}){
+ return <div className="activity-grid">{items.map(item=><button type="button" key={item.id} className="activity-tile" onClick={()=>onSelect(item.id)}><span aria-hidden="true" className="skill-icon">{item.icon}</span><span className="font-semibold text-sm">{item.label}</span>{item.count!==undefined&&<span className="text-xs text-[var(--text-muted)]">{item.count} ราย</span>}</button>)}</div>;
+}
+export function CategoryPage({title,onBack,children}:{title:string;onBack?:()=>void;children:ReactNode}){
+ return <section className="pixel-card p-3 sm:p-4 space-y-3"><div className="flex items-center gap-3">{onBack&&<button type="button" className="pixel-btn px-3" onClick={onBack}>‹ กลับ</button>}<h2 className="font-bold">{title}</h2></div>{children}</section>;
+}
+export function FeaturePending({children}:{children?:ReactNode}){
+ return <div className="text-sm text-[var(--text-muted)] space-y-1"><p>ระบบนี้ยังไม่เปิดให้ใช้งาน</p>{children&&<p>{children}</p>}</div>;
+}

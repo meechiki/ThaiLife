@@ -18,10 +18,10 @@ import { TimelineView } from './components/TimelineView.tsx';
 import { ACTIVITIES } from '../content/activities.ts';
 import { SkillResult, SkillsPanel } from './components/SkillProgress.tsx';
 import { ActivitiesPanel } from './components/ActivitiesPanel.tsx';
-import { EducationPanel } from './components/EducationPanel.tsx';
-import { CareerPanel } from './components/CareerPanel.tsx';
+import { CareerHub } from './components/CareerHub.tsx';
+import { AssetsHub } from './components/AssetsHub.tsx';
+import { PeopleHub } from './components/PeopleHub.tsx';
 import { FinancePanel } from './components/FinancePanel.tsx';
-import { RelationshipsPanel } from './components/RelationshipsPanel.tsx';
 import { FamilyHealthPanel } from './components/FamilyHealthPanel.tsx';
 
 type MainTabKey = 'LIFE' | 'ACTIVITIES' | 'MENU' | 'EDUCATION' | 'CAREER' | 'FINANCE' | 'HEALTH' | 'RELATIONSHIPS' | 'SKILLS' | 'SETTINGS';
@@ -125,10 +125,7 @@ export function App() {
     if(activeTab==='LIFE')el.scrollTo(0,el.scrollHeight);
     else el.scrollTo(0,0);
   }, [activeTab,state?.simulationMonth,state?.pendingEvents[0]?.eventInstanceId]);
-  const navigate = (tab: MainTabKey) => {
-    if(tab==='CAREER' && state && (state.player.education.currentEnrollment || (state.simulationMonth-state.player.birthMonth<216&&!state.player.employment&&!state.player.govService))) setActiveTab('EDUCATION');
-    else setActiveTab(tab);
-  };
+  const navigate = (tab: MainTabKey) => setActiveTab(tab);
 
   if (!state) return <div className="min-h-screen flex items-center justify-center">กำลังเตรียมโลกจำลอง…</div>;
   const current = DESTINATIONS.find((d) => d.key === activeTab);
@@ -149,26 +146,17 @@ export function App() {
         {activeTab === 'ACTIVITIES' && <ActivitiesPanel state={state} busy={busy || readOnlyTab}
           onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} />}
         {activeTab!=='LIFE' && activeTab!=='SETTINGS' && !current && <button type="button" className="journal-back" onClick={()=>navigate('LIFE')}>‹ บันทึกชีวิต</button>}
-        {activeTab === 'MENU' && <section className="pixel-card p-4">
-          <h2 className="text-lg font-bold mb-3">สินทรัพย์และข้อมูลส่วนตัว</h2>
-          <div className="divide-y divide-[var(--border-soft)]">
-            {DESTINATIONS.map(d => <button key={d.key} type="button" className="menu-row" onClick={() => navigate(d.key)}>
-              <span className="menu-icon" aria-hidden="true">{d.icon}</span>
-              <span className="flex-1"><span className="block font-semibold">{d.label}</span><span className="block text-sm text-[var(--text-muted)]">{d.detail}</span></span>
-              <span aria-hidden="true">›</span>
-            </button>)}
-          </div>
-        </section>}
-        {(activeTab === 'CAREER'||activeTab === 'EDUCATION') && <div className="space-y-3"><div className="grid grid-cols-2 gap-2"><button className="pixel-btn" onClick={()=>navigate('EDUCATION')}>การศึกษา</button><button className="pixel-btn" disabled={state.simulationMonth-state.player.birthMonth<180} onClick={()=>setActiveTab('CAREER')}>งาน</button></div>
-          {activeTab==='EDUCATION' && <EducationPanel state={state} onEnroll={(programId,useStudentLoan,fundingSource)=>runCommand({type:'ENROLL_EDUCATION',...commandBase(),programId,useStudentLoan,fundingSource})}/>}</div>}
-        {activeTab === 'CAREER' && state.simulationMonth-state.player.birthMonth>=180 && <CareerPanel state={state}
-          onApplyJob={(careerId) => runCommand({type:'APPLY_JOB', ...commandBase(), careerId})}
-          onTakeGovExam={(examId) => runCommand({type:'TAKE_GOV_EXAM', ...commandBase(), examId})}
-          onResign={() => runCommand({type:'RESIGN_JOB', ...commandBase()})} />}
+        {activeTab==='MENU'&&<AssetsHub state={state} onPersonal={navigate}/>}
+        {(activeTab==='CAREER'||activeTab==='EDUCATION')&&<CareerHub key={activeTab} state={state} initialSection={activeTab==='EDUCATION'?'education':undefined} busy={blocked}
+          onEnroll={(programId,useStudentLoan,fundingSource)=>runCommand({type:'ENROLL_EDUCATION',...commandBase(),programId,useStudentLoan,fundingSource})}
+          onApplyJob={careerId=>runCommand({type:'APPLY_JOB',...commandBase(),careerId})}
+          onTakeGovExam={examId=>runCommand({type:'TAKE_GOV_EXAM',...commandBase(),examId})}
+          onResign={()=>runCommand({type:'RESIGN_JOB',...commandBase()})}
+          onApplyActivity={activityId=>runCommand({type:'APPLY_ACTIVITY',...commandBase(),activityId})}/>}
         {activeTab === 'SKILLS' && <SkillsPanel state={state}/>}
         {activeTab === 'FINANCE' && <FinancePanel state={state} />}
         {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}
-        {activeTab === 'RELATIONSHIPS' && <RelationshipsPanel state={state} busy={busy||readOnlyTab} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} />}
+        {activeTab === 'RELATIONSHIPS' && <PeopleHub state={state} busy={busy||readOnlyTab} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} />}
         {activeTab === 'SETTINGS' && <SaveManagerPanel state={state} saveStatus={saveStatus} readOnly={readOnlyTab || busy}
           onExport={() => exportCurrentSaveJson(state)}
           onImport={async rawJson => {

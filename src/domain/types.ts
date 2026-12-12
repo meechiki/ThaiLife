@@ -245,7 +245,7 @@ export interface FinanceState {
 export interface RelationshipEdge {
   personId: string;
   name: string;
-  relation: 'FATHER' | 'MOTHER' | 'SIBLING' | 'FRIEND' | 'PARTNER' | 'COLLEAGUE' | 'PET';
+  relation: 'FATHER' | 'MOTHER' | 'SIBLING' | 'FRIEND' | 'PARTNER' | 'COLLEAGUE' | 'PET' | 'SPOUSE' | 'CHILD' | 'GRANDCHILD' | 'EX_PARTNER';
   ageMonths: number;
   affinity: number; // -100 to 100
   memories: string[];
