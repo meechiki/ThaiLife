@@ -130,7 +130,7 @@ export type CoreStatKey='appearance'|'health'|'intelligence'|'happiness';
 export interface TrainingRoutine {activityId:string;days:number;minutes:number;familyPaid:boolean;startedMonth:number}
 export interface CoreStats {
  naturalAppearance:number; cosmeticAdjustment:number; skin:number; clothing:number; hair:number;
- heightCm:number; adultHeightCm:number; weightKg:number; fatPercent:number; flexibility:number; diet:Diet;
+ heightCm:number; adultHeightCm:number; weightKg:number; fatPercent:number; muscleKg?:number; flexibility:number; diet:Diet;
  learning:number; knowledge:number; analysis:number; memory:number; focus:number;
 }
 export interface CareerExtras {
@@ -332,6 +332,8 @@ export interface EventEffect {
   followUpEventId?: string;
   logText: string;
   educationChoice?: string;
+  routineOffer?: string;
+  financialRelief?: 'FAMILY'|'FRUGAL'|'BANK'|'ACCEPT';
 }
 
 // Content Definitions

@@ -1,8 +1,7 @@
 import type {GameState,CoreStats,CoreStatKey,ActivityDefinition,Lifestyle} from './types.ts';
 import {clampStat,getEffectiveStat} from './invariants.ts';
 import {hashSeed,nextRng} from './rng.ts';
-import {getAgeInYears} from './time.ts';
-import {recordLedgerTransaction,thbToSatang} from './money.ts';
+import {recordLedgerTransaction} from './money.ts';
 import {householdSpend,householdCanFund,isGuardian} from './family.ts';
 export const LIFESTYLES:Record<Lifestyle,{name:string;cost:number}>={FRUGAL:{name:'ประหยัดมาก',cost:3000},BASIC:{name:'ประหยัด',cost:6500},NORMAL:{name:'ปานกลาง',cost:12000},COMFORTABLE:{name:'สบาย',cost:25000},LUXURY:{name:'หรูหรา',cost:60000},ELITE:{name:'มหาเศรษฐี',cost:150000}};
 const clamp=(n:number,lo:number,hi:number)=>Math.max(lo,Math.min(hi,n));
@@ -19,9 +18,9 @@ export function coreStats(s:GameState):CoreStats{
  const height=growthHeight(adult,age);
  const bmi=age<24?15:age<72?16:age<144?17:age<216?20:21.5;
  const intel=p.stats.primary.intelligence.base,look=p.stats.primary.appearance.base;
- return {naturalAppearance:look,cosmeticAdjustment:0,skin:look,clothing:look,hair:look,heightCm:height,adultHeightCm:adult,weightKg:age===0?3.3:Math.round(bmi*(height/100)**2*10)/10,fatPercent:p.identity.gender==='FEMALE'?25:20,flexibility:p.stats.secondary.agility.base,diet:'BALANCED',learning:intel,knowledge:intel,analysis:intel,memory:intel,focus:intel};
+ return {naturalAppearance:look,cosmeticAdjustment:0,skin:look,clothing:look,hair:look,heightCm:height,adultHeightCm:adult,weightKg:age===0?3.3:Math.round(bmi*(height/100)**2*10)/10,fatPercent:p.identity.gender==='FEMALE'?25:20,muscleKg:Math.round((age===0?3.3:bmi*(height/100)**2)*.32*10)/10,flexibility:p.stats.secondary.agility.base,diet:'BALANCED',learning:intel,knowledge:intel,analysis:intel,memory:intel,focus:intel};
 }
-export function ensureCore(s:GameState){return s.player.core??(s.player.core=coreStats(s));}
+export function ensureCore(s:GameState){const c=s.player.core??(s.player.core=coreStats(s));c.muscleKg??=Math.round(c.weightKg*.32*10)/10;return c;}
 export function appearanceScore(c:CoreStats){
  return clampStat(clamp(c.naturalAppearance+c.cosmeticAdjustment,0,100)*.4+c.skin*.2+bodyPresentation(c)*.2+c.clothing*.1+c.hair*.1);
 }
@@ -65,7 +64,7 @@ export function applyCoreActivity(s:GameState,a:ActivityDefinition,multiplier:nu
  if(id==='act.braces')c.cosmeticAdjustment=clamp(c.cosmeticAdjustment+delta(3),-20,25);
  if(a.category==='SPORTS'){
   c.flexibility=clampStat(c.flexibility+delta(id==='act.stretch'||id==='act.yoga'?7:2));
-  if(ageMonths(s)>=216){c.fatPercent=clamp(c.fatPercent-delta(id==='act.weights'?0.2:0.35),12,45);if(id==='act.weights'||id==='act.calisthenics')c.weightKg=clamp(c.weightKg+delta(.15),30,220);}
+  if(ageMonths(s)>=216){c.fatPercent=clamp(c.fatPercent-delta(id==='act.weights'?0.2:0.35),12,45);if(id==='act.weights'||id==='act.calisthenics'){const gain=delta(c.diet==='PROTEIN'?.22:.15);c.weightKg=clamp(c.weightKg+gain,30,220);c.muscleKg=clamp((c.muscleKg??c.weightKg*.32)+gain,5,c.weightKg*.6);}}
  }
  if(a.category==='EDUCATION'||a.category==='SKILL'){c.knowledge=clampStat(c.knowledge+delta(3));c.analysis=clampStat(c.analysis+delta(2));c.memory=clampStat(c.memory+delta(1));}
  if(id==='act.meditation'||id==='act.rest')c.focus=clampStat(c.focus+delta(6));
@@ -74,8 +73,9 @@ export function applyCoreActivity(s:GameState,a:ActivityDefinition,multiplier:nu
 export function advanceCore(s:GameState){
  const c=ensureCore(s),age=ageMonths(s),p=s.player,oldHeight=c.heightCm;
  c.heightCm=growthHeight(c.adultHeightCm,age);
- if(age<216)c.weightKg=clamp(c.weightKg*(c.heightCm/Math.max(20,oldHeight))**2,2,130);
+ if(age<216){const factor=(c.heightCm/Math.max(20,oldHeight))**2;c.weightKg=clamp(c.weightKg*factor,2,130);c.muscleKg=clamp((c.muscleKg??c.weightKg*.32)*factor,.5,c.weightKg*.6);}
  else{const drift=c.diet==='GAIN'?.13:c.diet==='UNSTRUCTURED'?.08:c.diet==='PROTEIN'?.02:0;c.weightKg=clamp(c.weightKg+drift,30,220);}
+ if(age>=216&&!Object.values(p.routines??{}).some(r=>['act.weights','act.calisthenics'].includes(r.activityId))&&age%3===0)c.muscleKg=Math.max(c.weightKg*.2,(c.muscleKg??c.weightKg*.32)-.08);
  c.skin=clampStat(c.skin-(age>=480&&age%12===0?1:0));
  c.focus=clampStat(c.focus+(p.stats.primary.stress.base>=65?-2:1));
  if(p.education.currentEnrollment){c.knowledge=clampStat(c.knowledge+1);if(age%3===0)c.analysis=clampStat(c.analysis+1);}
@@ -84,7 +84,7 @@ export function advanceCore(s:GameState){
  for(const v of Object.values(p.skills)){
   v.peakXp=Math.max(v.peakXp??v.xp,v.xp);
   v.lastPracticeMonth??=s.simulationMonth;
-  if(s.simulationMonth-v.lastPracticeMonth>24&&age%3===0){v.xp=Math.max(Math.round(v.peakXp*.65),v.xp-Math.max(1,Math.round(v.peakXp*.005)));v.level=Math.floor(v.xp/50);}
+  if(s.simulationMonth-v.lastPracticeMonth>24&&age%3===0){v.xp=Math.min(v.xp,Math.max(Math.round(v.peakXp*.65),v.xp-Math.max(1,Math.round(v.peakXp*.005))));v.level=Math.floor(v.xp/50);}
  }
 }
 export function statDetails(s:GameState,key:CoreStatKey):Array<{label:string;value:number;hint:string}>{

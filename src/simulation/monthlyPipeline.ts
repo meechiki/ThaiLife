@@ -1,8 +1,9 @@
+import {coreLifeEvent} from './coreEvents.ts';
 import {ACTIVITIES} from '../content/activities.ts';
-import {advanceCore,applyCoreActivity,payRoutine,LIFESTYLES} from '../domain/coreStats.ts';
+import {advanceCore,applyCoreActivity,payRoutine,LIFESTYLES,ensureCore} from '../domain/coreStats.ts';
 import { scheduleLoad } from '../domain/careerLoad.ts';
 import { settleCareerMonth } from './careerEconomy.ts';
-import { MAX_SKILL_XP, XP_PER_LEVEL, talentMultiplier } from '../domain/skills.ts';
+import { MAX_SKILL_XP, XP_PER_LEVEL, talentMultiplier,discoveryText } from '../domain/skills.ts';
 import { advanceHousehold, householdSpend } from '../domain/family.ts';
 import { schoolMilestone } from './educationStage.ts';
 import { PRIVATE_CAREERS } from '../content/careers.ts';
@@ -114,6 +115,7 @@ export function advanceSingleMonth(
   }
 
   let state: GameState = structuredClone(inputState);
+  ensureCore(state);
   const domainEvents: DomainEvent[] = [];
   let txSeq = 1;
 
@@ -155,7 +157,11 @@ export function advanceSingleMonth(
       continue;
     }
     const intensity=Math.min(1.5,r.days*r.minutes/180)*Math.max(.3,1-scheduleLoad(state).overload/80);
-    if(a.skillXp)state=addSkillXp(state,a.skillXp.skillId,Math.round(a.skillXp.xp*intensity));
+    if(a.skillXp){
+      const id=a.skillXp.skillId;state=addSkillXp(state,id,Math.round(a.skillXp.xp*intensity));
+      const marker='skill.discovered:'+id;
+      if(!state.triggeredUniqueEvents.includes(marker)){state.triggeredUniqueEvents.push(marker);state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'LIFE',title:'ลอง '+a.nameTh+' ครั้งแรก',detail:discoveryText(state,id,a.nameTh)});}
+    }
     for(const [key,d] of Object.entries(a.statDeltas))if(d!==undefined)state=applyStatDelta(state,key as PrimaryStatKey|SecondaryStatKey,Math.round(d*intensity*.35));
     if(a.fitnessDelta)state.player.health.fitness=clampStat(state.player.health.fitness+Math.round(a.fitnessDelta*intensity*.35));
     applyCoreActivity(state,a,intensity*.35);
@@ -513,7 +519,7 @@ export function advanceSingleMonth(
   }
 
   // Step 5: Select & Queue Event (deterministic priority + id sort, seeded selection)
-  const school = schoolMilestone(state, remainingYearTicksAfter);
+  const school = schoolMilestone(state, remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter);
   if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
   const eventRoll = nextRng(state.rngStates.event);
   state.rngStates.event = eventRoll.nextState;

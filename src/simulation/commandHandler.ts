@@ -149,7 +149,22 @@ function handleResolveEventChoice(
   const eff = choice.effects;
   const schoolOutcome = eff.educationChoice ? resolveSchoolChoice(state,pending.eventId,eff.educationChoice) : undefined;
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
-
+  if(eff.routineOffer){
+   const a=ACTIVITIES.find(a=>a.id===eff.routineOffer);
+   if(a&&ageYears<18&&ageYears>=a.minAgeYears&&ageYears<=a.maxAgeYears&&householdCanFund(state,a.costSatang*4)){
+    (state.player.routines??={})[a.id]={activityId:a.id,days:1,minutes:60,familyPaid:true,startedMonth:state.simulationMonth};
+    if(scheduleLoad(state).total>112)delete state.player.routines[a.id];
+   }
+  }
+  if(eff.financialRelief==='FRUGAL')state.player.lifestyle='FRUGAL';
+  if(eff.financialRelief==='BANK'){
+   const amount=Math.min(state.finance.bankDepositSatang,Math.max(0,-state.finance.cashSatang));
+   if(amount>0){state.finance.bankDepositSatang-=amount;state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'INTEREST',amountSatang:amount,sourceId:'bank.relief',description:'ถอนเงินฝากแก้ภาระค้างชำระ',txSeq:41000+state.revision});}
+  }
+  if(eff.financialRelief==='FAMILY'&&parentSupports(state,thbToSatang(1000))){
+   const amount=Math.min(thbToSatang(10000),state.social.household?.cashSatang??0,Math.max(0,-state.finance.cashSatang));
+   if(amount>0&&householdSpend(state,amount))state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'ALLOWANCE',amountSatang:amount,sourceId:'family.relief',description:'ครอบครัวช่วยเหลือ',txSeq:42000+state.revision});
+  }
   if (eff.cashDeltaSatang) {
     state.finance = recordLedgerTransaction(state.finance, {
       month: state.simulationMonth,
@@ -266,6 +281,7 @@ function handleApplyActivity(
   }
 
   let state = structuredClone(currentState);
+  ensureCore(state);
   let familyPaid=false;
   if(act.costSatang>0&&state.finance.cashSatang<act.costSatang){
     if(ageYears<18&&parentSupports(state,act.costSatang)&&householdSpend(state,act.costSatang))familyPaid=true;
@@ -720,7 +736,9 @@ function handleCoreCommand(current:GameState,cmd:Extract<GameCommand,{type:'SET_
    if(age<a.minAgeYears||age>a.maxAgeYears||!Number.isInteger(cmd.days)||cmd.days<1||cmd.days>7||![30,60,90,120].includes(cmd.minutes))return fail('INVALID_STATE','ช่วงวัยหรือตารางไม่เหมาะสม');
    const cost=a.costSatang*cmd.days*4;
    const familyPaid=age<18&&cost>0;
-   if(familyPaid&&!parentSupports(s,cost,true)){const marker='routine-request:'+a.id+':'+Math.floor((s.simulationMonth-s.player.birthMonth)/12);if(s.triggeredUniqueEvents.includes(marker))return fail('INVALID_STATE','ปีนี้ผู้ปกครองปฏิเสธแล้ว');s.triggeredUniqueEvents.push(marker);s.revision++;return succeed(s,cmd.commandId,'ผู้ปกครองไม่อนุมัติค่าเรียนประจำ',[{type:'ACTIVITY',message:'ผู้ปกครองไม่อนุมัติค่าเรียนประจำ'}]);}
+   const marker='routine-request:'+a.id+':'+Math.floor((s.simulationMonth-s.player.birthMonth)/12);
+   if(familyPaid&&s.triggeredUniqueEvents.includes(marker))return fail('INVALID_STATE','ปีนี้ผู้ปกครองปฏิเสธแล้ว');
+   if(familyPaid&&!parentSupports(s,cost,true)){s.triggeredUniqueEvents.push(marker);s.revision++;return succeed(s,cmd.commandId,'ผู้ปกครองไม่อนุมัติค่าเรียนประจำ',[{type:'ACTIVITY',message:'ผู้ปกครองไม่อนุมัติค่าเรียนประจำ'}]);}
    if(!familyPaid&&s.finance.cashSatang<cost)return fail('INSUFFICIENT_FUNDS','เงินไม่พอสำหรับค่าเรียนเดือนแรก');
    routines[a.id]={activityId:a.id,days:cmd.days,minutes:cmd.minutes,familyPaid,startedMonth:s.simulationMonth};
    if(scheduleLoad(s).total>112)return fail('INVALID_STATE','ตารางชีวิตแน่นเกินไป');

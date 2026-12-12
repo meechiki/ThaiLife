@@ -121,7 +121,7 @@ export function App() {
 
   const scrollRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if(state?.phase==='AWAITING_EVENT' && state.pendingEvents.length){setActiveTab('LIFE');setSkillResult(null);}
+    if(state?.phase==='AWAITING_EVENT' && state.pendingEvents.length){setActiveTab('LIFE');setSkillResult(null);setStat(null);}
   }, [state?.phase,state?.pendingEvents[0]?.eventInstanceId]);
   useEffect(() => {
     const el=scrollRef.current;if(!el)return;
