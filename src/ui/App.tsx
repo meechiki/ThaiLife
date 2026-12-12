@@ -39,6 +39,8 @@ export function App() {
   const [toast, setToast] = useState<string | null>(null);
   const [readOnlyTab, setReadOnlyTab] = useState(false);
   const cmdSeq = useRef(1);
+  const commandInFlight = useRef(false);
+  const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     const lock = acquireTabLock(ACTIVE_SAVE_ID, () => {
@@ -69,13 +71,17 @@ export function App() {
   };
 
   const runCommand = async (cmd: GameCommand) => {
-    if (!state) return;
+    if (!state || commandInFlight.current || readOnlyTab) return;
+    commandInFlight.current = true;
+    setBusy(true);
+    try {
     const { result, saveWarning } = await dispatchAndAutosave(state, cmd, readOnlyTab);
     if (!result.ok) {
       showToast(`⚠️ ${result.messageTh}`);
       return;
     }
     setState(result.state);
+    if (cmd.type === 'ADVANCE_MONTH' || cmd.type === 'ADVANCE_YEAR' || cmd.type === 'RESOLVE_EVENT_CHOICE') scrollRef.current?.scrollTo(0, 0);
     if (saveWarning) {
       setSaveStatus('⚠️ บันทึกล้มเหลว');
       showToast(saveWarning);
@@ -85,12 +91,18 @@ export function App() {
         showToast(result.domainEvents[result.domainEvents.length - 1].message);
       }
     }
+    } catch {
+      showToast('เกิดข้อผิดพลาดในการดำเนินการ กรุณาลองใหม่');
+    } finally {
+      commandInFlight.current = false;
+      setBusy(false);
+    }
   };
 
   const nextCmdId = () => `ui-${Date.now()}-${cmdSeq.current++}`;
 
   const handleStartNewLife = async () => {
-    if (readOnlyTab) { showToast('แท็บนี้เป็นแบบอ่านอย่างเดียว'); return; }
+    if (readOnlyTab || commandInFlight.current) { showToast('แท็บนี้เป็นแบบอ่านอย่างเดียว'); return; }
     const fresh = await startNewHardcoreLifeAndSave(`seed-${Date.now()}`, 0);
     setState(fresh);
     setActiveTab('LIFE');
@@ -105,7 +117,7 @@ export function App() {
   if (!state) return <div className="min-h-screen flex items-center justify-center">กำลังเตรียมโลกจำลอง…</div>;
   const current = DESTINATIONS.find((d) => d.key === activeTab);
   const selected = activeTab === 'LIFE' || activeTab === 'ACTIVITIES' ? activeTab : 'MENU';
-  const blocked = readOnlyTab || state.phase !== 'ACTIVE';
+  const blocked = readOnlyTab || busy || state.phase !== 'ACTIVE';
   const commandBase = () => ({commandId: nextCmdId(), actorId: state.playerId, expectedRevision: state.revision});
 
   return (
@@ -117,7 +129,7 @@ export function App() {
           <button type="button" className="pixel-btn px-3 text-sm" onClick={() => navigate(current ? 'MENU' : 'LIFE')}>‹ กลับ</button>
           <h2 className="text-lg font-bold">{current?.label ?? 'ตั้งค่า'}</h2>
         </div>}
-        {activeTab === 'LIFE' && <TimelineView state={state} onNavigateTab={navigate}
+        {activeTab === 'LIFE' && <TimelineView state={state} onNavigateTab={navigate} busy={busy || readOnlyTab}
           onResolveChoice={(eventInstanceId, choiceId) => runCommand({type:'RESOLVE_EVENT_CHOICE', ...commandBase(), eventInstanceId, choiceId})} />}
         {activeTab === 'ACTIVITIES' && <ActivitiesPanel state={state}
           onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} />}
@@ -140,10 +152,10 @@ export function App() {
         {activeTab === 'FINANCE' && <FinancePanel state={state} />}
         {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}
         {activeTab === 'RELATIONSHIPS' && <FamilyHealthPanel state={state} section="relationships" />}
-        {activeTab === 'SETTINGS' && <SaveManagerPanel state={state} saveStatus={saveStatus} readOnly={readOnlyTab}
+        {activeTab === 'SETTINGS' && <SaveManagerPanel state={state} saveStatus={saveStatus} readOnly={readOnlyTab || busy}
           onExport={() => exportCurrentSaveJson(state)}
           onImport={async rawJson => {
-            if (readOnlyTab) return {ok:false, errorTh:'แท็บนี้เป็นแบบอ่านอย่างเดียว'};
+            if (readOnlyTab || commandInFlight.current) return {ok:false, errorTh:'แท็บนี้เป็นแบบอ่านอย่างเดียว'};
             const res = await importSaveJsonSafely(rawJson);
             if (res.ok) {setState(res.state); setSaveStatus('บันทึกแล้ว ✓'); return {ok:true};}
             return res;
