@@ -4,10 +4,11 @@ import { getAgeInYears } from './time.ts';
 import type { GameState, HouseholdState, RelationshipEdge, WealthTier } from './types.ts';
 
 const BASE: Record<WealthTier, {cash:number; income:number; expenses:number; debt:number; job:string}> = {
- POOR:{cash:500,income:8000,expenses:7600,debt:8000,job:'รับจ้างทั่วไป'},
- LOW_INCOME:{cash:3000,income:18000,expenses:15500,debt:15000,job:'พนักงาน / ค้าขาย'},
- MIDDLE:{cash:25000,income:42000,expenses:29000,debt:35000,job:'พนักงานบริษัท / ข้าราชการ'},
- WEALTHY:{cash:200000,income:100000,expenses:58000,debt:80000,job:'เจ้าของกิจการ'},
+ VERY_POOR:{cash:200,income:8000,expenses:7600,debt:8000,job:'รับจ้างไม่ประจำ'},
+ POOR:{cash:3000,income:18000,expenses:15500,debt:15000,job:'รับจ้างทั่วไป'},
+ LOW_INCOME:{cash:25000,income:42000,expenses:29000,debt:35000,job:'พนักงาน / ค้าขาย'},
+ MIDDLE:{cash:100000,income:100000,expenses:58000,debt:80000,job:'พนักงานบริษัท / ข้าราชการ'},
+ WEALTHY:{cash:500000,income:240000,expenses:125000,debt:100000,job:'เจ้าของกิจการ'},
  TYCOON:{cash:1500000,income:550000,expenses:220000,debt:0,job:'ผู้บริหาร / นักลงทุน'},
 };
 const PERSONALITIES = ['KIND','STRICT','FRUGAL','SUPPORTIVE','BUSY'] as const;
@@ -61,8 +62,10 @@ export function advanceHousehold(state:GameState):void {
  for(const r of state.social.relationships){
    if(!r.alive)continue;r.ageMonths++;
    const years=Math.floor(r.ageMonths/12);
-   if(r.relation==='PET' && years>= (r.species==='DOG'?18:20))r.alive=false;
-   if((r.relation==='FATHER'||r.relation==='MOTHER')&&years>=100){r.alive=false;r.monthlyIncomeSatang=0;}
+   const pet=r.relation==='PET';
+   const risk=pet?Math.min(.5,Math.max(0,years-(r.species==='DOG'?9:11))*.012):Math.min(.5,Math.max(0,years-60)*.0008);
+   const mortality=nextRng(hashSeed(state.seed+':mortality:'+r.personId+':'+state.simulationMonth)).value;
+   if(mortality<risk*(1+(100-(r.health??80))/100)||years>=(pet?30:115)){r.alive=false;r.monthlyIncomeSatang=0;state.timeline=[{id:'npc-death-'+r.personId,month:state.simulationMonth,ageYears:age,type:'LIFE',title:r.name+' เสียชีวิต',detail:'อายุ '+years+' ปี'},...state.timeline];continue;}
    if(r.ageMonths%12===0&&r.alive&&isGuardian(r)){
      const draw=nextRng(state.rngStates.npc);state.rngStates.npc=draw.nextState;
      if(years>=60)r.monthlyIncomeSatang=Math.round((r.monthlyIncomeSatang??0)*0.8);

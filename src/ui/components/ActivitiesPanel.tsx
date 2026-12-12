@@ -1,33 +1,31 @@
-import { useState } from 'react';
-import { ACTIVITIES, activityEffectMultiplier, isActivityHardLimited } from '../../content/activities.ts';
-import { formatThb } from '../../domain/money.ts';
-import { getAgeInYears } from '../../domain/time.ts';
-import type { ActivityDefinition, GameState } from '../../domain/types.ts';
-import { SkillIcon,skillName } from './SkillProgress.tsx';
-interface ActivitiesPanelProps {state:GameState;busy?:boolean;initialGroup?:string;onApplyActivity:(activityId:string)=>void}
-const groups=[{id:'LEARN',name:'เรียนและทักษะ',icon:'📚',categories:['EDUCATION','SKILL']},{id:'SPORTS',name:'กีฬา',icon:'⚽',categories:['SPORTS']},{id:'MUSIC',name:'ดนตรี',icon:'🎵',categories:['MUSIC_ART']},{id:'ART',name:'ศิลปะและพักผ่อน',icon:'🎨',categories:['MUSIC_ART']},{id:'WORK',name:'งานเสริม',icon:'💼',categories:['WORK']},{id:'HEALTH',name:'สุขภาพ',icon:'♥',categories:['HEALTH']},{id:'SOCIAL',name:'สังคม',icon:'🤝',categories:['SOCIAL','LEISURE']}] as const;
-const musicIds=['skill.drums','skill.guitar','skill.bass','skill.singing','skill.piano','skill.violin'];
-const order=(a:ActivityDefinition)=>musicIds.indexOf(a.skillXp?.skillId??'');
-const simpleIcons:Record<string,string>={'act.rest':'🛏️','act.clinic':'🏥','act.part_time':'💼','act.socialize':'💬','act.volunteer':'🤝','act.watch_movie':'🎬'};
-export function ActivitiesPanel({state,onApplyActivity,busy=false,initialGroup}:ActivitiesPanelProps){
- const [group,setGroup]=useState<string|null>(initialGroup??null);
- const age=getAgeInYears(state.simulationMonth,state.player.birthMonth);
- const selected=groups.find(g=>g.id===group);
- const injured=state.player.health.conditions.some(c=>c.blocksPhysicalActivities);
+import {useState} from 'react';
+import {ACTIVITIES,activityEffectMultiplier,isActivityHardLimited} from '../../content/activities.ts';
+import {activityCount,coreStats} from '../../domain/coreStats.ts';
+import {formatThb} from '../../domain/money.ts';
+import {getAgeInYears} from '../../domain/time.ts';
+import type {ActivityDefinition,GameState,Diet} from '../../domain/types.ts';
+import {SkillIcon,skillName} from './SkillProgress.tsx';
+import {CategoryGrid} from './CategoryGrid.tsx';
+interface Props{state:GameState;busy?:boolean;initialGroup?:string;onApplyActivity:(id:string)=>void;onRoutine?:(id:string,days:number,minutes:number)=>void;onDiet?:(diet:Diet)=>void;}
+const groups=[{id:'LEARN',label:'เรียนและทักษะ',icon:'📚'},{id:'SPORTS',label:'กีฬา',icon:'⚽'},{id:'MUSIC',label:'ดนตรี',icon:'🎵'},{id:'ART',label:'ศิลปะ',icon:'🎨'},{id:'APPEARANCE',label:'รูปลักษณ์',icon:'💇'},{id:'HEALTH',label:'สุขภาพ',icon:'♥'},{id:'LEISURE',label:'พักผ่อน',icon:'🎮'},{id:'SOCIAL',label:'สังคม',icon:'🤝'}];
+const music=['skill.drums','skill.guitar','skill.bass','skill.singing','skill.piano','skill.violin'];
+const sports=[{id:'cardio',label:'Cardio',icon:'🏃',ids:['act.exercise','act.cardio_walk','act.cardio_cycle','act.jump_rope']},{id:'strength',label:'Weight Training',icon:'🏋️',ids:['act.weights','act.calisthenics']},{id:'flex',label:'ยืดเหยียด',icon:'🧘',ids:['act.stretch','act.yoga','act.pilates']},{id:'martial',label:'กีฬาต่อสู้',icon:'🥋',ids:['act.muaythai','act.judo','act.boxing','act.taekwondo']},{id:'team',label:'กีฬาทีม',icon:'⚽',ids:['act.football','act.basketball']},{id:'individual',label:'กีฬาบุคคล',icon:'🏊',ids:['act.swimming','act.esports']}];
+const icons:Record<string,string>={'act.weights':'🏋️','act.calisthenics':'💪','act.cardio_walk':'🚶','act.cardio_cycle':'🚲','act.jump_rope':'🏃','act.stretch':'🧘','act.yoga':'🧘','act.pilates':'🧘','act.skincare':'🧴','act.sunscreen':'☀️','act.acne':'💆','act.haircut':'💇','act.clothing':'👕','act.hairstyle':'💈','act.braces':'🦷','act.cosmetic':'🏥','act.rest':'🛏️','act.clinic':'🏥','act.socialize':'💬','act.watch_movie':'🎬'};
+export function ActivitiesPanel({state,onApplyActivity,busy=false,initialGroup,onRoutine,onDiet}:Props){
+ const [group,setGroup]=useState<string|null>(initialGroup??null),[sport,setSport]=useState<string|null>(null),[routine,setRoutine]=useState<string|null>(null),[days,setDays]=useState(3),[minutes,setMinutes]=useState(60);
+ const age=getAgeInYears(state.simulationMonth,state.player.birthMonth),injured=state.player.health.conditions.some(c=>c.blocksPhysicalActivities);
  const available=ACTIVITIES.filter(a=>a.category!=='WORK'&&age>=a.minAgeYears&&age<=a.maxAgeYears);
- const matches=(a:ActivityDefinition,g:typeof groups[number])=>g.id==='MUSIC'?musicIds.includes(a.skillXp?.skillId??''):g.id==='ART'?a.category==='MUSIC_ART'&&!musicIds.includes(a.skillXp?.skillId??''):(g.categories as readonly string[]).includes(a.category);
- const items=selected?available.filter(a=>matches(a,selected)).sort((a,b)=>selected.id==='MUSIC'?order(a)-order(b):0):[];
- return <section className="pixel-card p-3 sm:p-4 space-y-3">
- {selected?<><div className="flex items-center gap-3"><button className="pixel-btn px-3" onClick={()=>setGroup(null)}>‹ กลับ</button><h2 className="font-bold">{selected.name}</h2></div><div className="activity-grid">{items.map(a=>{
- const count=state.player.activityCountsThisMonth[a.id]??0;
- const multiplier=activityEffectMultiplier(a,count);
- const limited=multiplier===0&&isActivityHardLimited(a);
- const noMoney=multiplier>0&&state.finance.cashSatang<a.costSatang;
- const blocked=busy||state.phase!=='ACTIVE'||limited||noMoney||Boolean(a.blocksWhenInjured&&injured);
- const reason=limited?'ครบเดือนนี้':noMoney?'เงินไม่พอ':a.blocksWhenInjured&&injured?'บาดเจ็บ':'';
+ const matches=(a:ActivityDefinition,g:string)=>g==='LEARN'?['EDUCATION','SKILL'].includes(a.category):g==='MUSIC'?music.includes(a.skillXp?.skillId??''):g==='ART'?a.category==='MUSIC_ART'&&!music.includes(a.skillXp?.skillId??''):g==='SPORTS'?a.category==='SPORTS'&&(!sport||sports.find(x=>x.id===sport)?.ids.includes(a.id)):a.category===g;
+ const items=available.filter(a=>group&&matches(a,group));const selected=available.find(a=>a.id===routine);
+ const blocked=busy||state.phase!=='ACTIVE';
+ const canRoutine=(a:ActivityDefinition)=>!!onRoutine&&(!!a.skillXp||a.category==='SPORTS'||['act.skincare','act.sunscreen','act.meditation'].includes(a.id));
+ return <section className="pixel-card p-3 space-y-3">
+ {!group?<><h2 className="font-bold">กิจกรรม</h2><CategoryGrid items={groups.filter(g=>available.some(a=>matches(a,g.id)))} onSelect={setGroup}/></>:<><div className="flex items-center gap-2"><button type="button" className="pixel-btn px-3" onClick={()=>{if(routine)setRoutine(null);else if(sport)setSport(null);else setGroup(null)}}>‹ กลับ</button><h2 className="font-bold">{groups.find(g=>g.id===group)?.label}</h2></div>
+ {selected?<><h3 className="font-bold">{selected.nameTh} — ฝึกประจำ</h3><label className="block text-sm">วันต่อสัปดาห์ <select value={days} onChange={e=>setDays(Number(e.target.value))}>{[1,2,3,4,5,6,7].map(n=><option key={n}>{n}</option>)}</select></label><label className="block text-sm">นาทีต่อครั้ง <select value={minutes} onChange={e=>setMinutes(Number(e.target.value))}>{[30,60,90,120].map(n=><option key={n}>{n}</option>)}</select></label><p className="text-sm">{days*minutes/60} ชม./สัปดาห์ · {formatThb(selected.costSatang*days*4)}/เดือน</p><button type="button" className="pixel-btn" disabled={blocked} onClick={()=>{onRoutine?.(selected.id,days,minutes);setRoutine(null)}}>{state.player.routines?.[selected.id]?'ปรับตาราง':'สมัครฝึกประจำ'}</button>{state.player.routines?.[selected.id]&&<button type="button" className="pixel-btn" disabled={blocked} onClick={()=>{onRoutine?.(selected.id,0,60);setRoutine(null)}}>หยุดฝึกประจำ</button>}</>:group==='SPORTS'&&!sport?<CategoryGrid items={sports.filter(g=>available.some(a=>g.ids.includes(a.id)))} onSelect={setSport}/>:<><div className="activity-grid">{items.map(a=>{
+ const count=activityCount(state,a),m=activityEffectMultiplier(a,count),limited=m===0&&isActivityHardLimited(a),noMoney=m>0&&age>=18&&state.finance.cashSatang<a.costSatang,inj=Boolean(a.blocksWhenInjured&&injured);
  const name=a.skillXp?skillName(a.skillXp.skillId):a.nameTh;
- return <button key={a.id} className="activity-tile" disabled={blocked} onClick={()=>onApplyActivity(a.id)} aria-label={name} title={reason||name}>
- {a.skillXp?<SkillIcon id={a.skillXp.skillId}/>:<span className="skill-icon" aria-hidden="true">{simpleIcons[a.id]??'✦'}</span>}<span className="font-semibold text-sm">{name}</span>{reason?<span className="text-xs text-[var(--danger)]">{reason}</span>:multiplier>0&&a.costSatang>0?<span className="text-xs text-[var(--text-muted)]">{formatThb(a.costSatang)}</span>:null}</button>;
- })}</div>{items.length===0&&<p className="text-sm">ยังไม่มีกิจกรรมในช่วงวัยนี้</p>}</>:<><h2 className="font-bold">กิจกรรม</h2><div className="activity-grid">{groups.filter(g=>available.some(a=>matches(a,g))).map(g=><button key={g.id} className="activity-tile" onClick={()=>setGroup(g.id)}><span className="skill-icon" aria-hidden="true">{g.icon}</span><span className="font-semibold text-sm">{g.name}</span></button>)}</div></>}
- </section>;
+ return <div key={a.id} className="space-y-1"><button type="button" className="activity-tile w-full" disabled={blocked||limited||noMoney||inj} onClick={()=>onApplyActivity(a.id)} aria-label={name}>{a.skillXp?<SkillIcon id={a.skillXp.skillId}/>:<span className="skill-icon">{icons[a.id]??'✦'}</span>}<span className="font-semibold text-sm">{name}</span>{inj?<span className="text-xs">บาดเจ็บ</span>:limited?<span className="text-xs">ครบโควตา</span>:m>0&&a.costSatang>0?<span className="text-xs">{formatThb(a.costSatang)}</span>:null}</button>{canRoutine(a)&&<button type="button" className="pixel-btn w-full text-xs" disabled={blocked} onClick={()=>{const r=state.player.routines?.[a.id];setDays(r?.days??3);setMinutes(r?.minutes??60);setRoutine(a.id)}}>{state.player.routines?.[a.id]?'จัดตาราง':'ฝึกประจำ'}</button>}</div>;
+ })}</div>{group==='HEALTH'&&age>=15&&onDiet&&<div className="space-y-2"><h3 className="font-bold">โภชนาการ</h3><select aria-label="พฤติกรรมการกิน" disabled={blocked} value={coreStats(state).diet} onChange={e=>onDiet(e.target.value as Diet)}>{[['BALANCED','อาหารสมดุล'],['PROTEIN','เน้นโปรตีน'],['GAIN','เพิ่มน้ำหนัก'],['MAINTAIN','รักษาน้ำหนัก'],['UNSTRUCTURED','กินตามใจ']].map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></div>}</>}
+ </>}
+ </section>
 }

@@ -18,7 +18,7 @@ export function canApplyProgram(s:GameState,p:EducationProgram):boolean {
 }
 export function beginEducation(s:GameState,p:EducationProgram,funding:'FAMILY'|'SELF'|'SCHOLARSHIP'|'LOAN'):void {
  s.player.education.currentEnrollment={programId:p.id,enrolledMonth:s.simulationMonth,monthsCompleted:0,gpa:3,attendance:95,usesStudentLoan:funding==='LOAN',fundingSource:funding};
- s.timeline=[{id:'edu-'+s.simulationMonth+'-'+p.id,month:s.simulationMonth,ageYears:age(s),type:'EDUCATION' as const,title:'เข้าเรียน '+p.nameTh,detail:funding==='FAMILY'?'ครอบครัวดูแลค่าเรียน':funding==='SCHOLARSHIP'?'ได้รับทุนการศึกษา':funding==='LOAN'?'ใช้ กยศ.':'ชำระด้วยตนเอง'},...s.timeline].slice(0,120);
+ s.timeline=[{id:'edu-'+s.simulationMonth+'-'+p.id,month:s.simulationMonth,ageYears:age(s),type:'EDUCATION' as const,title:'เข้าเรียน '+p.nameTh,detail:funding==='FAMILY'?'ครอบครัวดูแลค่าเรียน':funding==='SCHOLARSHIP'?'ได้รับทุนการศึกษา':funding==='LOAN'?'ใช้ กยศ.':'ชำระด้วยตนเอง'},...s.timeline];
 }
 function autoEnroll(s:GameState,ids:string[],allowHome:boolean):void {
  ensureHousehold(s);
@@ -26,7 +26,7 @@ function autoEnroll(s:GameState,ids:string[],allowHome:boolean):void {
  const draw=pickWeighted(s.rngStates.npc,[...eligible.map(p=>({p,weight:p.monthlyTuitionSatang>0?18:60})),...(allowHome?[{p:undefined,weight:18}]:[])],x=>x.weight);
  s.rngStates.npc=draw.nextState;
  if(draw.item?.p)beginEducation(s,draw.item.p,'FAMILY');
- else s.timeline=[{id:'edu-home-'+s.simulationMonth,month:s.simulationMonth,ageYears:age(s),type:'EDUCATION' as const,title:'เรียนรู้ที่บ้าน',detail:'ผู้ปกครองเลือกดูแลก่อนวัยเรียนที่บ้าน'},...s.timeline].slice(0,120);
+ else s.timeline=[{id:'edu-home-'+s.simulationMonth,month:s.simulationMonth,ageYears:age(s),type:'EDUCATION' as const,title:'เรียนรู้ที่บ้าน',detail:'ผู้ปกครองเลือกดูแลก่อนวัยเรียนที่บ้าน'},...s.timeline];
 }
 export function schoolMilestone(s:GameState,remainingYearTicksAfter:number):PendingEventInstance|undefined {
  const a=age(s); const current=s.player.education.currentEnrollment;

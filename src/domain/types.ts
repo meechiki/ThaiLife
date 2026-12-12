@@ -30,7 +30,7 @@ export type SecondaryStatKey =
 
 export type HiddenStatKey = 'luck' | 'genetics' | 'diseaseRisk' | 'naturalTalent';
 
-export type WealthTier = 'POOR' | 'LOW_INCOME' | 'MIDDLE' | 'WEALTHY' | 'TYCOON';
+export type WealthTier = 'VERY_POOR' | 'POOR' | 'LOW_INCOME' | 'MIDDLE' | 'WEALTHY' | 'TYCOON';
 export type Gender = 'MALE' | 'FEMALE' | 'NON_BINARY';
 export type RegionId = 'NORTH' | 'NORTHEAST' | 'CENTRAL' | 'EAST' | 'WEST' | 'SOUTH' | 'BANGKOK';
 
@@ -105,7 +105,11 @@ export interface Person {
     transcripts: TranscriptRecord[];
     completedDegreeIds: string[];
   };
-  skills: Record<string, { xp: number; level: number }>;
+  skills: Record<string, { xp: number; level: number; peakXp?:number; lastPracticeMonth?:number }>;
+  core?: CoreStats;
+  annualActivityCounts?: {year:number;counts:Record<string,number>};
+  routines?: Record<string,TrainingRoutine>;
+  lifestyle?: Lifestyle;
   employment?: EmploymentContract;
   careerExtras?: CareerExtras;
   workHistory: WorkHistoryRecord[];
@@ -120,6 +124,15 @@ export interface Person {
   causeOfDeathKey?: string;
 }
 
+export type Lifestyle='FRUGAL'|'BASIC'|'NORMAL'|'COMFORTABLE'|'LUXURY'|'ELITE';
+export type Diet='BALANCED'|'PROTEIN'|'GAIN'|'MAINTAIN'|'UNSTRUCTURED';
+export type CoreStatKey='appearance'|'health'|'intelligence'|'happiness';
+export interface TrainingRoutine {activityId:string;days:number;minutes:number;familyPaid:boolean;startedMonth:number}
+export interface CoreStats {
+ naturalAppearance:number; cosmeticAdjustment:number; skin:number; clothing:number; hair:number;
+ heightCm:number; adultHeightCm:number; weightKg:number; fatPercent:number; flexibility:number; diet:Diet;
+ learning:number; knowledge:number; analysis:number; memory:number; focus:number;
+}
 export interface CareerExtras {
   partTime?: { jobId:string; startedMonth:number };
   freelance?: { jobId:string; acceptedMonth:number };
@@ -397,7 +410,7 @@ export interface GovExamDefinition {
 export interface ActivityDefinition {
   id: string;
   nameTh: string;
-  category: 'EDUCATION' | 'SKILL' | 'SPORTS' | 'MUSIC_ART' | 'WORK' | 'HEALTH' | 'SOCIAL' | 'LEISURE';
+  category: 'APPEARANCE' | 'EDUCATION' | 'SKILL' | 'SPORTS' | 'MUSIC_ART' | 'WORK' | 'HEALTH' | 'SOCIAL' | 'LEISURE';
   description: string;
   costSatang: number;
   minAgeYears: number;
@@ -431,6 +444,11 @@ export interface EventDefinition {
 // Commands
 export type GameCommand =
   | { type: 'APPLY_ACTIVITY'; commandId: string; actorId: string; activityId: string; expectedRevision: number }
+  | { type:'ADVANCE_TIME'; commandId:string; actorId:string; expectedRevision:number; months:1|3|6|12 }
+  | { type:'SET_ROUTINE'; commandId:string; actorId:string; expectedRevision:number; activityId:string; days:number; minutes:number }
+  | { type:'SET_LIFESTYLE'; commandId:string; actorId:string; expectedRevision:number; lifestyle:Lifestyle }
+  | { type:'SET_DIET'; commandId:string; actorId:string; expectedRevision:number; diet:Diet }
+  | { type:'BANK_TRANSFER'; commandId:string; actorId:string; expectedRevision:number; direction:'DEPOSIT'|'WITHDRAW'; amountSatang:number }
   | { type: 'ADVANCE_MONTH'; commandId: string; actorId: string; expectedRevision: number }
   | { type: 'ADVANCE_YEAR'; commandId: string; actorId: string; expectedRevision: number }
   | { type: 'RESOLVE_EVENT_CHOICE'; commandId: string; actorId: string; eventInstanceId: string; choiceId: string; expectedRevision: number }

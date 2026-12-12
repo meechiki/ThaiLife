@@ -21,11 +21,12 @@ const HAIR_STYLES = ['short_neat', 'side_part', 'bob_cut', 'long_straight', 'cur
 const HAIR_COLORS = ['#1F1B18', '#3B2820', '#4A3525'];
 
 const WEALTH_WEIGHTS: Array<{ tier: WealthTier; weight: number; initialCashThb: number; parentJob: string }> = [
-  { tier: 'POOR', weight: 20, initialCashThb: 500, parentJob: 'รับจ้างทั่วไป' },
-  { tier: 'LOW_INCOME', weight: 30, initialCashThb: 3_000, parentJob: 'พนักงานโรงงาน / ค้าขายย่อย' },
-  { tier: 'MIDDLE', weight: 35, initialCashThb: 25_000, parentJob: 'พนักงานบริษัท / ข้าราชการ' },
-  { tier: 'WEALTHY', weight: 12, initialCashThb: 200_000, parentJob: 'เจ้าของกิจการ' },
-  { tier: 'TYCOON', weight: 3, initialCashThb: 1_500_000, parentJob: 'ผู้บริหารระดับสูง / นักลงทุน' },
+  { tier:'VERY_POOR', weight:10, initialCashThb:200, parentJob:'รับจ้างไม่ประจำ' },
+  { tier: 'POOR', weight: 30, initialCashThb: 500, parentJob: 'รับจ้างทั่วไป' },
+  { tier: 'LOW_INCOME', weight: 35, initialCashThb: 3_000, parentJob: 'พนักงานโรงงาน / ค้าขายย่อย' },
+  { tier: 'MIDDLE', weight: 18, initialCashThb: 25_000, parentJob: 'พนักงานบริษัท / ข้าราชการ' },
+  { tier: 'WEALTHY', weight: 6, initialCashThb: 200_000, parentJob: 'เจ้าของกิจการ' },
+  { tier: 'TYCOON', weight: 1, initialCashThb: 1_500_000, parentJob: 'ผู้บริหารระดับสูง / นักลงทุน' },
 ];
 
 export interface CreateLifeOptions {

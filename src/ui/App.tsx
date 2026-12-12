@@ -6,9 +6,10 @@ import {
   loadGameAtomic,
   startNewHardcoreLifeAndSave,
 } from '../application/gameService.ts';
-import type { GameCommand, GameState } from '../domain/types.ts';
+import type { GameCommand, GameState, CoreStatKey } from '../domain/types.ts';
 import { ACTIVE_SAVE_ID } from '../infrastructure/indexedDbSave.ts';
 import { acquireTabLock } from '../infrastructure/tabLock.ts';
+import { CoreStatPopup } from './components/CoreStatPopup.tsx';
 import { HeaderBar } from './components/HeaderBar.tsx';
 import { LifeSummaryModal } from './components/LifeSummaryModal.tsx';
 import { SaveManagerPanel } from './components/SaveManagerModal.tsx';
@@ -40,6 +41,8 @@ export function App() {
   const cmdSeq = useRef(1);
   const commandInFlight = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [stat,setStat]=useState<CoreStatKey|null>(null);
+  const [period,setPeriod]=useState<1|3|6|12>(12);
   const [skillResult,setSkillResult] = useState<{id:string;improved:boolean}|null>(null);
 
   useEffect(() => {
@@ -86,7 +89,7 @@ export function App() {
       if(id)setSkillResult({id,improved:(result.state.player.skills[id]?.xp??0)>(state.player.skills[id]?.xp??0)});
       else setActiveTab('LIFE');
     }
-    if (cmd.type === 'ADVANCE_YEAR' || cmd.type === 'RESOLVE_EVENT_CHOICE') setActiveTab('LIFE');
+    if (cmd.type === 'ADVANCE_YEAR' || cmd.type==='ADVANCE_TIME' || cmd.type==='ADVANCE_MONTH' || cmd.type === 'RESOLVE_EVENT_CHOICE') setActiveTab('LIFE');
     if (saveWarning) {
       setSaveStatus('⚠️ บันทึกล้มเหลว');
       showToast(saveWarning);
@@ -135,7 +138,7 @@ export function App() {
 
   return (
     <div className="game-shell">
-      <HeaderBar state={state} saveStatus={saveStatus} onOpenSettings={() => navigate('SETTINGS')} />
+      <HeaderBar state={state} saveStatus={saveStatus} onOpenSettings={() => navigate('SETTINGS')} onStat={setStat} />
       {toast && <div role="status" className="game-toast">{toast}</div>}
       <main ref={scrollRef} className={'game-content'+(activeTab==='LIFE'?' game-journal-content':'')}>
         {(current || activeTab === 'SETTINGS') && <div className="flex items-center gap-3 mb-4">
@@ -144,9 +147,9 @@ export function App() {
         </div>}
         {activeTab === 'LIFE' && <TimelineView state={state} onNavigateTab={navigate} />}
         {activeTab === 'ACTIVITIES' && <ActivitiesPanel state={state} busy={busy || readOnlyTab}
-          onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} />}
+          onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} onRoutine={(activityId,days,minutes)=>runCommand({type:'SET_ROUTINE',...commandBase(),activityId,days,minutes})} onDiet={diet=>runCommand({type:'SET_DIET',...commandBase(),diet})} />}
         {activeTab!=='LIFE' && activeTab!=='SETTINGS' && !current && <button type="button" className="journal-back" onClick={()=>navigate('LIFE')}>‹ บันทึกชีวิต</button>}
-        {activeTab==='MENU'&&<AssetsHub state={state} onPersonal={navigate}/>}
+        {activeTab==='MENU'&&<AssetsHub state={state} onPersonal={navigate} busy={blocked} onBank={(direction,amountSatang)=>runCommand({type:'BANK_TRANSFER',...commandBase(),direction,amountSatang})} onLifestyle={lifestyle=>runCommand({type:'SET_LIFESTYLE',...commandBase(),lifestyle})}/>}
         {(activeTab==='CAREER'||activeTab==='EDUCATION')&&<CareerHub key={activeTab} state={state} initialSection={activeTab==='EDUCATION'?'education':undefined} busy={blocked}
           onEnroll={(programId,useStudentLoan,fundingSource)=>runCommand({type:'ENROLL_EDUCATION',...commandBase(),programId,useStudentLoan,fundingSource})}
           onApplyJob={careerId=>runCommand({type:'APPLY_JOB',...commandBase(),careerId})}
@@ -171,11 +174,12 @@ export function App() {
         <nav className="life-nav" aria-label="เมนูหลัก">
           <button type="button" aria-current={selected==='CAREER'?'page':undefined} onClick={()=>navigate('CAREER')}>อาชีพ</button>
           <button type="button" aria-current={selected==='RELATIONSHIPS'?'page':undefined} onClick={()=>navigate('RELATIONSHIPS')}>ผู้คน</button>
-          <button type="button" className="age-button" disabled={blocked} onClick={()=>runCommand({type:'ADVANCE_YEAR',...commandBase()})}>เพิ่มอายุ 1 ปี</button>
+          <div className="age-stack"><button type="button" className="age-button" disabled={blocked} onClick={()=>runCommand({type:'ADVANCE_TIME',...commandBase(),months:period})}>เพิ่มอายุ {period===12?'1 ปี':period+' เดือน'}</button><select aria-label="ช่วงเวลา" value={period} disabled={blocked} onChange={e=>setPeriod(Number(e.target.value) as 1|3|6|12)}><option value={12}>1 ปี</option><option value={6}>6 เดือน</option><option value={3}>3 เดือน</option><option value={1}>1 เดือน</option></select></div>
           <button type="button" aria-current={selected==='ACTIVITIES'?'page':undefined} onClick={()=>navigate('ACTIVITIES')}>กิจกรรม</button>
           <button type="button" aria-current={selected==='MENU'?'page':undefined} onClick={()=>navigate('MENU')}>สินทรัพย์</button>
         </nav>
       </footer>
+      {stat&&!skillResult&&state.phase==='ACTIVE'&&<CoreStatPopup state={state} stat={stat} onClose={()=>setStat(null)} onActivity={()=>{setStat(null);navigate('ACTIVITIES')}}/>}
       {skillResult&&<SkillResult id={skillResult.id} xp={state.player.skills[skillResult.id]?.xp??0} improved={skillResult.improved} onClose={()=>{setSkillResult(null);setActiveTab('LIFE');}}/>}
       {state.phase==='AWAITING_EVENT'&&state.pendingEvents.length>0&&<DecisionPopup state={state} busy={busy||readOnlyTab} onResolveChoice={(eventInstanceId,choiceId)=>runCommand({type:'RESOLVE_EVENT_CHOICE',...commandBase(),eventInstanceId,choiceId})}/>}
       <LifeSummaryModal state={state} onStartNewLife={handleStartNewLife} />

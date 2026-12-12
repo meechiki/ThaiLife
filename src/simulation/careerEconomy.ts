@@ -33,7 +33,7 @@ export function settleCareerMonth(s:GameState,events:DomainEvent[]){
   s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category,amountSatang:amount,sourceId:id,description,txSeq:seq++});
  };
  const journal=(title:string,detail:string)=>{
-  s.timeline=[{id:'career-'+s.simulationMonth+'-'+seq++,month:s.simulationMonth,ageYears:age,type:'CAREER' as const,title,detail},...s.timeline].slice(0,120);
+  s.timeline=[{id:'career-'+s.simulationMonth+'-'+seq++,month:s.simulationMonth,ageYears:age,type:'CAREER' as const,title,detail},...s.timeline];
   events.push({type:'CAREER',message:title+' · '+detail});
  };
  if(e.partTime){

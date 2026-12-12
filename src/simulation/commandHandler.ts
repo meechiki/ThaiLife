@@ -1,3 +1,4 @@
+import {activityCount,countActivity,annualSkillGain,applyCoreActivity,ensureCore,parentSupports,LIFESTYLES} from '../domain/coreStats.ts';
 import { PART_TIME,FREELANCE,BUSINESSES,MANAGER_MONTHLY_COST } from '../content/careerExtras.ts';
 import { careerExtras,scheduleLoad } from '../domain/careerLoad.ts';
 import { discoveryText } from '../domain/skills.ts';
@@ -31,7 +32,7 @@ function fail(errorCode: ErrorCode, messageTh: string): CommandResult {
 }
 
 function prependTimeline(timeline: readonly TimelineEntry[], entry: TimelineEntry): TimelineEntry[] {
-  return [entry, ...timeline].slice(0, 120);
+  return [entry, ...timeline];
 }
 
 function succeed(state: GameState, commandId: string, summary: string, domainEvents: DomainEvent[]): CommandResult {
@@ -81,6 +82,10 @@ export function executeCommand(currentState: GameState, command: GameCommand): C
   }
 
   switch (command.type) {
+    case 'SET_ROUTINE':case 'SET_LIFESTYLE':case 'SET_DIET':case 'BANK_TRANSFER':
+      return handleCoreCommand(currentState,command);
+    case 'ADVANCE_TIME':
+      return [1,3,6,12].includes(command.months)?handleAdvanceYear(currentState,command.commandId,command.months):fail('INVALID_STATE','ช่วงเวลาไม่ถูกต้อง');
     case 'APPLY_ACTIVITY':
       return handleApplyActivity(currentState, command);
     case 'ADVANCE_MONTH': {
@@ -244,7 +249,7 @@ function handleApplyActivity(
     return fail('AGE_REQUIREMENT_NOT_MET', `กิจกรรมนี้สำหรับอายุ ${act.minAgeYears}–${act.maxAgeYears} ปี`);
   }
 
-  const usedCount = currentState.player.activityCountsThisMonth[act.id] ?? 0;
+  const usedCount = activityCount(currentState,act);
   const multiplier = activityEffectMultiplier(act, usedCount);
   if (multiplier === 0 && isActivityHardLimited(act)) {
     return fail('MONTHLY_LIMIT_REACHED', `ทำกิจกรรม "${act.nameTh}" ครบโควตา ${act.maxPerMonth} ครั้ง/เดือนแล้ว`);
@@ -256,26 +261,26 @@ function handleApplyActivity(
 
   // Repeat sessions after the monthly benefit cap are free and have no side effects.
   if (multiplier === 0) {
-    const message = 'ทำกิจกรรมนี้แล้ว แต่เดือนนี้ได้รับผลเต็มที่แล้ว (ไม่เสียเงิน)';
+    const message = 'ทำกิจกรรมนี้แล้ว แต่รอบปีนี้ได้รับผลเต็มที่แล้ว (ไม่เสียเงิน)';
     return succeed(currentState, command.commandId, message, [{type:'ACTIVITY', message}]);
   }
 
-  if (currentState.finance.cashSatang < act.costSatang) {
-    return fail('INSUFFICIENT_FUNDS', `เงินสดไม่พอ (ต้องการ ${formatThb(act.costSatang)})`);
-  }
-
-  // Atomic execution
   let state = structuredClone(currentState);
-  state.player.activityCountsThisMonth[act.id] = usedCount + 1;
-
-  if (act.costSatang > 0) {
+  let familyPaid=false;
+  if(act.costSatang>0&&state.finance.cashSatang<act.costSatang){
+    if(ageYears<18&&parentSupports(state,act.costSatang)&&householdSpend(state,act.costSatang))familyPaid=true;
+    else if(ageYears<18){countActivity(state,act);state.revision++;return succeed(state,command.commandId,'ผู้ปกครองยังไม่อนุญาตหรือจ่ายไม่ไหว',[{type:'ACTIVITY',message:'ผู้ปกครองยังไม่อนุญาตหรือจ่ายไม่ไหว'}]);}
+    else return fail('INSUFFICIENT_FUNDS',`เงินสดไม่พอ (ต้องการ ${formatThb(act.costSatang)})`);
+  }
+  countActivity(state,act);
+  if (act.costSatang > 0&&!familyPaid) {
     state.finance = recordLedgerTransaction(state.finance, {
       month: state.simulationMonth,
       category: 'ACTIVITY',
       amountSatang: -act.costSatang,
       sourceId: act.id,
       description: `ค่ากิจกรรม: ${act.nameTh}`,
-      txSeq: usedCount + 10,
+      txSeq: 30000+state.revision*2,
     });
   }
 
@@ -286,7 +291,7 @@ function handleApplyActivity(
       amountSatang: act.cashRewardSatang,
       sourceId: act.id,
       description: `รายได้เสริม: ${act.nameTh}`,
-      txSeq: usedCount + 20,
+      txSeq: 30001+state.revision*2,
     });
   }
 
@@ -298,7 +303,7 @@ function handleApplyActivity(
 
   if (act.skillXp) {
     const id=act.skillXp.skillId;
-    state = addSkillXp(state, id, scaleActivityDelta(act.skillXp.xp, multiplier));
+    state = addSkillXp(state, id, scaleActivityDelta(annualSkillGain(act), multiplier));
     const marker='skill.discovered:'+id;
     if(!state.triggeredUniqueEvents.includes(marker)){
       state.triggeredUniqueEvents.push(marker);
@@ -313,6 +318,7 @@ function handleApplyActivity(
     state.player.health.fitness = Math.max(0, Math.min(100, state.player.health.fitness + scaleActivityDelta(act.fitnessDelta, multiplier)));
   }
 
+  applyCoreActivity(state,act,multiplier);
   state.revision += 1;
   const visibleStats = [['health','สุขภาพ'], ['happiness','ความสุข'], ['appearance','รูปลักษณ์'], ['intelligence','ความฉลาด']] as const;
   const changes = visibleStats.flatMap(([key,label]) => {
@@ -691,4 +697,37 @@ function handleCareerAction(current:GameState,cmd:Extract<GameCommand,{type:'CAR
  state.timeline=prependTimeline(state.timeline,{id:'career-action-'+cmd.commandId,month:state.simulationMonth,ageYears:age,type:'CAREER',title:message,detail:''});
  state.revision++;
  return succeed(state,cmd.commandId,message,[{type:'CAREER',message}]);
+}
+
+function handleCoreCommand(current:GameState,cmd:Extract<GameCommand,{type:'SET_ROUTINE'|'SET_LIFESTYLE'|'SET_DIET'|'BANK_TRANSFER'}>):CommandResult{
+ const s=structuredClone(current),age=getAgeInYears(s.simulationMonth,s.player.birthMonth);
+ let message='';
+ if(cmd.type==='SET_LIFESTYLE'){if(age<18||!Object.prototype.hasOwnProperty.call(LIFESTYLES,cmd.lifestyle))return fail('INVALID_STATE','เปลี่ยนรูปแบบชีวิตไม่ได้');s.player.lifestyle=cmd.lifestyle;message='เปลี่ยนระดับค่าครองชีพเป็น '+LIFESTYLES[cmd.lifestyle].name;}
+ if(cmd.type==='SET_DIET'){if(age<15||!['BALANCED','PROTEIN','GAIN','MAINTAIN','UNSTRUCTURED'].includes(cmd.diet))return fail('INVALID_STATE','ยังไม่สามารถเลือกโภชนาการเอง');ensureCore(s).diet=cmd.diet;message='เปลี่ยนพฤติกรรมการกิน';}
+ if(cmd.type==='BANK_TRANSFER'){
+  const n=cmd.amountSatang;if(age<15||!Number.isSafeInteger(n)||n<=0||!['DEPOSIT','WITHDRAW'].includes(cmd.direction))return fail('INVALID_STATE','จำนวนเงินหรือสิทธิไม่ถูกต้อง');
+  if(cmd.direction==='DEPOSIT'&&s.finance.cashSatang<n||cmd.direction==='WITHDRAW'&&s.finance.bankDepositSatang<n)return fail('INSUFFICIENT_FUNDS','ยอดเงินไม่เพียงพอ');
+  const deposit=cmd.direction==='DEPOSIT';s.finance.bankDepositSatang+=deposit?n:-n;
+  s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'INTEREST',amountSatang:deposit?-n:n,sourceId:'bank.transfer',description:deposit?'ฝากเงิน':'ถอนเงิน',txSeq:40000+s.revision});
+  message=deposit?'ฝากเงินสำเร็จ':'ถอนเงินสำเร็จ';
+ }
+ if(cmd.type==='SET_ROUTINE'){
+  const a=ACTIVITIES.find(a=>a.id===cmd.activityId);if(!a)return fail('NOT_FOUND','ไม่พบกิจกรรม');
+  const routines=s.player.routines??(s.player.routines={});
+  if(cmd.days===0){delete routines[a.id];message='หยุดกิจกรรมประจำ '+a.nameTh;}
+  else{
+   if(!a.skillXp&&a.category!=='SPORTS'&&!['act.skincare','act.sunscreen','act.meditation'].includes(a.id))return fail('INVALID_STATE','กิจกรรมนี้ทำเป็นประจำไม่ได้');
+   if(age<a.minAgeYears||age>a.maxAgeYears||!Number.isInteger(cmd.days)||cmd.days<1||cmd.days>7||![30,60,90,120].includes(cmd.minutes))return fail('INVALID_STATE','ช่วงวัยหรือตารางไม่เหมาะสม');
+   const cost=a.costSatang*cmd.days*4;
+   const familyPaid=age<18&&cost>0;
+   if(familyPaid&&!parentSupports(s,cost,true)){const marker='routine-request:'+a.id+':'+Math.floor((s.simulationMonth-s.player.birthMonth)/12);if(s.triggeredUniqueEvents.includes(marker))return fail('INVALID_STATE','ปีนี้ผู้ปกครองปฏิเสธแล้ว');s.triggeredUniqueEvents.push(marker);s.revision++;return succeed(s,cmd.commandId,'ผู้ปกครองไม่อนุมัติค่าเรียนประจำ',[{type:'ACTIVITY',message:'ผู้ปกครองไม่อนุมัติค่าเรียนประจำ'}]);}
+   if(!familyPaid&&s.finance.cashSatang<cost)return fail('INSUFFICIENT_FUNDS','เงินไม่พอสำหรับค่าเรียนเดือนแรก');
+   routines[a.id]={activityId:a.id,days:cmd.days,minutes:cmd.minutes,familyPaid,startedMonth:s.simulationMonth};
+   if(scheduleLoad(s).total>112)return fail('INVALID_STATE','ตารางชีวิตแน่นเกินไป');
+   message='สมัครกิจกรรมประจำ '+a.nameTh;
+  }
+ }
+ if(!message)return fail('INVALID_STATE','คำสั่งไม่ถูกต้อง');
+ s.timeline=prependTimeline(s.timeline,{id:'core-'+cmd.commandId,month:s.simulationMonth,ageYears:age,type:'LIFE',title:message,detail:''});
+ s.revision++;return succeed(s,cmd.commandId,message,[{type:'LIFE',message}]);
 }

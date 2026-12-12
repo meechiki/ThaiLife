@@ -1,3 +1,5 @@
+import {ACTIVITIES} from '../content/activities.ts';
+import {advanceCore,applyCoreActivity,payRoutine,LIFESTYLES} from '../domain/coreStats.ts';
 import { scheduleLoad } from '../domain/careerLoad.ts';
 import { settleCareerMonth } from './careerEconomy.ts';
 import { MAX_SKILL_XP, XP_PER_LEVEL, talentMultiplier } from '../domain/skills.ts';
@@ -36,7 +38,7 @@ function appendTimeline(
     ...entry,
     id: `tl-${entry.month}-${timeline.length}`,
   };
-  return [full, ...timeline].slice(0, 120);
+  return [full, ...timeline];
 }
 
 export function applyStatDelta(
@@ -84,7 +86,8 @@ export function applyStatDelta(
 
 export function addSkillXp(state: GameState, skillId: string, xpGain: number): GameState {
   const prev = state.player.skills[skillId] ?? { xp: 0, level: 0 };
-  const earned = xpGain>0?Math.max(1,Math.round(xpGain*talentMultiplier(state,skillId))):xpGain;
+  const recovery=prev.xp<(prev.peakXp??prev.xp)?1.5:1;
+  const earned = xpGain>0?Math.max(1,Math.round(xpGain*talentMultiplier(state,skillId)*recovery)):xpGain;
   const newXp = Math.max(0,Math.min(MAX_SKILL_XP,prev.xp+earned));
   const newLevel = Math.min(100, Math.floor(newXp / XP_PER_LEVEL));
   return {
@@ -93,7 +96,7 @@ export function addSkillXp(state: GameState, skillId: string, xpGain: number): G
       ...state.player,
       skills: {
         ...state.player.skills,
-        [skillId]: { xp: newXp, level: newLevel },
+        [skillId]: { xp: newXp, level: newLevel, peakXp:Math.max(prev.peakXp??prev.xp,newXp),lastPracticeMonth:xpGain>0?state.simulationMonth:prev.lastPracticeMonth??state.simulationMonth },
       },
     },
   };
@@ -141,6 +144,23 @@ export function advanceSingleMonth(
 
   advanceHousehold(state);
   const sideIncome=settleCareerMonth(state,domainEvents);
+  advanceCore(state);
+  for(const r of Object.values(state.player.routines??{})){
+    const a=ACTIVITIES.find(a=>a.id===r.activityId);
+    if(!a||ageYears<a.minAgeYears||ageYears>a.maxAgeYears)continue;
+    if(a.blocksWhenInjured&&state.player.health.conditions.some(c=>c.blocksPhysicalActivities))continue;
+    if(!payRoutine(state,a.costSatang*r.days*4,a.id,r.familyPaid&&ageYears<18)){
+      delete state.player.routines![r.activityId];
+      state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'LIFE',title:'พักกิจกรรม '+a.nameTh,detail:'ค่าเรียนไม่เพียงพอ'});
+      continue;
+    }
+    const intensity=Math.min(1.5,r.days*r.minutes/180)*Math.max(.3,1-scheduleLoad(state).overload/80);
+    if(a.skillXp)state=addSkillXp(state,a.skillXp.skillId,Math.round(a.skillXp.xp*intensity));
+    for(const [key,d] of Object.entries(a.statDeltas))if(d!==undefined)state=applyStatDelta(state,key as PrimaryStatKey|SecondaryStatKey,Math.round(d*intensity*.35));
+    if(a.fitnessDelta)state.player.health.fitness=clampStat(state.player.health.fitness+Math.round(a.fitnessDelta*intensity*.35));
+    applyCoreActivity(state,a,intensity*.35);
+  }
+  if(state.finance.bankDepositSatang>0){const interest=Math.max(0,Math.round(state.finance.bankDepositSatang*state.world.depositInterestRate/12));state.finance.bankDepositSatang+=interest;}
 
   // Step 4a: Education progress & graduation
   if (state.player.education.currentEnrollment) {
@@ -394,7 +414,7 @@ export function advanceSingleMonth(
   if (ageYears >= 18) {
     const prov = getProvinceById(state.player.identity.currentProvinceId);
     const isYoungStudent = ageYears <= 22 && Boolean(state.player.education.currentEnrollment);
-    const baseLivingThb = isYoungStudent ? 3_250 : 6_500;
+    const baseLivingThb = state.player.lifestyle?LIFESTYLES[state.player.lifestyle].cost*(isYoungStudent?.5:1):isYoungStudent ? 3_250 : 6_500;
     const livingSatang = Math.round(
       thbToSatang(baseLivingThb) * prov.costMultiplier * (state.world.costOfLivingIndex / 100)
     );
@@ -410,6 +430,7 @@ export function advanceSingleMonth(
     });
   }
 
+  if(ageYears>=18&&state.finance.cashSatang<0){state=applyStatDelta(state,'stress',3);state=applyStatDelta(state,'happiness',-1);if(state.finance.cashSatang< -thbToSatang(50000))state=applyStatDelta(state,'health',-1);}
   // Repay active loans
   for (const loan of state.finance.loans) {
     if (!loan.inGracePeriod && loan.principalRemainingSatang > 0) {

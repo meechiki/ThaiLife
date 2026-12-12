@@ -1,3 +1,4 @@
+import {routineHours} from './coreStats.ts';
 import { getAgeInYears } from './time.ts';
 import { EDUCATION_PROGRAMS } from '../content/education.ts';
 import { PART_TIME,FREELANCE,BUSINESSES } from '../content/careerExtras.ts';
@@ -13,6 +14,7 @@ export function scheduleLoad(s:GameState){
  const business=BUSINESSES.find(p=>p.id===e.business?.businessId)?.hours??0;
  const businessHours=e.business?.manager?Math.ceil(business/3):business;
  const commute=(study?3:0)+(main?5:0)+(part?2:0);
- const total=study+main+part+freelance+businessHours+commute;
- return {study,main,part,freelance,business:businessHours,commute,total,ratio:Math.min(1,total/70),overload:Math.max(0,total-55),label:total>=70?'หนักเกินไป':total>=56?'ตารางแน่น':total>=42?'ค่อนข้างยุ่ง':total>=21?'สมดุล':'ว่างมาก'};
+ const training=routineHours(s);
+ const total=study+main+part+freelance+businessHours+commute+training;
+ return {study,main,part,freelance,business:businessHours,training,commute,total,ratio:Math.min(1,total/70),overload:Math.max(0,total-55),label:total>=70?'หนักเกินไป':total>=56?'ตารางแน่น':total>=42?'ค่อนข้างยุ่ง':total>=21?'สมดุล':'ว่างมาก'};
 }
