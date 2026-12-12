@@ -12,9 +12,10 @@ export function scheduleLoad(s:GameState){
  const part=getAgeInYears(s.simulationMonth,s.player.birthMonth)<18?Math.min(12,partHours):partHours;
  const freelance=FREELANCE.find(p=>p.id===e.freelance?.jobId)?.hours??0;
  const business=BUSINESSES.find(p=>p.id===e.business?.businessId)?.hours??0;
- const businessHours=e.business?.manager?Math.ceil(business/3):business;
+ const businessHours=e.business?Math.max(3,Math.ceil(business*(e.business.branches??1)*(e.business.manager?.35:1)/(1+(e.business.employees??0)*.2))):0;
+ const internship=e.internship?20:0;
  const commute=(study?3:0)+(main?5:0)+(part?2:0);
  const training=routineHours(s);
- const total=study+main+part+freelance+businessHours+commute+training;
- return {study,main,part,freelance,business:businessHours,training,commute,total,ratio:Math.min(1,total/70),overload:Math.max(0,total-55),label:total>=70?'หนักเกินไป':total>=56?'ตารางแน่น':total>=42?'ค่อนข้างยุ่ง':total>=21?'สมดุล':'ว่างมาก'};
+ const total=study+main+part+freelance+businessHours+commute+training+internship;
+ return {study,main,part,freelance,business:businessHours,training,commute,internship,total,ratio:Math.min(1,total/70),overload:Math.max(0,total-55),label:total>=70?'หนักเกินไป':total>=56?'ตารางแน่น':total>=42?'ค่อนข้างยุ่ง':total>=21?'สมดุล':'ว่างมาก'};
 }

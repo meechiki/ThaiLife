@@ -113,6 +113,7 @@ export interface Person {
   lifestyle?: Lifestyle;
   employment?: EmploymentContract;
   careerExtras?: CareerExtras;
+  legalHistory?: {month:number;title:string;fineSatang:number}[];
   creator?: Record<string,{followers:number;posts:number;lastPostYear:number;incomeSatang:number}>;
   workHistory: WorkHistoryRecord[];
   govService?: GovernmentServiceRecord;
@@ -138,13 +139,15 @@ export interface CoreStats {
 export interface CareerExtras {
   partTime?: { jobId:string; startedMonth:number };
   freelance?: { jobId:string; acceptedMonth:number; recurring?:boolean };
-  business?: { businessId:string; startedMonth:number; manager:boolean };
+  business?: { businessId:string; startedMonth:number; manager:boolean; balanceSatang?:number; employees?:number; branches?:number; stock?:number; marketing?:number; revenueSatang?:number; costSatang?:number };
+  internship?:{startedMonth:number;remainingMonths:number;programId:string};
+  internshipCompleted?:number;
   freelanceCompleted:number;
   freelanceReputation:number;
   workActionsMonth?:number;
   workActions?:string[];
 }
-export type CareerAction = 'START_PARTTIME'|'QUIT_PARTTIME'|'ACCEPT_FREELANCE'|'ACCEPT_RECURRING'|'CANCEL_FREELANCE'|'OPEN_BUSINESS'|'CLOSE_BUSINESS'|'HIRE_MANAGER'|'FIRE_MANAGER'|'WORK_HARD'|'REST'|'ASK_RAISE';
+export type CareerAction = 'START_PARTTIME'|'QUIT_PARTTIME'|'ACCEPT_FREELANCE'|'ACCEPT_RECURRING'|'CANCEL_FREELANCE'|'OPEN_BUSINESS'|'CLOSE_BUSINESS'|'HIRE_MANAGER'|'FIRE_MANAGER'|'HIRE_STAFF'|'FIRE_STAFF'|'EXPAND_BRANCH'|'BUY_STOCK'|'MARKET_BUSINESS'|'WITHDRAW_PROFIT'|'FUND_BUSINESS'|'START_INTERNSHIP'|'QUIT_INTERNSHIP'|'WORK_HARD'|'REST'|'ASK_RAISE';
 export interface EnrollmentRecord {
   programId: string;
   enrolledMonth: number;
@@ -393,6 +396,8 @@ export interface CareerDefinition {
   requiredDegreeIds: string[];
   primarySkillId: string;
   minSkillLevel: number;
+  requiredField?:string;
+  appearanceWeight?:number;
   openingsPerYear: number;
   levels: CareerLevel[];
 }

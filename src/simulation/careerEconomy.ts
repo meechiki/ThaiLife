@@ -36,6 +36,8 @@ export function settleCareerMonth(s:GameState,events:DomainEvent[]){
   s.timeline=[{id:'career-'+s.simulationMonth+'-'+seq++,month:s.simulationMonth,ageYears:age,type:'CAREER' as const,title,detail},...s.timeline];
   events.push({type:'CAREER',message:title+' · '+detail});
  };
+ if(e.internship){
+ const i=e.internship;if(!s.player.education.currentEnrollment||s.player.education.currentEnrollment.programId!==i.programId){e.internship=undefined;journal('ยุติการฝึกงาน','ไม่ได้กำลังศึกษา');}else{const pay=thbToSatang(3000);book(pay,'internship','เบี้ยเลี้ยงฝึกงาน','SALARY');extraGross+=pay;wageGross+=pay;i.remainingMonths--;if(i.remainingMonths<=0){e.internshipCompleted=(e.internshipCompleted??0)+1;s.player.workHistory.push({title:'นักศึกษาฝึกงาน',organization:'สถานประกอบการ',startedMonth:i.startedMonth,endedMonth:s.simulationMonth,endReason:'RESIGNED'});e.internship=undefined;journal('ฝึกงานสำเร็จ','ได้รับประสบการณ์ทำงาน');}}}
  if(e.partTime){
   const j=PART_TIME.find(j=>j.id===e.partTime?.jobId);
   if(j&&age>=j.minAge){
@@ -59,14 +61,18 @@ export function settleCareerMonth(s:GameState,events:DomainEvent[]){
   if(!e.freelance?.recurring)e.freelance=undefined;
  }
  if(e.business){
-  const j=BUSINESSES.find(j=>j.id===e.business?.businessId);
-  if(j){
-   const r=nextRng(s.rngStates.world);s.rngStates.world=r.nextState;
-   const revenue=thbToSatang(Math.round(j.revenue*s.world.economyIndex/100*(.7+r.value*.6)*(1-Math.min(.35,load.overload*.01))));
-   const cost=thbToSatang(j.cost+(e.business.manager?MANAGER_MONTHLY_COST:0));
-   if(s.finance.cashSatang+revenue<cost){journal('ปิดกิจการ '+j.name,'เงินหมุนเวียนไม่พอ');e.business=undefined;}
-   else{book(revenue,j.id,'รายรับ '+j.name,'BUSINESS');book(-cost,j.id,'ต้นทุน '+j.name,'BUSINESS');extraGross+=Math.max(0,revenue-cost);}
-  }else e.business=undefined;
+ const b=e.business,j=BUSINESSES.find(j=>j.id===b.businessId);
+ if(j){
+  const r=nextRng(s.rngStates.world);s.rngStates.world=r.nextState;
+  const branches=b.branches??1,staff=b.employees??0,stock=b.stock??100,marketing=b.marketing??0;
+  const demand=Math.max(.4,Math.min(1.4,(.7+r.value*.6)*s.world.economyIndex/100*(1+marketing*.005)));
+  const output=Math.min(1.3,(.85+staff*.07))*(1-Math.min(.35,load.overload*.01));
+  const saleFactor=Math.min(1,stock/Math.max(1,branches*40));
+  const revenue=thbToSatang(Math.round(j.revenue*branches*demand*output*saleFactor));
+  const cost=thbToSatang(j.cost*branches+staff*12000+(b.manager?MANAGER_MONTHLY_COST:0));
+  b.balanceSatang=(b.balanceSatang??0)+revenue-cost;b.revenueSatang=revenue;b.costSatang=cost;b.stock=Math.max(0,stock-Math.round(branches*10*saleFactor));b.marketing=Math.max(0,marketing-2);
+  if(b.balanceSatang<0){journal('ปิดกิจการ '+j.name,'เงินหมุนเวียนไม่พอ');book(b.balanceSatang,j.id,'ชำระภาระกิจการ','BUSINESS');e.business=undefined;}
+ }else e.business=undefined;
  }
  return {extraGross,wageGross};
 }

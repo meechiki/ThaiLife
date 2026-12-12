@@ -33,6 +33,7 @@ export const PRIVATE_CAREERS: readonly CareerDefinition[] = [
   },
   {
     id: 'career.accountant',
+    requiredField:'BUSINESS',
     nameTh: 'นักบัญชี / ผู้ตรวจสอบภายใน',
     sector: 'BUSINESS',
     requiredDegreeIds: ['edu.bachelor_gov'],
@@ -47,6 +48,7 @@ export const PRIVATE_CAREERS: readonly CareerDefinition[] = [
   },
   {
     id: 'career.corporate_lawyer',
+    requiredField:'LAW',
     nameTh: 'ที่ปรึกษากฎหมายองค์กร',
     sector: 'BUSINESS',
     requiredDegreeIds: ['edu.bachelor_gov'],
@@ -75,6 +77,7 @@ export const PRIVATE_CAREERS: readonly CareerDefinition[] = [
   },
   {
     id: 'career.engineer',
+    requiredField:'ENGINEERING',
     nameTh: 'วิศวกรโรงงาน / โครงการ',
     sector: 'TECH',
     requiredDegreeIds: ['edu.bachelor_gov'],
@@ -117,6 +120,7 @@ export const PRIVATE_CAREERS: readonly CareerDefinition[] = [
   },
   {
     id: 'career.retail_sales',
+    appearanceWeight:.08,
     nameTh: 'พนักงานขายและบริการลูกค้า',
     sector: 'SERVICE',
     requiredDegreeIds: ['edu.lower_sec'],
@@ -150,4 +154,7 @@ export const PRIVATE_CAREERS: readonly CareerDefinition[] = [
   {"id":"career.coach","nameTh":"ผู้ฝึกสอนกีฬา","sector":"SERVICE","requiredDegreeIds":[],"primarySkillId":"skill.running","minSkillLevel":40,"openingsPerYear":20,"levels":[{"title":"ผู้ฝึกสอนกีฬา","monthlySalarySatang":2000000,"minExperienceMonths":0,"minSkillLevel":40},{"title":"ผู้ฝึกสอนกีฬา อาวุโส","monthlySalarySatang":3000000,"minExperienceMonths":36,"minSkillLevel":55}]},
   {"id":"career.general","nameTh":"พนักงานทั่วไป","sector":"GENERAL","requiredDegreeIds":[],"primarySkillId":"skill.communication","minSkillLevel":0,"openingsPerYear":20,"levels":[{"title":"พนักงานทั่วไป","monthlySalarySatang":1200000,"minExperienceMonths":0,"minSkillLevel":0},{"title":"พนักงานทั่วไป อาวุโส","monthlySalarySatang":1800000,"minExperienceMonths":36,"minSkillLevel":25}]},
   {"id":"career.mechanic","nameTh":"ช่างซ่อมรถ","sector":"TECH","requiredDegreeIds":["edu.vocational"],"primarySkillId":"skill.mechanic","minSkillLevel":15,"openingsPerYear":20,"levels":[{"title":"ช่างซ่อมรถ","monthlySalarySatang":1800000,"minExperienceMonths":0,"minSkillLevel":15},{"title":"ช่างซ่อมรถ อาวุโส","monthlySalarySatang":2700000,"minExperienceMonths":36,"minSkillLevel":30}]},
+  {"id":"career.model","nameTh":"นายแบบ / นางแบบ","sector":"CREATIVE","requiredDegreeIds":["edu.lower_sec"],"primarySkillId":"skill.communication","minSkillLevel":10,"appearanceWeight":0.35,"openingsPerYear":15,"levels":[{"title":"นายแบบ / นางแบบ","monthlySalarySatang":2500000,"minExperienceMonths":0,"minSkillLevel":10},{"title":"นายแบบ / นางแบบ อาวุโส","monthlySalarySatang":4500000,"minExperienceMonths":36,"minSkillLevel":25}]},
+  {"id":"career.actor","nameTh":"นักแสดง","sector":"CREATIVE","requiredDegreeIds":["edu.lower_sec"],"primarySkillId":"skill.communication","minSkillLevel":20,"appearanceWeight":0.2,"openingsPerYear":15,"levels":[{"title":"นักแสดง","monthlySalarySatang":3000000,"minExperienceMonths":0,"minSkillLevel":20},{"title":"นักแสดง อาวุโส","monthlySalarySatang":5400000,"minExperienceMonths":36,"minSkillLevel":35}]},
+  {"id":"career.presenter","nameTh":"พิธีกร","sector":"CREATIVE","requiredDegreeIds":["edu.upper_sec"],"primarySkillId":"skill.communication","minSkillLevel":30,"appearanceWeight":0.12,"openingsPerYear":15,"levels":[{"title":"พิธีกร","monthlySalarySatang":2800000,"minExperienceMonths":0,"minSkillLevel":30},{"title":"พิธีกร อาวุโส","monthlySalarySatang":5040000,"minExperienceMonths":36,"minSkillLevel":45}]},
 ];

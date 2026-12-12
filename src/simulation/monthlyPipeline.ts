@@ -596,6 +596,7 @@ export function applyAutomaticEvent(s:GameState,p:PendingEventInstance){
  if(eff.cashDeltaSatang)state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'EVENT',amountSatang:eff.cashDeltaSatang,sourceId:p.eventId,description:p.title,txSeq:8800});
  for(const [k,d] of Object.entries(eff.statDeltas??{}))if(d!==undefined)state=applyStatDelta(state,k as PrimaryStatKey|SecondaryStatKey,d);
  for(const [k,d] of Object.entries(eff.skillXpDeltas??{}))state=addSkillXp(state,k,d);
+ if(p.eventId==='evt.traffic_fine')(state.player.legalHistory??=[]).push({month:state.simulationMonth,title:'ใบสั่งจราจร (ไม่ใช่ประวัติอาชญากรรม)',fineSatang:50000});
  if(eff.giftAssetId){const a=ASSET_OFFERS.find(a=>a.id===eff.giftAssetId);if(a)acquireAsset(state,a,'gift-'+p.eventInstanceId,'GIFT');}
  if(eff.addConditionId==='cond.sprained_ankle')state.player.health.conditions.push({id:'cond.sprained_ankle',name:'ข้อเท้าแพลง',severity:'MILD',startedMonth:state.simulationMonth,remainingMonths:2,blocksPhysicalActivities:true,monthlyTreatmentCostSatang:30000});
  state.timeline=appendTimeline(state.timeline,{month:state.simulationMonth,ageYears:getAgeInYears(state.simulationMonth,state.player.birthMonth),type:'EVENT',title:p.title,detail:eff.logText});

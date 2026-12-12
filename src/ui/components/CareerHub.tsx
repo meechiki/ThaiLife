@@ -5,7 +5,7 @@ import { CareerPanel } from './CareerPanel.tsx';
 import { EducationPanel } from './EducationPanel.tsx';
 import { ScheduleMeter,CareerExtrasPanel } from './CareerExtrasPanel.tsx';
 interface Props {state:GameState;busy:boolean;initialSection?:string;onEnroll:(id:string,loan:boolean,funding?:'FAMILY'|'SELF'|'SCHOLARSHIP')=>void;onApplyJob:(id:string)=>void;onTakeGovExam:(id:string)=>void;onResign:()=>void;onCareerAction:(action:CareerAction,id?:string)=>void;}
-const categories=[{id:'education',label:'การศึกษา',icon:'🎓'},{id:'freelance',label:'งานฟรีแลนซ์',icon:'💻'},{id:'occupation',label:'อาชีพ',icon:'💼'},{id:'parttime',label:'อาชีพเสริม',icon:'🧰'},{id:'business',label:'ธุรกิจส่วนตัว',icon:'🏪'},{id:'history',label:'ประวัติการทำงาน',icon:'📄'}] as const;
+const categories=[{id:'education',label:'การศึกษา',icon:'🎓'},{id:'freelance',label:'งานฟรีแลนซ์',icon:'💻'},{id:'occupation',label:'อาชีพ',icon:'💼'},{id:'parttime',label:'อาชีพเสริม',icon:'🧰'},{id:'business',label:'ธุรกิจส่วนตัว',icon:'🏪'},{id:'internship',label:'ฝึกงาน',icon:'📝'},{id:'history',label:'ประวัติการทำงาน',icon:'📄'}] as const;
 const jobCategories=[{id:'current',label:'งานปัจจุบัน',icon:'💼'},{id:'private',label:'สมัครงาน',icon:'🏢'},{id:'government',label:'สอบราชการ',icon:'🏛️'}];
 export function CareerHub(props:Props){
  const [section,setSection]=useState<string|null>(props.initialSection??null);

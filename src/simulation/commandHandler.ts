@@ -434,6 +434,7 @@ function handleApplyJob(
     }
   }
 
+  if(career.requiredField&&!currentState.player.education.completedDegreeIds.some(id=>EDUCATION_PROGRAMS.find(p=>p.id===id)?.field===career.requiredField))return fail('MISSING_PREREQUISITE','ต้องจบสาขาที่ตรงกับงาน');
   const skillLvl = currentState.player.skills[career.primarySkillId]?.level ?? 0;
   if (skillLvl < career.minSkillLevel) {
     return fail('MISSING_PREREQUISITE', 'ทักษะสายงานยังไม่ถึงเกณฑ์ ฝึกฝนเพิ่มเติมก่อนสมัคร');
@@ -446,7 +447,8 @@ function handleApplyJob(
 
   const comm = getEffectiveStat(state, 'communication');
   const intel = getEffectiveStat(state, 'intelligence');
-  const playerScore = skillLvl * 0.6 + comm * 0.25 + intel * 0.15 + roll.value * 20;
+  const looks=career.appearanceWeight??0;
+  const playerScore = skillLvl * (0.6-looks) + comm * 0.25 + intel * 0.15 + getEffectiveStat(state,'appearance')*looks + roll.value * 20 + Math.min(5,(state.player.careerExtras?.internshipCompleted??0)*3);
   const marketDifficulty = 45 + state.world.unemploymentRate * 400;
 
   if (playerScore < marketDifficulty) {
@@ -712,11 +714,25 @@ function handleCareerAction(current:GameState,cmd:Extract<GameCommand,{type:'CAR
    if(e.business)return fail('INVALID_STATE','มีธุรกิจอยู่แล้ว');
    if(state.finance.cashSatang<thbToSatang(j.capital))return fail('INSUFFICIENT_FUNDS','เงินลงทุนไม่พอ');
    state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'BUSINESS',amountSatang:-thbToSatang(j.capital),sourceId:j.id,description:'เงินลงทุน '+j.name,txSeq:30000+state.revision});
-   e.business={businessId:j.id,startedMonth:state.simulationMonth,manager:false};message='เปิดกิจการ '+j.name;break;
+   e.business={businessId:j.id,startedMonth:state.simulationMonth,manager:false,balanceSatang:Math.round(thbToSatang(j.capital)*.3),employees:0,branches:1,stock:100,marketing:0};message='เปิดกิจการ '+j.name;break;
   }
-  case 'CLOSE_BUSINESS':if(!e.business)return fail('INVALID_STATE','ไม่มีกิจการ');record('เจ้าของกิจการ',BUSINESSES.find(j=>j.id===e.business?.businessId)?.name??e.business.businessId,e.business.startedMonth);e.business=undefined;message='ปิดกิจการ';break;
+  case 'CLOSE_BUSINESS':if(!e.business)return fail('INVALID_STATE','ไม่มีกิจการ');record('เจ้าของกิจการ',BUSINESSES.find(j=>j.id===e.business?.businessId)?.name??e.business.businessId,e.business.startedMonth);if((e.business.balanceSatang??0)>0)state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'BUSINESS',amountSatang:e.business.balanceSatang!,sourceId:e.business.businessId,description:'คืนเงินทุนหมุนเวียน',txSeq:73000+state.revision});e.business=undefined;message='ปิดกิจการ';break;
   case 'HIRE_MANAGER':if(!e.business||e.business.manager)return fail('INVALID_STATE','ไม่สามารถจ้างผู้จัดการได้');if(state.finance.cashSatang<thbToSatang(MANAGER_MONTHLY_COST))return fail('INSUFFICIENT_FUNDS','เงินไม่พอจ้างผู้จัดการ');e.business.manager=true;message='จ้างผู้จัดการดูแลกิจการ';break;
   case 'FIRE_MANAGER':if(!e.business?.manager)return fail('INVALID_STATE','ยังไม่มีผู้จัดการ');e.business.manager=false;message='ยกเลิกการจ้างผู้จัดการ';break;
+  case 'START_INTERNSHIP':{const enroll=state.player.education.currentEnrollment;if(age<17||!enroll||enroll.monthsCompleted<12||e.internship||state.player.govService)return fail('INVALID_STATE','ต้องกำลังศึกษาและมีคุณสมบัติฝึกงาน');e.internship={startedMonth:state.simulationMonth,remainingMonths:3,programId:enroll.programId};message='เริ่มฝึกงาน 3 เดือน';break;}
+  case 'QUIT_INTERNSHIP':if(!e.internship)return fail('INVALID_STATE','ยังไม่ได้ฝึกงาน');e.internship=undefined;message='ยุติการฝึกงาน';break;
+  case 'HIRE_STAFF':case 'FIRE_STAFF':case 'EXPAND_BRANCH':case 'BUY_STOCK':case 'MARKET_BUSINESS':case 'WITHDRAW_PROFIT':case 'FUND_BUSINESS':{
+   const b=e.business,j=BUSINESSES.find(x=>x.id===b?.businessId);if(!b||!j)return fail('INVALID_STATE','ยังไม่มีกิจการ');
+   b.balanceSatang??=0;b.employees??=0;b.branches??=1;b.stock??=100;b.marketing??=0;
+   const spend=(amount:number)=>{if(b.balanceSatang!<amount)return false;b.balanceSatang!-=amount;return true;};
+   if(cmd.action==='HIRE_STAFF'){if(b.employees>=30||b.balanceSatang<1200000)return fail('INVALID_STATE','เงินหมุนเวียนไม่พอจ้างพนักงาน');b.employees++;message='จ้างพนักงานเพิ่ม';}
+   if(cmd.action==='FIRE_STAFF'){if(b.employees<=0)return fail('INVALID_STATE','ไม่มีพนักงาน');b.employees--;message='ลดจำนวนพนักงาน';}
+   if(cmd.action==='EXPAND_BRANCH'){if(b.branches>=5||!spend(thbToSatang(j.capital)))return fail('INSUFFICIENT_FUNDS','เงินขยายสาขาไม่พอ');b.branches++;message='เปิดสาขาเพิ่ม';}
+   if(cmd.action==='BUY_STOCK'){if(b.stock>=1000||!spend(thbToSatang(2000)))return fail('INSUFFICIENT_FUNDS','เงินซื้อวัตถุดิบหรือสินค้าไม่พอ');b.stock+=100;message='เติมสินค้า / วัตถุดิบ';}
+   if(cmd.action==='MARKET_BUSINESS'){if(!spend(thbToSatang(3000)))return fail('INSUFFICIENT_FUNDS','เงินการตลาดไม่พอ');b.marketing=Math.min(100,b.marketing+15);message='ลงทุนประชาสัมพันธ์กิจการ';}
+   if(cmd.action==='WITHDRAW_PROFIT'||cmd.action==='FUND_BUSINESS'){const amount=thbToSatang(5000),withdraw=cmd.action==='WITHDRAW_PROFIT';if(withdraw?!spend(amount):state.finance.cashSatang<amount)return fail('INSUFFICIENT_FUNDS','เงินไม่พอ');if(!withdraw)b.balanceSatang+=amount;state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'BUSINESS',amountSatang:withdraw?amount:-amount,sourceId:b.businessId,description:withdraw?'ถอนเงินกิจการ':'เติมทุนกิจการ',txSeq:74000+state.revision});message=withdraw?'ถอนเงินกิจการ':'เติมทุนกิจการ';}
+   break;
+  }
   case 'WORK_HARD':case 'REST':case 'ASK_RAISE':{
    const job=state.player.employment??state.player.govService;if(!job)return fail('INVALID_STATE','ยังไม่มีงานประจำ');
    if(cmd.action==='ASK_RAISE'&&!state.player.employment)return fail('INVALID_STATE','เงินเดือนราชการขึ้นตามระเบียบ');

@@ -1,3 +1,4 @@
+import {EDUCATION_PROGRAMS} from '../../content/education.ts';
 import { sortCareers,careerMatchesStudy } from '../../domain/careerRecommendations.ts';
 import { PRIVATE_CAREERS } from '../../content/careers.ts';
 import { hasEquivalentDegree } from '../../content/education.ts';
@@ -160,7 +161,7 @@ export function CareerPanel({ state, section, busy=false, onApplyJob, onTakeGovE
           {ageYears>=18&&sortCareers(state,PRIVATE_CAREERS).map((career) => {
             const degOk = career.requiredDegreeIds.every((r) =>
               hasEquivalentDegree(state.player.education.completedDegreeIds, r)
-            );
+            )&&(!career.requiredField||state.player.education.completedDegreeIds.some(id=>EDUCATION_PROGRAMS.find(p=>p.id===id)?.field===career.requiredField));
             const skillLvl = state.player.skills[career.primarySkillId]?.level ?? 0;
             const skillOk = skillLvl >= career.minSkillLevel;
             const disabled = busy||state.phase !== 'ACTIVE' || ageYears < 18 || !degOk || !skillOk;
@@ -173,7 +174,7 @@ export function CareerPanel({ state, section, busy=false, onApplyJob, onTakeGovE
                 <div>
                   <div className="text-sm font-bold">{career.nameTh}</div>{careerMatchesStudy(state,career)&&<p className="text-xs text-[var(--accent-green)]">ตรงกับสายที่เรียน</p>}
                   <div className="text-xs text-[var(--text-muted)]">
-                    เงินเดือนเริ่มต้น {formatThb(career.levels[0].monthlySalarySatang)} · {skillOk ? 'ทักษะถึงเกณฑ์' : 'ต้องฝึกทักษะเพิ่มเติม'}
+                    เงินเดือนเริ่มต้น {formatThb(career.levels[0].monthlySalarySatang)} · {!degOk?'วุฒิหรือสาขาไม่ตรง':skillOk ? 'ทักษะถึงเกณฑ์' : 'ต้องฝึกทักษะเพิ่มเติม'}
                   </div>
                 </div>
                 <button
