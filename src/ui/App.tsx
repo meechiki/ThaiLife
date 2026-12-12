@@ -163,7 +163,7 @@ export function App() {
           onTakeGovExam={examId=>runCommand({type:'TAKE_GOV_EXAM',...commandBase(),examId})}
           onResign={()=>runCommand({type:'RESIGN_JOB',...commandBase()})}
           onCareerAction={(action,targetId)=>runCommand({type:'CAREER_ACTION',...commandBase(),action,targetId})}/>}
-        {activeTab==='PROFILE'&&<ProfileHubPanel state={state} onMove={provinceId=>runCommand({type:'MOVE_PROVINCE',...commandBase(),provinceId})}/>}
+        {activeTab==='PROFILE'&&<ProfileHubPanel onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} state={state} onMove={provinceId=>runCommand({type:'MOVE_PROVINCE',...commandBase(),provinceId})}/>}
         {activeTab === 'SKILLS' && <SkillsPanel state={state}/>}
         {activeTab === 'FINANCE' && <FinancePanel state={state} />}
         {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}

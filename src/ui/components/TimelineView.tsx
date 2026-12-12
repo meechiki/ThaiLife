@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import { getEffectiveStat } from '../../domain/invariants.ts';
 import { getAgeInYears } from '../../domain/time.ts';
 import type { GameState, TimelineEntry } from '../../domain/types.ts';
@@ -51,6 +52,7 @@ export function TimelineView({
   state,
   onNavigateTab,
 }: TimelineViewProps) {
+  const [visibleYears,setVisibleYears]=useState(8);
   const pending = state.pendingEvents[0];
   const advice = getNextStepAdvice(state);
   const currentAge = getAgeInYears(state.simulationMonth,state.player.birthMonth);
@@ -81,7 +83,8 @@ export function TimelineView({
       </div>}
 
       <section className="life-journal" aria-label="บันทึกชีวิต">
-        {years.map(([age, entries]) => <article className="journal-year" key={age}>
+        {years.length>visibleYears&&<button className="pixel-btn w-full" onClick={()=>setVisibleYears(v=>v+10)}>แสดงบันทึกก่อนหน้า ({years.length-visibleYears} ปี)</button>}
+        {years.slice(-visibleYears).map(([age, entries]) => <article className="journal-year" key={age}>
           <h2>อายุ {age} ปี</h2>
           {entries.length===0 ? <p className="journal-quiet">ยังไม่มีเหตุการณ์สำคัญในปีนี้</p> : entries.map((item,i)=><div className="journal-entry" key={item.id+'-'+i}>
             <p className="journal-title">{item.title}</p>

@@ -1,3 +1,5 @@
+import {contextEvents} from './contextEvents.ts';
+import {settleLegal,confined,transportCost,transportMode} from '../domain/worldLife.ts';
 import {settleInsurance,updateHealthRisks} from '../domain/lifeServices.ts';
 import {advanceFamilyLife} from '../domain/familyLife.ts';
 import {randomEventAllowed,eventWeight,meaningfulChoice} from '../domain/eventPacing.ts';
@@ -158,6 +160,7 @@ export function advanceSingleMonth(
 
   advanceHousehold(state);
   advanceFamilyLife(state);
+  settleLegal(state);
   advanceAssets(state);
   const club=clubSkill(state.player.education.currentEnrollment?.club);if(club)state=addSkillXp(state,club,35);
   maintainAssets(state);
@@ -447,7 +450,7 @@ export function advanceSingleMonth(
     const baseLivingSatang = Math.round(
       thbToSatang(baseLivingThb) * prov.costMultiplier * (state.world.costOfLivingIndex / 100)
     );
-    const fullLivingSatang=housingCost(state,baseLivingSatang);
+    const fullLivingSatang=confined(state)?thbToSatang(500):housingCost(state,Math.round(baseLivingSatang*.9))+transportCost(state);
     const support=isYoungStudent&&state.social.relationships.some(r=>r.alive&&(r.relation==='FATHER'||r.relation==='MOTHER'))&&householdSpend(state,Math.floor(fullLivingSatang/2))?Math.floor(fullLivingSatang/2):0;
     const livingSatang=fullLivingSatang-support;
     state.finance = recordLedgerTransaction(state.finance, {
@@ -554,14 +557,14 @@ export function advanceSingleMonth(
 
   // Step 5: Select & Queue Event (deterministic priority + id sort, seeded selection)
   ensureContextPeople(state);
-  const school = schoolMilestone(state, remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
+  const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
   if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
   const eventRoll = nextRng(state.rngStates.event);
   state.rngStates.event = eventRoll.nextState;
   const triggerThreshold = ageYears < 6 ? 0.08 : 0.24;
 
-  if (!school && randomEventAllowed(state) && eventRoll.value < triggerThreshold) {
-    const eligible = LIFE_EVENTS.filter((evt) => {
+  if (!school && !confined(state) && randomEventAllowed(state) && eventRoll.value < triggerThreshold) {
+    const eligible = [...LIFE_EVENTS,...contextEvents(state)].filter((evt) => {
       if(!eligibleContext(state,evt)||!meaningfulChoice(evt))return false;
       if (evt.weight <= 0) return false;
       if (evt.unique && state.triggeredUniqueEvents.includes(evt.id)) return false;
@@ -609,7 +612,9 @@ export function advanceSingleMonth(
 
 export function eligibleContext(s:GameState,e:EventDefinition){
  const alive=s.social.relationships.filter(r=>r.alive),p=s.player;
- if(e.id==='evt.traffic_fine'&&!s.player.licenses?.includes('driver'))return false;
+ if(e.id==='evt.traffic_fine'&&(transportMode(s).mode!=='OWN'||!s.player.licenses?.includes('driver')))return false;
+ if(e.id==='evt.chain_crossroad_1'&&!s.player.employment?.careerId.includes('software'))return false;
+ if(e.id==='evt.v3.school_absence'&&(s.player.education.currentEnrollment?.attendance??100)>=90)return false;
  if(e.id==='evt.lottery_luck')return false; // no ticket purchasing mechanic yet
  if(e.id==='evt.tax_refund'&&s.finance.taxYearSummary.withheldTaxSatang<=0)return false;
  if(e.id==='evt.flood_rainy'&&![5,6,7,8,9].includes(s.simulationMonth%12))return false;

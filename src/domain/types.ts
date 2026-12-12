@@ -122,6 +122,9 @@ export interface Person {
   pensionSatang?:number;
   interviewPrep?:{careerId:string;month:number;bonus:number};
   legalHistory?: {month:number;title:string;fineSatang:number}[];
+  legalCase?:{kind:'CIVIL'|'CRIMINAL';dueMonth:number;lawyer:boolean;claimSatang:number};
+  custodyUntil?:number;
+  transport?:{mode:'PUBLIC'|'WALK'|'OWN';assetId?:string};
   creator?: Record<string,{followers:number;posts:number;lastPostYear:number;incomeSatang:number;lastPostMonth?:number;topic?:string;sponsorUntil?:number;reputation?:number}>;
   workHistory: WorkHistoryRecord[];
   govService?: GovernmentServiceRecord;
@@ -384,6 +387,11 @@ export interface EventEffect {
   meetPerson?:RelationshipEdge;
   relationshipChange?: {personId:string;delta:number};
   attendanceDelta?:number;
+  assetChange?:{id:string;conditionDelta:number};
+  businessChange?:{stockDelta?:number;marketingDelta?:number;balanceDelta?:number};
+  freelanceReputationDelta?:number;
+  legalCaseStart?:{kind:'CIVIL'|'CRIMINAL';claimSatang:number};
+  childSupportId?:string;
   performanceDelta?:number;
   condition?:{id:string;name:string;months:number;costSatang:number};
   financialRelief?: 'FAMILY'|'FRUGAL'|'BANK'|'ACCEPT';
