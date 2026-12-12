@@ -39,6 +39,12 @@ export const SKILL_DEFINITIONS: ReadonlyArray<{ id: string; nameTh: string; cate
   { id: 'skill.cooking', nameTh: 'ทำอาหาร', category: 'วิชาชีพ' },
   { id: 'skill.mechanic', nameTh: 'ช่างยนต์', category: 'วิชาชีพ' },
   { id: 'skill.finance', nameTh: 'การเงิน', category: 'วิชาชีพ' },
+  { id: 'skill.volleyball', nameTh: 'วอลเลย์บอล', category: 'กีฬา' },
+  { id: 'skill.badminton', nameTh: 'แบดมินตัน', category: 'กีฬา' },
+  { id: 'skill.tennis', nameTh: 'เทนนิส', category: 'กีฬา' },
+  { id: 'skill.athletics', nameTh: 'กรีฑา', category: 'กีฬา' },
+  { id: 'skill.golf', nameTh: 'กอล์ฟ', category: 'กีฬา' },
+  { id: 'skill.karate', nameTh: 'คาราเต้', category: 'กีฬา' },
 ];
 
 export const EDUCATION_PROGRAMS: readonly EducationProgram[] = [

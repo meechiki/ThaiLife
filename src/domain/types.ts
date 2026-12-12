@@ -112,6 +112,7 @@ export interface Person {
   annualActivityCounts?: {year:number;counts:Record<string,number>};
   routines?: Record<string,TrainingRoutine>;
   favoriteActivities?:string[];
+  sportsRecord?:Record<string,{rank:number;medals:number[];matches:number}>;
   datingPreference?:'MALE'|'FEMALE'|'ANY';
   pregnancy?:{partnerId:string;dueMonth:number;carrier:'PLAYER'|'PARTNER'};
   achievements?:{month:number;name:string;skillId:string;result:string}[];
