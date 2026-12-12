@@ -173,3 +173,6 @@ select:focus-visible {
 .schedule-fill {height:100%;background-image:repeating-linear-gradient(90deg,transparent 0 7px,#00000016 7px 8px);}
 
 .stat-button{background:none;border:0;color:inherit;cursor:pointer;padding:2px 0;text-align:left;min-width:0}.age-stack{display:flex;flex-direction:column;min-width:0;gap:2px}.age-stack .age-button{width:100%;flex:1}.age-stack select{font-size:10px;text-align:center;background:#fff4df;color:#46372e;border:1px solid #6c5846;max-width:100%;padding:0 2px}
+
+/* Original pixel illustrations with consistent spacing and legible mobile targets. */
+.pixel-icon{display:block;flex:none;image-rendering:pixelated;max-width:100%;height:auto;filter:drop-shadow(0 2px 0 #4b38251c)}.pixel-icon-fallback{display:inline-flex;align-items:center;justify-content:center;min-height:32px}.activity-tile{min-height:90px}.menu-row{min-height:48px;gap:10px}.menu-icon{display:inline-flex;align-items:center;justify-content:center;flex:none;width:44px}.pixel-btn:focus-visible,.activity-tile:focus-visible,.menu-row:focus-visible{outline:3px solid #b9872b;outline-offset:2px}.decision-choice:focus-visible{outline:3px solid #b9872b}.pixel-card select{max-width:100%;min-height:36px}

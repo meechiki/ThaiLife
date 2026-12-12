@@ -1,3 +1,4 @@
+import {randomEventAllowed,eventWeight,meaningfulChoice} from '../domain/eventPacing.ts';
 import {assessTerm,openIssues} from '../domain/academic.ts';
 import {clubSkill} from '../domain/clubs.ts';
 import {housingCost,settleRent} from '../domain/housing.ts';
@@ -233,7 +234,7 @@ export function advanceSingleMonth(
       }
 
       if(enroll.monthsCompleted===previousMonths)enroll.gpa=previousGpa;
-      if(enroll.monthsCompleted>previousMonths){const issue=assessTerm(enroll);if(issue){state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EDUCATION',title:'ผลการเรียนค้าง '+issue,detail:'ต้องแก้ผลการเรียนก่อนสำเร็จการศึกษา'});domainEvents.push({type:'EDUCATION',message:'ผลการเรียนค้าง '+issue});}}
+      if(enroll.monthsCompleted>previousMonths&&ageYears>=12){const issue=assessTerm(enroll);if(issue){state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EDUCATION',title:'ผลการเรียนค้าง '+issue,detail:'ต้องแก้ผลการเรียนก่อนสำเร็จการศึกษา'});domainEvents.push({type:'EDUCATION',message:'ผลการเรียนค้าง '+issue});}}
       // Outstanding results block graduation until resolved. Avoid repeated failed terms after completing the course duration.
       if(enroll.monthsCompleted>prog.durationMonths)enroll.monthsCompleted=prog.durationMonths;
       if (enroll.monthsCompleted >= prog.durationMonths && openIssues(enroll).length===0) {
@@ -548,11 +549,11 @@ export function advanceSingleMonth(
   if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
   const eventRoll = nextRng(state.rngStates.event);
   state.rngStates.event = eventRoll.nextState;
-  const triggerThreshold = ageYears < 6 ? 0.12 : 0.28;
+  const triggerThreshold = ageYears < 6 ? 0.08 : 0.24;
 
-  if (!school && eventRoll.value < triggerThreshold) {
+  if (!school && randomEventAllowed(state) && eventRoll.value < triggerThreshold) {
     const eligible = LIFE_EVENTS.filter((evt) => {
-      if(!eligibleContext(state,evt))return false;
+      if(!eligibleContext(state,evt)||!meaningfulChoice(evt))return false;
       if (evt.weight <= 0) return false;
       if (evt.unique && state.triggeredUniqueEvents.includes(evt.id)) return false;
       if (ageYears < evt.minAgeYears || ageYears > evt.maxAgeYears) return false;
@@ -564,7 +565,7 @@ export function advanceSingleMonth(
       return true;
     }).sort((a, b) => b.priority - a.priority || a.id.localeCompare(b.id));
 
-    const picked = pickWeighted<EventDefinition>(state.rngStates.event, eligible, (e) => e.weight);
+    const picked = pickWeighted<EventDefinition>(state.rngStates.event, eligible, (e) => eventWeight(state,e));
     state.rngStates.event = picked.nextState;
 
     if (picked.item) {
@@ -599,6 +600,9 @@ export function advanceSingleMonth(
 
 export function eligibleContext(s:GameState,e:EventDefinition){
  const alive=s.social.relationships.filter(r=>r.alive),p=s.player;
+ if(e.id==='evt.lottery_luck')return false; // no ticket purchasing mechanic yet
+ if(e.id==='evt.tax_refund'&&s.finance.taxYearSummary.withheldTaxSatang<=0)return false;
+ if(e.id==='evt.flood_rainy'&&![5,6,7,8,9].includes(s.simulationMonth%12))return false;
  if(e.id==='evt.old_friend_reunion'&&!alive.some(r=>r.relation==='FRIEND'))return false;
  if(e.id==='evt.v3.gift_watch'&&!p.education.transcripts.some(t=>t.graduated&&s.simulationMonth-t.completedMonth<=12))return false;
  if(e.id==='evt.economy_downturn'&&s.world.economyIndex>=97)return false;
