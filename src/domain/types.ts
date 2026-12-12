@@ -107,6 +107,7 @@ export interface Person {
   };
   skills: Record<string, { xp: number; level: number }>;
   employment?: EmploymentContract;
+  careerExtras?: CareerExtras;
   workHistory: WorkHistoryRecord[];
   govService?: GovernmentServiceRecord;
   health: {
@@ -119,6 +120,16 @@ export interface Person {
   causeOfDeathKey?: string;
 }
 
+export interface CareerExtras {
+  partTime?: { jobId:string; startedMonth:number };
+  freelance?: { jobId:string; acceptedMonth:number };
+  business?: { businessId:string; startedMonth:number; manager:boolean };
+  freelanceCompleted:number;
+  freelanceReputation:number;
+  workActionsMonth?:number;
+  workActions?:string[];
+}
+export type CareerAction = 'START_PARTTIME'|'QUIT_PARTTIME'|'ACCEPT_FREELANCE'|'CANCEL_FREELANCE'|'OPEN_BUSINESS'|'CLOSE_BUSINESS'|'HIRE_MANAGER'|'FIRE_MANAGER'|'WORK_HARD'|'REST'|'ASK_RAISE';
 export interface EnrollmentRecord {
   programId: string;
   enrolledMonth: number;
@@ -197,6 +208,8 @@ export interface WorldState {
 export type LedgerCategory =
   | 'INITIAL'
   | 'SALARY'
+  | 'FREELANCE'
+  | 'BUSINESS'
   | 'ALLOWANCE'
   | 'TAX'
   | 'SSO'
@@ -330,6 +343,8 @@ export interface EducationProgram {
   schoolType?: string;
   track?: string;
   qualificationId?: string;
+  studyHoursPerWeek?:number;
+  field?:string;
 }
 
 export interface CareerLevel {
@@ -421,6 +436,7 @@ export type GameCommand =
   | { type: 'RESOLVE_EVENT_CHOICE'; commandId: string; actorId: string; eventInstanceId: string; choiceId: string; expectedRevision: number }
   | { type: 'ENROLL_EDUCATION'; commandId: string; actorId: string; programId: string; useStudentLoan: boolean; fundingSource?: 'FAMILY' | 'SELF' | 'SCHOLARSHIP'; expectedRevision: number }
   | { type: 'INTERACT_RELATIONSHIP'; commandId: string; actorId: string; personId: string; action: RelationshipAction; amountSatang?: number; expectedRevision: number }
+  | { type:'CAREER_ACTION'; commandId:string; actorId:string; expectedRevision:number; action:CareerAction; targetId?:string }
   | { type: 'APPLY_JOB'; commandId: string; actorId: string; careerId: string; expectedRevision: number }
   | { type: 'RESIGN_JOB'; commandId: string; actorId: string; expectedRevision: number }
   | { type: 'TAKE_GOV_EXAM'; commandId: string; actorId: string; examId: string; expectedRevision: number };

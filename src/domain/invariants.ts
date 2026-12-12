@@ -66,6 +66,7 @@ export function computeSimpleStateHash(state: GameState): string {
     skills: state.player.skills,
     completedDegrees: state.player.education.completedDegreeIds,
     employment: state.player.employment,
+    careerExtras: state.player.careerExtras,
     govService: state.player.govService,
     pendingEventIds: state.pendingEvents.map((e) => e.eventId),
   });

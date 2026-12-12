@@ -1,0 +1,16 @@
+import { EDUCATION_PROGRAMS } from '../content/education.ts';
+import { PART_TIME,FREELANCE,BUSINESSES } from '../content/careerExtras.ts';
+import type { GameState,CareerExtras } from './types.ts';
+export function careerExtras(s:GameState):CareerExtras {return s.player.careerExtras??{freelanceCompleted:0,freelanceReputation:50};}
+export function scheduleLoad(s:GameState){
+ const e=careerExtras(s), program=EDUCATION_PROGRAMS.find(p=>p.id===s.player.education.currentEnrollment?.programId);
+ const study=program?(program.studyHoursPerWeek??(program.level==='KINDERGARTEN'?20:program.level==='PRIMARY'?25:['LOWER_SEC','UPPER_SEC','VOCATIONAL','HIGHER_VOCATIONAL'].includes(program.level)?35:30)):0;
+ const main=s.player.employment||s.player.govService?40:0;
+ const part=PART_TIME.find(p=>p.id===e.partTime?.jobId)?.hours??0;
+ const freelance=FREELANCE.find(p=>p.id===e.freelance?.jobId)?.hours??0;
+ const business=BUSINESSES.find(p=>p.id===e.business?.businessId)?.hours??0;
+ const businessHours=e.business?.manager?Math.ceil(business/3):business;
+ const commute=(study?3:0)+(main?5:0)+(part?2:0);
+ const total=study+main+part+freelance+businessHours+commute;
+ return {study,main,part,freelance,business:businessHours,commute,total,ratio:Math.min(1,total/70),overload:Math.max(0,total-55),label:total>=70?'หนักเกินไป':total>=56?'ตารางแน่น':total>=42?'ค่อนข้างยุ่ง':total>=21?'สมดุล':'ว่างมาก'};
+}

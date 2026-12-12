@@ -152,7 +152,7 @@ export function App() {
           onApplyJob={careerId=>runCommand({type:'APPLY_JOB',...commandBase(),careerId})}
           onTakeGovExam={examId=>runCommand({type:'TAKE_GOV_EXAM',...commandBase(),examId})}
           onResign={()=>runCommand({type:'RESIGN_JOB',...commandBase()})}
-          onApplyActivity={activityId=>runCommand({type:'APPLY_ACTIVITY',...commandBase(),activityId})}/>}
+          onCareerAction={(action,targetId)=>runCommand({type:'CAREER_ACTION',...commandBase(),action,targetId})}/>}
         {activeTab === 'SKILLS' && <SkillsPanel state={state}/>}
         {activeTab === 'FINANCE' && <FinancePanel state={state} />}
         {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}

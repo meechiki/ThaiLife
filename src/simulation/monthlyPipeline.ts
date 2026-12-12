@@ -1,3 +1,4 @@
+import { settleCareerMonth } from './careerEconomy.ts';
 import { MAX_SKILL_XP, XP_PER_LEVEL, talentMultiplier } from '../domain/skills.ts';
 import { advanceHousehold, householdSpend } from '../domain/family.ts';
 import { schoolMilestone } from './educationStage.ts';
@@ -138,6 +139,7 @@ export function advanceSingleMonth(
   state.world.unemploymentRate = Math.max(0.008, Math.min(0.08, 0.015 + (100 - state.world.economyIndex) * 0.001));
 
   advanceHousehold(state);
+  const sideIncome=settleCareerMonth(state,domainEvents);
 
   // Step 4a: Education progress & graduation
   if (state.player.education.currentEnrollment) {
@@ -357,8 +359,9 @@ export function advanceSingleMonth(
   }
 
   // Tax & SSO/GPF deduction
-  if (monthlyGrossSatang > 0) {
-    const ssoSatang = calculateMonthlySsoOrGpfSatang(monthlyGrossSatang, isGov);
+  if (monthlyGrossSatang + sideIncome.extraGross > 0) {
+    const ssoSatang = calculateMonthlySsoOrGpfSatang(monthlyGrossSatang + (isGov?0:sideIncome.wageGross), isGov);
+    monthlyGrossSatang += sideIncome.extraGross;
     const taxSatang = calculateMonthlyThaiIncomeTaxSatang(monthlyGrossSatang, ssoSatang);
 
     state.finance.taxYearSummary.grossIncomeSatang += monthlyGrossSatang;

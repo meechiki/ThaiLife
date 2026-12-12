@@ -1,3 +1,4 @@
+import { sortCareers,careerMatchesStudy } from '../../domain/careerRecommendations.ts';
 import { PRIVATE_CAREERS } from '../../content/careers.ts';
 import { hasEquivalentDegree } from '../../content/education.ts';
 import { GOV_EXAMS, GOV_RANK_TREES } from '../../content/government.ts';
@@ -156,7 +157,7 @@ export function CareerPanel({ state, section, busy=false, onApplyJob, onTakeGovE
         <h2 className="text-base font-bold mb-2">ตลาดงานเอกชน (Career Tree)</h2>
         <div className="space-y-2">
           {ageYears<18&&<p className="text-sm text-[var(--text-muted)]">เปิดรับสมัครเมื่ออายุ 18 ปีขึ้นไป</p>}
-          {ageYears>=18&&PRIVATE_CAREERS.map((career) => {
+          {ageYears>=18&&sortCareers(state,PRIVATE_CAREERS).map((career) => {
             const degOk = career.requiredDegreeIds.every((r) =>
               hasEquivalentDegree(state.player.education.completedDegreeIds, r)
             );
@@ -170,7 +171,7 @@ export function CareerPanel({ state, section, busy=false, onApplyJob, onTakeGovE
                 className="p-2.5 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] flex flex-wrap justify-between items-center gap-2"
               >
                 <div>
-                  <div className="text-sm font-bold">{career.nameTh}</div>
+                  <div className="text-sm font-bold">{career.nameTh}</div>{careerMatchesStudy(state,career)&&<p className="text-xs text-[var(--accent-green)]">ตรงกับสายที่เรียน</p>}
                   <div className="text-xs text-[var(--text-muted)]">
                     เงินเดือนเริ่มต้น {formatThb(career.levels[0].monthlySalarySatang)} · {skillOk ? 'ทักษะถึงเกณฑ์' : 'ต้องฝึกทักษะเพิ่มเติม'}
                   </div>

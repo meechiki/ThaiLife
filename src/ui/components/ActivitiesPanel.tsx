@@ -14,7 +14,7 @@ export function ActivitiesPanel({state,onApplyActivity,busy=false,initialGroup}:
  const age=getAgeInYears(state.simulationMonth,state.player.birthMonth);
  const selected=groups.find(g=>g.id===group);
  const injured=state.player.health.conditions.some(c=>c.blocksPhysicalActivities);
- const available=ACTIVITIES.filter(a=>age>=a.minAgeYears&&age<=a.maxAgeYears);
+ const available=ACTIVITIES.filter(a=>a.category!=='WORK'&&age>=a.minAgeYears&&age<=a.maxAgeYears);
  const matches=(a:ActivityDefinition,g:typeof groups[number])=>g.id==='MUSIC'?musicIds.includes(a.skillXp?.skillId??''):g.id==='ART'?a.category==='MUSIC_ART'&&!musicIds.includes(a.skillXp?.skillId??''):(g.categories as readonly string[]).includes(a.category);
  const items=selected?available.filter(a=>matches(a,selected)).sort((a,b)=>selected.id==='MUSIC'?order(a)-order(b):0):[];
  return <section className="pixel-card p-3 sm:p-4 space-y-3">

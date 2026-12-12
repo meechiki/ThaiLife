@@ -1,3 +1,5 @@
+import { PART_TIME,FREELANCE,BUSINESSES,MANAGER_MONTHLY_COST } from '../content/careerExtras.ts';
+import { careerExtras,scheduleLoad } from '../domain/careerLoad.ts';
 import { discoveryText } from '../domain/skills.ts';
 import { SKILL_DEFINITIONS } from '../content/education.ts';
 import { ensureHousehold, householdCanFund, householdSpend, isGuardian } from '../domain/family.ts';
@@ -91,6 +93,8 @@ export function executeCommand(currentState: GameState, command: GameCommand): C
       return handleRelationship(currentState, command);
     case 'ENROLL_EDUCATION':
       return handleEnrollEducation(currentState, command);
+    case 'CAREER_ACTION':
+      return handleCareerAction(currentState,command);
     case 'APPLY_JOB':
       return handleApplyJob(currentState, command);
     case 'RESIGN_JOB':
@@ -628,4 +632,61 @@ function handleRelationship(currentState:GameState, command:Extract<GameCommand,
  const next=applyStatDelta(state,'happiness',delta>0?(used===0?2:1):0);
  next.revision+=1;
  return succeed(next,command.commandId,message,[{type:'RELATIONSHIP',message}]);
+}
+
+function handleCareerAction(current:GameState,cmd:Extract<GameCommand,{type:'CAREER_ACTION'}>):CommandResult{
+ const state=structuredClone(current), age=getAgeInYears(state.simulationMonth,state.player.birthMonth);
+ const e=state.player.careerExtras=careerExtras(state);
+ let message='';
+ const record=(title:string,org:string,start:number,reason:'RESIGNED'|'LAID_OFF'='RESIGNED')=>state.player.workHistory.push({title,organization:org,startedMonth:start,endedMonth:state.simulationMonth,endReason:reason});
+ switch(cmd.action){
+  case 'START_PARTTIME':{
+   const j=PART_TIME.find(j=>j.id===cmd.targetId);if(!j)return fail('NOT_FOUND','ไม่พบงาน');
+   if(age<j.minAge)return fail('AGE_REQUIREMENT_NOT_MET','ต้องอายุ 15 ปีขึ้นไป');
+   if(state.player.govService)return fail('INVALID_STATE','งานเสริมระหว่างรับราชการต้องได้รับอนุญาต เกมยังไม่รองรับ');
+   if(e.partTime)return fail('INVALID_STATE','มีงานพาร์ทไทม์อยู่แล้ว');
+   e.partTime={jobId:j.id,startedMonth:state.simulationMonth};message='เริ่มงานพาร์ทไทม์ '+j.name;break;
+  }
+  case 'QUIT_PARTTIME':{
+   if(!e.partTime)return fail('INVALID_STATE','ยังไม่มีงานพาร์ทไทม์');
+   const j=PART_TIME.find(j=>j.id===e.partTime?.jobId);record('พาร์ทไทม์ '+(j?.name??e.partTime.jobId),j?.name??'นายจ้าง',e.partTime.startedMonth);e.partTime=undefined;message='ลาออกจากงานพาร์ทไทม์';break;
+  }
+  case 'ACCEPT_FREELANCE':{
+   const j=FREELANCE.find(j=>j.id===cmd.targetId);if(!j)return fail('NOT_FOUND','ไม่พบงาน');
+   if(age<j.minAge)return fail('AGE_REQUIREMENT_NOT_MET','อายุไม่ถึงเกณฑ์');
+   if(state.player.govService)return fail('INVALID_STATE','งานเสริมระหว่างรับราชการต้องได้รับอนุญาต เกมยังไม่รองรับ');
+   if(e.freelance)return fail('INVALID_STATE','มีงานที่รอส่งอยู่แล้ว');
+   if(j.skill&&(state.player.skills[j.skill]?.level??0)<(j.minLevel??0))return fail('MISSING_PREREQUISITE','ต้องฝึกทักษะเพิ่มเติม');
+   e.freelance={jobId:j.id,acceptedMonth:state.simulationMonth};message='รับงาน '+j.name+' รอส่งงานเมื่อเวลาเดิน';break;
+  }
+  case 'CANCEL_FREELANCE':if(!e.freelance)return fail('INVALID_STATE','ไม่มีงานที่รับไว้');e.freelance=undefined;e.freelanceReputation=Math.max(0,e.freelanceReputation-3);message='ยกเลิกงานฟรีแลนซ์';break;
+  case 'OPEN_BUSINESS':{
+   const j=BUSINESSES.find(j=>j.id===cmd.targetId);if(!j)return fail('NOT_FOUND','ไม่พบกิจการ');
+   if(age<18)return fail('AGE_REQUIREMENT_NOT_MET','เกมกำหนดให้เปิดกิจการได้เมื่ออายุ 18 ปี');
+   if(state.player.govService)return fail('INVALID_STATE','ยังไม่รองรับการขออนุญาตประกอบธุรกิจระหว่างรับราชการ');
+   if(e.business)return fail('INVALID_STATE','มีธุรกิจอยู่แล้ว');
+   if(state.finance.cashSatang<thbToSatang(j.capital))return fail('INSUFFICIENT_FUNDS','เงินลงทุนไม่พอ');
+   state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'BUSINESS',amountSatang:-thbToSatang(j.capital),sourceId:j.id,description:'เงินลงทุน '+j.name,txSeq:30000+state.revision});
+   e.business={businessId:j.id,startedMonth:state.simulationMonth,manager:false};message='เปิดกิจการ '+j.name;break;
+  }
+  case 'CLOSE_BUSINESS':if(!e.business)return fail('INVALID_STATE','ไม่มีกิจการ');record('เจ้าของกิจการ',BUSINESSES.find(j=>j.id===e.business?.businessId)?.name??e.business.businessId,e.business.startedMonth);e.business=undefined;message='ปิดกิจการ';break;
+  case 'HIRE_MANAGER':if(!e.business||e.business.manager)return fail('INVALID_STATE','ไม่สามารถจ้างผู้จัดการได้');if(state.finance.cashSatang<thbToSatang(MANAGER_MONTHLY_COST))return fail('INSUFFICIENT_FUNDS','เงินไม่พอจ้างผู้จัดการ');e.business.manager=true;message='จ้างผู้จัดการดูแลกิจการ';break;
+  case 'FIRE_MANAGER':if(!e.business?.manager)return fail('INVALID_STATE','ยังไม่มีผู้จัดการ');e.business.manager=false;message='ยกเลิกการจ้างผู้จัดการ';break;
+  case 'WORK_HARD':case 'REST':case 'ASK_RAISE':{
+   const job=state.player.employment??state.player.govService;if(!job)return fail('INVALID_STATE','ยังไม่มีงานประจำ');
+   if(cmd.action==='ASK_RAISE'&&!state.player.employment)return fail('INVALID_STATE','เงินเดือนราชการขึ้นตามระเบียบ');
+   if(e.workActionsMonth!==state.simulationMonth){e.workActionsMonth=state.simulationMonth;e.workActions=[];}
+   if(e.workActions?.includes(cmd.action))return fail('MONTHLY_LIMIT_REACHED','ทำรายการนี้แล้วในรอบนี้');
+   (e.workActions??=[]).push(cmd.action);
+   if(cmd.action==='WORK_HARD'){job.performanceScore=Math.min(100,job.performanceScore+8);state.player.stats.primary.stress.base=Math.min(100,state.player.stats.primary.stress.base+5);message='ตั้งใจทำงาน ผลงานดีขึ้น';}
+   else if(cmd.action==='REST'){state.player.stats.primary.stress.base=Math.max(0,state.player.stats.primary.stress.base-12);state.player.health.fatigue=Math.max(0,state.player.health.fatigue-15);message='ลาพักผ่อน';}
+   else{const emp=state.player.employment!;const r=nextRng(state.rngStates.npc);state.rngStates.npc=r.nextState;if(emp.performanceScore>=80&&state.simulationMonth-emp.startedMonth>=12&&r.value<.5){emp.monthlySalarySatang=Math.round(emp.monthlySalarySatang*1.05);message='ได้รับการปรับเงินเดือน';}else message='ยังไม่ได้รับการปรับเงินเดือน';}
+   break;
+  }
+ }
+ if(!message)return fail('INVALID_STATE','คำสั่งไม่ถูกต้อง');
+ if(scheduleLoad(state).total>112)return fail('INVALID_STATE','ตารางชีวิตเต็มเกินกว่าที่จะจัดสรรเวลาได้');
+ state.timeline=prependTimeline(state.timeline,{id:'career-action-'+cmd.commandId,month:state.simulationMonth,ageYears:age,type:'CAREER',title:message,detail:''});
+ state.revision++;
+ return succeed(state,cmd.commandId,message,[{type:'CAREER',message}]);
 }

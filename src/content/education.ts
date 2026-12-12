@@ -178,6 +178,15 @@ export const EDUCATION_PROGRAMS: readonly EducationProgram[] = [
   {"id":"edu.military_nursing","nameTh":"วิทยาลัยพยาบาลเหล่าทัพ / ตำรวจ","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":350000,"minAgeYears":18,"maxAgeYears":25,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":65,"allowsStudentLoan":true,"qualificationId":"edu.military_nursing","schoolType":"เฉพาะทาง"},
   {"id":"edu.nursing_assistant","nameTh":"หลักสูตรผู้ช่วยพยาบาล","level":"SPECIALIZED","durationMonths":12,"monthlyTuitionSatang":300000,"minAgeYears":18,"maxAgeYears":55,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":35,"allowsStudentLoan":false,"qualificationId":"edu.nursing_assistant","schoolType":"เฉพาะทาง"},
   {"id":"edu.merchant_marine","nameTh":"หลักสูตรการเดินเรือ","level":"SPECIALIZED","durationMonths":36,"monthlyTuitionSatang":450000,"minAgeYears":18,"maxAgeYears":30,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":50,"allowsStudentLoan":true,"qualificationId":"edu.merchant_marine","schoolType":"เฉพาะทาง"},
+  {"id":"edu.bachelor_computer_eng","nameTh":"ปริญญาตรี วิศวกรรมคอมพิวเตอร์","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":450000,"minAgeYears":18,"maxAgeYears":70,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":30,"allowsStudentLoan":true,"qualificationId":"edu.bachelor_gov","field":"TECH","studyHoursPerWeek":30},
+  {"id":"edu.bachelor_computer_science","nameTh":"ปริญญาตรี วิทยาการคอมพิวเตอร์","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":350000,"minAgeYears":18,"maxAgeYears":70,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":30,"allowsStudentLoan":true,"qualificationId":"edu.bachelor_gov","field":"TECH","studyHoursPerWeek":30},
+  {"id":"edu.bachelor_accounting","nameTh":"ปริญญาตรี บัญชี","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":350000,"minAgeYears":18,"maxAgeYears":70,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":30,"allowsStudentLoan":true,"qualificationId":"edu.bachelor_gov","field":"BUSINESS","studyHoursPerWeek":30},
+  {"id":"edu.bachelor_law","nameTh":"ปริญญาตรี นิติศาสตร์","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":350000,"minAgeYears":18,"maxAgeYears":70,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":30,"allowsStudentLoan":true,"qualificationId":"edu.bachelor_gov","field":"LAW","studyHoursPerWeek":30},
+  {"id":"edu.bachelor_engineering","nameTh":"ปริญญาตรี วิศวกรรมศาสตร์","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":450000,"minAgeYears":18,"maxAgeYears":70,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":30,"allowsStudentLoan":true,"qualificationId":"edu.bachelor_gov","field":"ENGINEERING","studyHoursPerWeek":30},
+  {"id":"edu.bachelor_business","nameTh":"ปริญญาตรี บริหารธุรกิจ","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":350000,"minAgeYears":18,"maxAgeYears":70,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":30,"allowsStudentLoan":true,"qualificationId":"edu.bachelor_gov","field":"BUSINESS","studyHoursPerWeek":30},
+  {"id":"edu.bachelor_education","nameTh":"ปริญญาตรี ครุศาสตร์ / ศึกษาศาสตร์","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":350000,"minAgeYears":18,"maxAgeYears":70,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":30,"allowsStudentLoan":true,"qualificationId":"edu.bachelor_gov","field":"EDUCATION","studyHoursPerWeek":30},
+  {"id":"edu.bachelor_open","nameTh":"ปริญญาตรี มหาวิทยาลัยเปิด / ทางไกล","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":180000,"minAgeYears":18,"maxAgeYears":70,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":30,"allowsStudentLoan":true,"qualificationId":"edu.bachelor_gov","field":"GENERAL","studyHoursPerWeek":10},
+  {"id":"edu.bachelor_weekend","nameTh":"ปริญญาตรี มหาวิทยาลัยภาคพิเศษ เสาร์–อาทิตย์","level":"BACHELOR","durationMonths":48,"monthlyTuitionSatang":350000,"minAgeYears":18,"maxAgeYears":70,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":30,"allowsStudentLoan":true,"qualificationId":"edu.bachelor_gov","field":"GENERAL","studyHoursPerWeek":15},
 ];
 
 export function hasEquivalentDegree(completedIds: readonly string[], requiredId: string): boolean {
@@ -186,7 +195,7 @@ export function hasEquivalentDegree(completedIds: readonly string[], requiredId:
   if(equivalent.includes(requiredId))return true;
   if(requiredId==='edu.upper_sec' && equivalent.includes('edu.vocational'))return true;
   // Bachelor equivalent: rajabhat/private counts as bachelor_gov for jobs/master if needed
-  if (requiredId === 'edu.bachelor_gov' && completedIds.includes('edu.bachelor_rajabhat')) {
+  if (requiredId === 'edu.bachelor_gov' && completedIds.some(id=>EDUCATION_PROGRAMS.find(p=>p.id===id)?.level==='BACHELOR')) {
     return true;
   }
   if (requiredId === 'edu.upper_sec' && completedIds.includes('edu.vocational')) {
