@@ -50,3 +50,8 @@ export function lifeCalendar(month:number,birthMonth:number){
  const birthday=month>=birthMonth&&(month-birthMonth)%12===0;
  return {...date,season,holidays:holidays[m]??[],birthday};
 }
+
+/** Existing NPC ages are month-precise; do not invent dates or mutate saves. */
+export function npcBirthdays<T extends {alive:boolean;ageMonths:number;relation:string}>(people:readonly T[]):T[]{
+ return people.filter(p=>p.alive&&p.relation!=='PET'&&Number.isInteger(p.ageMonths)&&p.ageMonths>=12&&p.ageMonths%12===0);
+}
