@@ -7,7 +7,7 @@ export function careerExtras(s:GameState):CareerExtras {return s.player.careerEx
 export function scheduleLoad(s:GameState){
  const e=careerExtras(s), program=EDUCATION_PROGRAMS.find(p=>p.id===s.player.education.currentEnrollment?.programId);
  const study=program?(program.studyHoursPerWeek??(program.level==='KINDERGARTEN'?20:program.level==='PRIMARY'?25:['LOWER_SEC','UPPER_SEC','VOCATIONAL','HIGHER_VOCATIONAL'].includes(program.level)?35:30)):0;
- const main=s.player.employment||s.player.govService?40:0;
+ const main=s.player.employment?(s.player.employment.hoursPerWeek??40):s.player.govService?40:0;
  const partHours=PART_TIME.find(p=>p.id===e.partTime?.jobId)?.hours??0;
  const part=getAgeInYears(s.simulationMonth,s.player.birthMonth)<18?Math.min(12,partHours):partHours;
  const freelance=FREELANCE.find(p=>p.id===e.freelance?.jobId)?.hours??0;
@@ -15,7 +15,7 @@ export function scheduleLoad(s:GameState){
  const businessHours=e.business?Math.max(3,Math.ceil(business*(e.business.branches??1)*(e.business.manager?.35:1)/(1+(e.business.employees??0)*.2))):0;
  const internship=e.internship?20:0;
  const commute=(study?3:0)+(main?5:0)+(part?2:0);
- const training=routineHours(s);
+ const training=routineHours(s)+(s.player.education.currentEnrollment?.club?3:0);
  const total=study+main+part+freelance+businessHours+commute+training+internship;
  return {study,main,part,freelance,business:businessHours,training,commute,internship,total,ratio:Math.min(1,total/70),overload:Math.max(0,total-55),label:total>=70?'หนักเกินไป':total>=56?'ตารางแน่น':total>=42?'ค่อนข้างยุ่ง':total>=21?'สมดุล':'ว่างมาก'};
 }

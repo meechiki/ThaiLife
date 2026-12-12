@@ -1,3 +1,4 @@
+import {lifeAction,ensureContextPeople} from '../domain/lifeContext.ts';
 import {financeAsset} from '../domain/assetCredit.ts';
 import {continueChild} from '../domain/legacy.ts';
 import {THAI_PROVINCES} from '../content/provinces.ts';
@@ -42,6 +43,7 @@ function prependTimeline(timeline: readonly TimelineEntry[], entry: TimelineEntr
 }
 
 function succeed(state: GameState, commandId: string, summary: string, domainEvents: DomainEvent[]): CommandResult {
+  if(state.phase==='ACTIVE')ensureContextPeople(state);
   const receipt: CommandReceipt = {
     commandId,
     revisionAfter: state.revision,
@@ -93,6 +95,7 @@ export function executeCommand(currentState: GameState, command: GameCommand): C
     case 'MOVE_PROVINCE':{const s=structuredClone(currentState),p=THAI_PROVINCES.find(x=>x.id===command.provinceId);if(!p||getAgeInYears(s.simulationMonth,s.player.birthMonth)<18||s.player.govService||s.player.education.currentEnrollment||s.player.employment)return fail('INVALID_STATE','ต้องจัดการภาระเรียนและงานก่อนย้าย');if(p.id===s.player.identity.currentProvinceId||s.finance.cashSatang<500000)return fail('INVALID_STATE','จังหวัดเดิมหรือเงินย้ายไม่พอ');s.player.identity.currentProvinceId=p.id;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'LIVING',amountSatang:-500000,sourceId:p.id,description:'ค่าเดินทางและย้ายที่อยู่',txSeq:72000+s.revision});s.timeline=prependTimeline(s.timeline,{id:'move-'+command.commandId,month:s.simulationMonth,ageYears:getAgeInYears(s.simulationMonth,s.player.birthMonth),type:'LIFE',title:'ย้ายไป '+p.nameTh,detail:''});s.revision++;return succeed(s,command.commandId,'ย้ายไป '+p.nameTh,[{type:'LIFE',message:'ย้ายที่อยู่สำเร็จ'}]);}
     case 'ASSET_TRADE':case 'MARKET_TRADE':return tradeAsset(currentState,command);
     case 'CREATOR_ACTION':{const s=structuredClone(currentState);const result=creatorAction(s,command);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
+    case 'LIFE_ACTION':{const s=structuredClone(currentState);const result=lifeAction(s,command.action,command.targetId);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
     case 'SOCIAL_ACTION':{const s=structuredClone(currentState);const result=socialAction(s,command);if(!result.ok)return fail('INVALID_STATE',result.message);s.revision++;return succeed(s,command.commandId,result.message,[{type:'LIFE',message:result.message}]);}
     case 'SET_ROUTINE':case 'SET_LIFESTYLE':case 'SET_DIET':case 'BANK_TRANSFER':
       return handleCoreCommand(currentState,command);
@@ -159,6 +162,7 @@ function handleResolveEventChoice(
 
   let state = structuredClone(currentState);
   const eff = choice.effects;
+  if(eff.meetPerson&&!state.social.relationships.some(r=>r.personId===eff.meetPerson!.personId))state.social.relationships.push(structuredClone(eff.meetPerson));
   if(eff.giftAssetId){const a=ASSET_OFFERS.find(a=>a.id===eff.giftAssetId);if(a)acquireAsset(state,a,'gift-'+pending.eventInstanceId,'GIFT');}
   if(eff.relationshipChange){const r=state.social.relationships.find(r=>r.personId===eff.relationshipChange!.personId&&r.alive);if(r)r.affinity=Math.max(-100,Math.min(100,r.affinity+eff.relationshipChange.delta));}
   if(eff.attendanceDelta&&state.player.education.currentEnrollment)state.player.education.currentEnrollment.attendance=Math.max(0,Math.min(100,state.player.education.currentEnrollment.attendance+eff.attendanceDelta));

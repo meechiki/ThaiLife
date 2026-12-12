@@ -1,3 +1,4 @@
+import {ensureContextPeople,socialEncounter} from '../domain/lifeContext.ts';
 import {maintainAssets} from '../domain/assetCredit.ts';
 import {advanceCreator} from '../domain/creator.ts';
 import {ASSET_OFFERS,acquireAsset} from '../domain/assetInventory.ts';
@@ -531,7 +532,8 @@ export function advanceSingleMonth(
   }
 
   // Step 5: Select & Queue Event (deterministic priority + id sort, seeded selection)
-  const school = schoolMilestone(state, remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter);
+  ensureContextPeople(state);
+  const school = schoolMilestone(state, remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
   if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
   const eventRoll = nextRng(state.rngStates.event);
   state.rngStates.event = eventRoll.nextState;

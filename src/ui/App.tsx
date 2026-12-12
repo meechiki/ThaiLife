@@ -157,7 +157,7 @@ export function App() {
           onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} onRoutine={(activityId,days,minutes)=>runCommand({type:'SET_ROUTINE',...commandBase(),activityId,days,minutes})} onDiet={diet=>runCommand({type:'SET_DIET',...commandBase(),diet})} /></div>
         {activeTab!=='LIFE' && activeTab!=='SETTINGS' && !current && <button type="button" className="journal-back" onClick={()=>navigate('LIFE')}>‹ บันทึกชีวิต</button>}
         {activeTab==='MENU'&&<AssetsHub state={state} onPersonal={navigate} busy={blocked} onBank={(direction,amountSatang)=>runCommand({type:'BANK_TRANSFER',...commandBase(),direction,amountSatang})} onLifestyle={lifestyle=>runCommand({type:'SET_LIFESTYLE',...commandBase(),lifestyle})} onFinanceAsset={targetId=>runCommand({type:'FINANCE_ASSET',...commandBase(),targetId})} onTrade={(action,targetId)=>runCommand({type:'ASSET_TRADE',...commandBase(),action,targetId})} onMarket={(action,targetId,units)=>runCommand({type:'MARKET_TRADE',...commandBase(),action,targetId,units})}/>}
-        {(activeTab==='CAREER'||activeTab==='EDUCATION')&&<CareerHub key={activeTab} state={state} initialSection={activeTab==='EDUCATION'?'education':undefined} busy={blocked}
+        {(activeTab==='CAREER'||activeTab==='EDUCATION')&&<CareerHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} onRelation={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} key={activeTab} state={state} initialSection={activeTab==='EDUCATION'?'education':undefined} busy={blocked}
           onEnroll={(programId,useStudentLoan,fundingSource)=>runCommand({type:'ENROLL_EDUCATION',...commandBase(),programId,useStudentLoan,fundingSource})}
           onApplyJob={careerId=>runCommand({type:'APPLY_JOB',...commandBase(),careerId})}
           onTakeGovExam={examId=>runCommand({type:'TAKE_GOV_EXAM',...commandBase(),examId})}
@@ -167,7 +167,7 @@ export function App() {
         {activeTab === 'SKILLS' && <SkillsPanel state={state}/>}
         {activeTab === 'FINANCE' && <FinancePanel state={state} />}
         {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}
-        {activeTab === 'RELATIONSHIPS' && <PeopleHub state={state} busy={busy||readOnlyTab} onCreator={(platform,action)=>runCommand({type:'CREATOR_ACTION',...commandBase(),platform,action})} onSocial={(action,targetId)=>runCommand({type:'SOCIAL_ACTION',...commandBase(),action,targetId})} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} />}
+        {activeTab === 'RELATIONSHIPS' && <PeopleHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} state={state} busy={busy||readOnlyTab} onCreator={(platform,action)=>runCommand({type:'CREATOR_ACTION',...commandBase(),platform,action})} onSocial={(action,targetId)=>runCommand({type:'SOCIAL_ACTION',...commandBase(),action,targetId})} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} />}
         {activeTab === 'SETTINGS' && <SaveManagerPanel state={state} saveStatus={saveStatus} readOnly={readOnlyTab || busy}
           onExport={() => exportCurrentSaveJson(state)}
           onImport={async rawJson => {

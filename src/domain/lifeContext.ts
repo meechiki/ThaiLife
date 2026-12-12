@@ -1,0 +1,65 @@
+import type {GameState,RelationshipEdge,PendingEventInstance} from './types.ts';
+import {getEffectiveStat,clampStat} from './invariants.ts';
+import {getAgeInYears} from './time.ts';
+import {hashSeed,nextRng} from './rng.ts';
+import {recordLedgerTransaction} from './money.ts';
+import {ASSET_OFFERS,acquireAsset} from './assetInventory.ts';
+import {householdSpend,isGuardian} from './family.ts';
+const names=['ปุณณ์','นที','ข้าวฟ่าง','พิมพ์ชนก','กานต์','มีนา','ธันวา','อิงฟ้า','ภาคิน','พลอยใส','นภา','ตะวัน'];
+export function contextKey(s:GameState,school:boolean){const e=s.player.education.currentEnrollment,j=s.player.employment,g=s.player.govService;return school?(e?'school:'+e.programId+':'+e.enrolledMonth:undefined):j?'work:'+j.careerId+':'+j.startedMonth:g?'gov:'+g.agencyId+':'+g.joinedMonth:undefined;}
+function makePerson(s:GameState,id:string,role:RelationshipEdge['contextRole'],context:string,months:number):RelationshipEdge{
+ const rnd=(key:string)=>nextRng(hashSeed(s.seed+':'+id+':'+key)).value;
+ return {personId:id,name:names[Math.floor(rnd('name')*names.length)]+' '+['ศรีสุข','ใจดี','วัฒนา','บุญมี'][Math.floor(rnd('surname')*4)],relation:role==='CLASSMATE'?'FRIEND':'COLLEAGUE',ageMonths:months,alive:true,affinity:35+Math.round(rnd('affinity')*20),memories:[],gender:rnd('gender')<.5?'FEMALE':'MALE',health:80,contextId:context,contextRole:role,looks:20+Math.round(rnd('looks')*80),smarts:25+Math.round(rnd('smarts')*75),compatibility:Math.round(rnd('compatibility')*100),occupation:role==='TEACHER'?'ครู / อาจารย์':role==='BOSS'?'หัวหน้างาน':role==='CLASSMATE'?'นักเรียน / นักศึกษา':'พนักงาน',savingsSatang:role==='CLASSMATE'?0:Math.round(rnd('savings')*5000000)};
+}
+export function ensureContextPeople(s:GameState){
+ const age=s.simulationMonth-s.player.birthMonth;
+ for(const school of [true,false]){
+ const k=contextKey(s,school);if(!k||s.social.relationships.some(r=>r.contextId===k))continue;
+ for(let i=0;i<5;i++){const role=school?(i===4?'TEACHER':'CLASSMATE'):(i===4?'BOSS':'COWORKER');s.social.relationships.push(makePerson(s,k+':'+i,role,k,i===4?Math.max(300,age+120):Math.max(school?0:216,age+i*3)));}
+ }
+}
+export function contextPopularity(s:GameState,school:boolean){const k=contextKey(s,school);const p=s.social.relationships.filter(r=>r.alive&&r.contextId===k&&k);return clampStat(getEffectiveStat(s,'appearance')*.25+getEffectiveStat(s,'communication')*.25+(p.length?p.reduce((n,r)=>n+Math.max(0,r.affinity),0)/p.length:40)*.5);}
+export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boolean;message:string}{
+ const age=getAgeInYears(s.simulationMonth,s.player.birthMonth),e=s.player.education.currentEnrollment,j=s.player.employment,g=s.player.govService,job=j??g;
+ const r=s.social.relationships.find(x=>x.alive&&x.personId===targetId);
+ const bad=(message:string)=>({ok:false,message});
+ const year=Math.floor((s.simulationMonth-s.player.birthMonth)/12),mark='life-action:'+action+':'+(targetId??'')+':'+year;
+ if(s.triggeredUniqueEvents.includes(mark))return bad('ปีนี้ทำรายการนี้แล้ว');
+ const p=s.player.stats.primary,delta=(key:'stress'|'happiness'|'health'|'intelligence',n:number)=>{p[key].base=clampStat(p[key].base+n)};
+ const pay=(n:number)=>{if(s.finance.cashSatang<n)return false;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'EVENT',amountSatang:-n,sourceId:action,description:'กิจกรรม '+action,txSeq:95000+s.revision});return true};
+ const bond=(n:number)=>{if(r)r.affinity=Math.max(-100,Math.min(100,r.affinity+n));};
+ let msg='';
+ switch(action){
+ case 'SCHOOL_PEOPLE':case 'WORK_PEOPLE':if(action==='SCHOOL_PEOPLE'?!e:!job)return bad('ไม่มีสถานศึกษา/งาน');ensureContextPeople(s);msg='ทำความรู้จักคนในสถานที่ปัจจุบัน';break;
+ case 'STUDY':if(!e)return bad('ไม่ได้เรียน');e.gpa=Math.min(4,e.gpa+.15);e.attendance=clampStat(e.attendance+4);delta('stress',4);msg='ตั้งใจเรียน ผลการเรียนดีขึ้น';break;
+ case 'SKIP':if(!e)return bad('ไม่ได้เรียน');e.attendance=clampStat(e.attendance-10);e.gpa=Math.max(0,e.gpa-.15);delta('stress',-3);msg='ขาดเรียน ผลการเรียนลดลง';break;
+ case 'CLUB':if(!e||age<6||!['กีฬา','ดนตรี','วิทยาศาสตร์'].includes(targetId??''))return bad('ไม่สามารถเข้าชมรม');e.club=targetId;delta('happiness',4);msg='เข้าชมรม'+targetId;break;
+ case 'LEAVE_CLUB':if(!e?.club)return bad('ไม่ได้อยู่ชมรม');e.club=undefined;msg='ออกจากชมรม';break;
+ case 'COMPETE':if(!e?.club)return bad('ต้องเข้าชมรมก่อน');{const chance=nextRng(hashSeed(s.seed+':competition:'+year)).value;const score=getEffectiveStat(s,'intelligence')*.5+getEffectiveStat(s,'health')*.3+chance*20;delta('stress',4);delta('happiness',score>=65?8:2);msg=score>=65?'ได้รับรางวัลการแข่งขันชมรม':'เข้าร่วมการแข่งขันชมรม';}break;
+ case 'NURSE':if(!e)return bad('ไม่ได้เรียน');delta('health',3);msg='เข้าห้องพยาบาล';break;
+ case 'DROPOUT':if(!e||age<15)return bad('ยังไม่สามารถลาออกจากการศึกษาภาคบังคับ');s.player.education.transcripts.push({programId:e.programId,completedMonth:s.simulationMonth,finalGpa:e.gpa,graduated:false});s.player.education.currentEnrollment=undefined;msg='ลาออกจากสถานศึกษา';break;
+ case 'HOURS':{const hours=Number(targetId);if(!j||![32,40,48].includes(hours))return bad('ปรับชั่วโมงงานเอกชนได้เท่านั้น');j.hoursPerWeek=hours;msg='ปรับเวลาทำงาน '+hours+' ชั่วโมงต่อสัปดาห์';break;}
+ case 'HR':if(!job||!r||r.contextId!==contextKey(s,false))return bad('ไม่พบเพื่อนร่วมงานปัจจุบัน');bond(-4);delta('stress',-5);msg='ขอคำปรึกษาฝ่ายบุคคลเรื่อง '+r.name;break;
+ case 'RETIRE':if(age<55||!j)return bad('ยังไม่ถึงวัยเกษียณงานเอกชน');s.player.workHistory.push({title:j.careerId,organization:j.companyName,startedMonth:j.startedMonth,endedMonth:s.simulationMonth,endReason:'RETIRED'});s.player.employment=undefined;msg='เกษียณจากงาน';break;
+ case 'CAREER_PRACTICE':if(!job)return bad('ไม่มีงาน');job.performanceScore=clampStat(job.performanceScore+5);delta('stress',3);msg='ฝึกทักษะเฉพาะงานและเพิ่มผลงาน';break;
+ case 'ALL_TIME':for(const n of s.social.relationships.filter(n=>n.alive)){n.affinity=Math.min(100,n.affinity+2);n.memories.unshift('ใช้เวลาร่วมกัน');}delta('happiness',3);msg='ใช้เวลากับคนใกล้ชิด';break;
+ case 'COMPLIMENT':case 'ARGUE':case 'GIFT':case 'GIVE_MONEY':case 'MOVIE':case 'ANNIVERSARY':case 'COUNSEL':case 'ASK_BIKE':{
+ if(!r||r.relation==='PET')return bad('ไม่พบคนที่เหมาะสม');
+ if(['ANNIVERSARY','COUNSEL'].includes(action)&&!['PARTNER','SPOUSE'].includes(r.relation))return bad('สำหรับคู่รักเท่านั้น');
+ if(action==='ASK_BIKE'){if(age<6||age>=18||!isGuardian(r))return bad('ต้องขอผู้ปกครอง');const b=ASSET_OFFERS.find(a=>a.id==='bike')!;if(r.affinity<50||!householdSpend(s,b.priceSatang)){msg='ผู้ปกครองยังไม่อนุญาต';break;}acquireAsset(s,b,'bike-gift-'+s.revision,'GIFT');msg='ได้รับจักรยานจาก '+r.name;break;}
+ const costs:Record<string,number>={GIFT:50000,GIVE_MONEY:50000,MOVIE:30000,ANNIVERSARY:80000,COUNSEL:120000};if(costs[action]&&!pay(costs[action]))return bad('เงินไม่พอ');
+ if(action==='GIVE_MONEY')r.savingsSatang=(r.savingsSatang??0)+50000;
+ bond(action==='ARGUE'?-12:action==='COUNSEL'?9:action==='COMPLIMENT'?4:6);delta('happiness',action==='ARGUE'?-4:3);msg=({COMPLIMENT:'ชมเชย',ARGUE:'ทะเลาะกับ',GIFT:'ให้ของขวัญ',GIVE_MONEY:'ให้เงิน',MOVIE:'ดูหนังกับ',ANNIVERSARY:'ฉลองวันครบรอบกับ',COUNSEL:'ปรึกษาชีวิตคู่กับ'})[action]+' '+r.name;break;}
+ default:return bad('ไม่พบกิจกรรม');
+ }
+ s.triggeredUniqueEvents.push(mark);if(r)r.memories.unshift(msg);s.timeline.unshift({id:'life-action-'+s.revision,month:s.simulationMonth,ageYears:age,type:'LIFE',title:msg,detail:''});return {ok:true,message:msg};
+}
+export function socialEncounter(s:GameState,remainingYearTicksAfter:number):PendingEventInstance|undefined{
+ const age=getAgeInYears(s.simulationMonth,s.player.birthMonth),m=s.simulationMonth;
+ if(age<15||s.social.relationships.some(r=>r.alive&&['PARTNER','SPOUSE'].includes(r.relation))||m-(s.eventCooldowns['context.romance']??-100)<36)return;
+ const context=contextKey(s,true)??contextKey(s,false)??Object.keys(s.player.routines??{})[0];if(!context)return;
+ const roll=nextRng(hashSeed(s.seed+':romance:'+m)).value;if(roll>.015+getEffectiveStat(s,'appearance')*.0007)return;
+ const person=makePerson(s,'interest-'+m,'CLASSMATE',context,Math.max(age>=18?216:180,s.simulationMonth-s.player.birthMonth));person.contextRole=undefined;person.occupation=age<18?'นักเรียน':context.startsWith('school:')?'นักศึกษา':'พนักงานทั่วไป';person.affinity=65;
+ s.eventCooldowns['context.romance']=m;
+ return {eventInstanceId:'interest-'+m,eventId:'context.romance',triggeredMonth:m,title:'มีคนสนใจคุณ',description:'คุณพบ '+person.name+' จากสถานที่ที่ไปเป็นประจำ และได้รับคำชวนไปทำความรู้จัก',personPreview:person,remainingYearTicksAfter,choices:[{id:'date',label:'ตกลงคบกัน',effects:{meetPerson:{...person,relation:'PARTNER',relationshipStartedMonth:m},logText:'เริ่มคบกับ '+person.name,statDeltas:{happiness:6}}},{id:'friend',label:'ทำความรู้จักกันก่อน',effects:{meetPerson:person,logText:'ได้รู้จัก '+person.name}},{id:'no',label:'ปฏิเสธอย่างสุภาพ',effects:{logText:'ปฏิเสธคำชวน'}}]};
+}

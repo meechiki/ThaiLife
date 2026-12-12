@@ -154,6 +154,7 @@ export interface EnrollmentRecord {
   monthsCompleted: number;
   gpa: number;
   attendance: number; // 0-100
+  club?:string;
   usesStudentLoan: boolean; // กยศ.
   fundingSource?: 'FAMILY' | 'SELF' | 'SCHOLARSHIP' | 'LOAN';
 }
@@ -169,6 +170,7 @@ export interface EmploymentContract {
   careerId: string;
   levelIndex: number;
   companyName: string;
+  hoursPerWeek?:number;
   monthlySalarySatang: number;
   startedMonth: number;
   performanceScore: number; // 0-100
@@ -292,6 +294,13 @@ export interface RelationshipEdge {
   gender?: Gender;
   species?: 'DOG' | 'CAT';
   occupation?: string;
+  contextId?:string;
+  contextRole?:'CLASSMATE'|'TEACHER'|'COWORKER'|'BOSS';
+  looks?:number;
+  smarts?:number;
+  compatibility?:number;
+  relationshipStartedMonth?:number;
+  savingsSatang?:number;
   monthlyIncomeSatang?: number;
   personality?: 'KIND' | 'STRICT' | 'FRUGAL' | 'SUPPORTIVE' | 'BUSY';
   health?: number;
@@ -322,6 +331,7 @@ export interface TimelineEntry {
 
 export interface PendingEventInstance {
   eventInstanceId: string;
+  personPreview?:RelationshipEdge;
   eventId: string;
   triggeredMonth: number;
   title: string;
@@ -349,6 +359,7 @@ export interface EventEffect {
   educationChoice?: string;
   routineOffer?: string;
   giftAssetId?: string;
+  meetPerson?:RelationshipEdge;
   relationshipChange?: {personId:string;delta:number};
   attendanceDelta?:number;
   performanceDelta?:number;
@@ -479,6 +490,7 @@ export type GameCommand =
   | { type:'ASSET_TRADE'; commandId:string; actorId:string; expectedRevision:number; action:'BUY'|'SELL'; targetId:string }
   | { type:'MARKET_TRADE'; commandId:string; actorId:string; expectedRevision:number; action:'BUY'|'SELL'; targetId:string;units:number }
   | { type:'CREATOR_ACTION'; commandId:string; actorId:string; expectedRevision:number; platform:string; action:'CREATE'|'POST' }
+  | { type:'LIFE_ACTION'; commandId:string;actorId:string;expectedRevision:number;action:string;targetId?:string }
   | { type:'SOCIAL_ACTION'; commandId:string; actorId:string; expectedRevision:number; action:'MEET'|'ADOPT'|'DATE'|'MARRY'|'BREAKUP'|'CHILD';targetId?:string }
   | { type:'BANK_TRANSFER'; commandId:string; actorId:string; expectedRevision:number; direction:'DEPOSIT'|'WITHDRAW'; amountSatang:number }
   | { type: 'ADVANCE_MONTH'; commandId: string; actorId: string; expectedRevision: number }
