@@ -16,6 +16,20 @@ export function familyLifeAction(s:GameState,action:string,id?:string):{ok:boole
  const r:RelationshipEdge={personId:'dating-'+s.simulationMonth,name:names[Math.floor(rng(s,key+':name')*names.length)]+' วัฒนา',relation:'FRIEND',gender,ageMonths:Math.max(216,s.simulationMonth-s.player.birthMonth+diff),alive:true,affinity:60,memories:['ทำความรู้จักผ่านแอปหาคู่'],health:80,looks:Math.round(35+rng(s,key+':looks')*65),smarts:Math.round(30+rng(s,key+':smart')*70),compatibility:Math.round(rng(s,key+':compat')*100),datingPreference:s.player.identity.gender==='NON_BINARY'?'ANY':s.player.identity.gender,occupation:'พนักงานทั่วไป',monthlyIncomeSatang:thbToSatang(12000+Math.round(rng(s,key+':income')*18000))};
  s.social.relationships.push(r);message='แมตช์กับ '+r.name;log(s,message,'เริ่มจากทำความรู้จัก ไม่ได้เป็นแฟนโดยอัตโนมัติ');return {ok:true,message};
  }
+ if(action==='INTIMACY'){
+ const person=s.social.relationships.find(r=>r.personId===id&&r.alive&&['PARTNER','SPOUSE'].includes(r.relation));
+ if(a<18||!person||person.ageMonths<216)return bad('กิจกรรมนี้สำหรับคู่รักที่เป็นผู้ใหญ่ทั้งสองคน');
+ const key='intimacy:'+person.personId+':'+s.simulationMonth;
+ if(s.triggeredUniqueEvents.includes(key))return bad('เดือนนี้ทำกิจกรรมนี้แล้ว');
+ s.triggeredUniqueEvents.push(key);
+ if(person.affinity<65||rng(s,key)>.95){message=person.name+' ยังไม่พร้อมมีเพศสัมพันธ์';log(s,message,'เคารพการตัดสินใจของคู่รัก');return {ok:true,message};}
+ person.affinity=Math.min(100,person.affinity+3);
+ s.player.stats.primary.happiness.base=clampStat(s.player.stats.primary.happiness.base+2);
+ message='มีเพศสัมพันธ์กับ '+person.name;
+ person.memories=[message,...person.memories].slice(0,12);
+ log(s,message,(person.relation==='SPOUSE'?'คู่สมรส':'คนรัก')+' · ยินยอมทั้งสองฝ่าย · ใช้การป้องกัน');
+ return {ok:true,message};
+ }
  if(s.triggeredUniqueEvents.includes(mark))return bad('ปีนี้ทำรายการนี้แล้ว');
  if(action==='COHABIT'){if(a<18||!p||p.affinity<75)return bad('ยังไม่พร้อมอยู่ด้วยกัน');if(p.cohabiting)return bad('พักด้วยกันอยู่แล้ว');p.cohabiting=true;message='ย้ายมาอยู่กับ '+p.name;}
  else if(action==='COHABIT_END'){if(!p?.cohabiting)return bad('ยังไม่ได้อยู่ด้วยกัน');p.cohabiting=false;message='แยกที่พัก';}
