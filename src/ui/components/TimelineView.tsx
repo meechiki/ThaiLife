@@ -5,6 +5,7 @@ import type { GameState } from '../../domain/types.ts';
 
 interface TimelineViewProps {
   state: GameState;
+  busy: boolean;
   onResolveChoice: (eventInstanceId: string, choiceId: string) => void;
   onNavigateTab: (tab: 'ACTIVITIES' | 'EDUCATION' | 'CAREER') => void;
 }
@@ -46,15 +47,12 @@ function getNextStepAdvice(state: GameState): {
       targetTab: 'CAREER',
     };
   }
-  return {
-    text: 'ใช้พลังทำกิจกรรมพัฒนาตัวเอง หรือกด "+1 เดือน / +1 ปี" เพื่อเดินหน้าต่อ',
-    ctaLabel: 'เลือกกิจกรรม',
-    targetTab: 'ACTIVITIES',
-  };
+  return { text: '' };
 }
 
 export function TimelineView({
   state,
+  busy,
   onResolveChoice,
   onNavigateTab,
 }: TimelineViewProps) {
@@ -64,9 +62,8 @@ export function TimelineView({
   return (
     <div className="space-y-3">
       {/* Clean Next Step Banner */}
-      <div className="pixel-card px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      {!pending && advice.text && <div className="px-1 py-1 flex flex-wrap items-center justify-between gap-2 text-[var(--text-muted)]">
         <div className="text-xs sm:text-sm">
-          <span className="font-bold text-[var(--accent-green)]"></span>
           <span>{advice.text}</span>
         </div>
         {advice.ctaLabel && advice.targetTab && (
@@ -78,7 +75,7 @@ export function TimelineView({
             {advice.ctaLabel} →
           </button>
         )}
-      </div>
+      </div>}
 
       {/* Prominent Pending Event Dialogue */}
       {pending && (
@@ -89,7 +86,7 @@ export function TimelineView({
         >
           <div className="flex items-center justify-between gap-2 mb-2">
             <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[var(--accent-gold)] text-[#2E2118]">
-              ⚡ เหตุการณ์สำคัญ
+              เหตุการณ์สำคัญ
             </span>
             <span className="text-xs text-[var(--text-muted)]">
               {formatThaiDate(pending.triggeredMonth)}
@@ -105,7 +102,7 @@ export function TimelineView({
                 <button
                   key={ch.id}
                   type="button"
-                  disabled={notEnoughCash}
+                  disabled={notEnoughCash || busy}
                   onClick={() => onResolveChoice(pending.eventInstanceId, ch.id)}
                   className="pixel-btn px-3.5 py-2.5 text-left text-sm bg-[var(--bg-surface-alt)] hover:brightness-95"
                 >
@@ -139,7 +136,7 @@ export function TimelineView({
                 </span>
               </div>
               <div className="text-sm font-bold">{item.title}</div>
-              <div className="text-xs text-[var(--text-muted)] mt-0.5">{item.detail}</div>
+              <div className="text-sm text-[var(--text-muted)] mt-0.5">{item.detail}</div>
             </div>
           ))}
         </div>
