@@ -792,7 +792,7 @@ function handleCareerAction(current:GameState,cmd:Extract<GameCommand,{type:'CAR
    if(e.workActionsMonth!==state.simulationMonth){e.workActionsMonth=state.simulationMonth;e.workActions=[];}
    if(e.workActions?.includes(cmd.action))return fail('MONTHLY_LIMIT_REACHED','ทำรายการนี้แล้วในรอบนี้');
    (e.workActions??=[]).push(cmd.action);
-   if(cmd.action==='WORK_HARD'){job.performanceScore=Math.min(100,job.performanceScore+8);state.player.stats.primary.stress.base=Math.min(100,state.player.stats.primary.stress.base+5);message='ตั้งใจทำงาน ผลงานดีขึ้น';}
+   if(cmd.action==='WORK_HARD'){job.performanceScore=Math.min(100,job.performanceScore+8);message='ตั้งใจทำงาน ผลงานดีขึ้น';}
    else if(cmd.action==='REST'){state.player.stats.primary.stress.base=Math.max(0,state.player.stats.primary.stress.base-12);state.player.health.fatigue=Math.max(0,state.player.health.fatigue-15);message='ลาพักผ่อน';}
    else{const emp=state.player.employment!;const r=nextRng(state.rngStates.npc);state.rngStates.npc=r.nextState;if(emp.performanceScore>=80&&state.simulationMonth-emp.startedMonth>=12&&r.value<.5){emp.monthlySalarySatang=Math.round(emp.monthlySalarySatang*1.05);message='ได้รับการปรับเงินเดือน';}else message='ยังไม่ได้รับการปรับเงินเดือน';}
    break;
