@@ -20,6 +20,12 @@ interface CareerPanelProps {
   onResign: () => void;
 }
 
+
+function PromotionProgress({title,requirements,salary}:{title:string;requirements:{label:string;value:number;target:number;unit:string}[];salary:number}){
+ const ratios=requirements.map(r=>r.target<=0?1:Math.max(0,Math.min(1,r.value/r.target)));const percent=Math.floor(Math.min(...ratios)*100);
+ return <div className="pixel-card p-3 space-y-2"><h3 className="font-bold">เป้าหมายถัดไป: {title}</h3><p className="text-sm">เงินเดือนตามระดับ {formatThb(salary)} · ความพร้อม {percent}%</p><progress className="w-full" max={100} value={percent} aria-label="ความพร้อมเลื่อนตำแหน่ง"/>{requirements.map(r=><div key={r.label}><div className="flex justify-between text-xs"><span>{r.label}</span><span>{r.value}/{r.target} {r.unit}</span></div><progress className="w-full" max={Math.max(1,r.target)} value={Math.max(0,Math.min(Math.max(1,r.target),r.target<=0?1:r.value))} aria-label={r.label}/></div>)}<p className="text-xs">{percent===100?'ครบเกณฑ์แล้ว รอประเมินเมื่อเดินเวลา':'ต้องผ่านทุกเกณฑ์ก่อนเลื่อนระดับ'}</p></div>;
+}
+
 export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onTakeGovExam, onResign }: CareerPanelProps) {
   const [query,setQuery]=useState('');const [branch,setBranch]=useState('');
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
@@ -41,6 +47,8 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
       ]
     : undefined;
 
+  const nextRank=govService?activeRankTree?.[govService.rankIndex+1]:undefined;
+  const career=PRIVATE_CAREERS.find(c=>c.id===employment?.careerId),nextLevel=employment?career?.levels[employment.levelIndex+1]:undefined;
   return (
     <div className="space-y-3">
       {/* Current Job / Gov Service */}
@@ -107,6 +115,9 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
         ) : (
           <p className="text-sm text-[var(--text-muted)]">ยังไม่ได้ทำงานประจำ (ต้องอายุ 18 ปีขึ้นไปจึงจะสมัครงานได้)</p>
         )}
+        {govService&&nextRank&&<PromotionProgress title={nextRank.nameTh} salary={nextRank.baseSalarySatang+nextRank.allowanceSatang} requirements={[{label:'ระยะเวลาครองยศ',value:govService.monthsInRank,target:nextRank.minMonthsInRank,unit:'เดือน'},{label:'ผลงาน',value:govService.performanceScore,target:nextRank.minPerformance,unit:'คะแนน'},...(nextRank.minFitness===undefined?[]:[{label:'สมรรถภาพ',value:fitness,target:nextRank.minFitness,unit:'คะแนน'}])]}/>}
+        {employment&&career&&nextLevel&&<PromotionProgress title={nextLevel.title} salary={localSalary(state,nextLevel.monthlySalarySatang)} requirements={[{label:'อายุงาน',value:Math.max(0,state.simulationMonth-employment.startedMonth),target:nextLevel.minExperienceMonths,unit:'เดือน'},{label:'ทักษะเฉพาะทาง',value:state.player.skills[career.primarySkillId]?.level??0,target:nextLevel.minSkillLevel,unit:'ระดับ'},{label:'ผลงาน',value:employment.performanceScore,target:70,unit:'คะแนน'}]}/>}
+        {((govService&&activeRankTree&&!nextRank)||(employment&&career&&!nextLevel))&&<p className="text-sm font-bold">ถึงระดับสูงสุดของสายงานปัจจุบันแล้ว</p>}
       </section>}
 
       {/* Government Exams: Civil + Military + Police */}
