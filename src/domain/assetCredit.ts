@@ -1,9 +1,10 @@
+import {partTimeMonthly} from './economyBalance.ts';
 import type {GameState} from './types.ts';
 import {ASSET_OFFERS,acquireAsset} from './assetInventory.ts';
 import {getAgeInYears} from './time.ts';
 import {recordLedgerTransaction} from './money.ts';
 import {PART_TIME} from '../content/careerExtras.ts';
-export function monthlyStableIncome(s:GameState){const p=s.player;const j=PART_TIME.find(x=>x.id===p.careerExtras?.partTime?.jobId);return (p.employment?.monthlySalarySatang??0)+(p.govService?p.govService.baseSalarySatang+p.govService.positionAllowanceSatang:0)+(j?Math.round(j.hours*4.33*j.rate*100):0);}
+export function monthlyStableIncome(s:GameState){const p=s.player;const j=PART_TIME.find(x=>x.id===p.careerExtras?.partTime?.jobId);return (p.employment?.monthlySalarySatang??0)+(p.govService?p.govService.baseSalarySatang+p.govService.positionAllowanceSatang:0)+(j?partTimeMonthly(s,j):0);}
 export function creditQuote(s:GameState,id:string){
  const a=ASSET_OFFERS.find(x=>x.id===id);if(!a||!['HOUSE','CONDO','LAND','CAR','MOTORCYCLE'].includes(a.kind))return null;
  const property=['HOUSE','CONDO','LAND'].includes(a.kind),months=property?240:60,rate=property?.055:.07,down=Math.ceil(a.priceSatang*.2),principal=a.priceSatang-down,r=rate/12,payment=Math.ceil(principal*r/(1-(1+r)**(-months)));

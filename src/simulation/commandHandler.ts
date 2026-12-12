@@ -1,3 +1,4 @@
+import {routineMonthlyCost,routineMinutes,careRoutine,extraPocketLimit,localSalary,localOpenings,provinceEconomy} from '../domain/economyBalance.ts';
 import {lifeAction,ensureContextPeople} from '../domain/lifeContext.ts';
 import {financeAsset} from '../domain/assetCredit.ts';
 import {continueChild} from '../domain/legacy.ts';
@@ -176,7 +177,7 @@ function handleResolveEventChoice(
   if(pending.eventId==='evt.v3.pet_check'){const pet=state.social.relationships.find(r=>r.alive&&r.relation==='PET');if(pet)pet.health=Math.max(0,Math.min(100,(pet.health??80)+(choice.id==='vet'?8:-2)));}
   if(eff.routineOffer){
    const a=ACTIVITIES.find(a=>a.id===eff.routineOffer);
-   if(a&&ageYears<18&&ageYears>=a.minAgeYears&&ageYears<=a.maxAgeYears&&householdCanFund(state,a.costSatang*4)){
+   if(a&&ageYears<18&&ageYears>=a.minAgeYears&&ageYears<=a.maxAgeYears&&householdCanFund(state,routineMonthlyCost(state,a,1))){
     (state.player.routines??={})[a.id]={activityId:a.id,days:1,minutes:60,familyPaid:true,startedMonth:state.simulationMonth};
     if(scheduleLoad(state).total>112)delete state.player.routines[a.id];
    }
@@ -444,7 +445,12 @@ function handleApplyJob(
     return fail('MISSING_PREREQUISITE', 'ทักษะสายงานยังไม่ถึงเกณฑ์ ฝึกฝนเพิ่มเติมก่อนสมัคร');
   }
 
+  const openings=localOpenings(currentState,career);
+  if(openings===0)return fail('INVALID_STATE','เดือนนี้ไม่มีตำแหน่งงานนี้ในจังหวัด');
+  const attempt='job-application:'+career.id+':'+currentState.simulationMonth+':'+currentState.player.identity.currentProvinceId;
+  if(currentState.triggeredUniqueEvents.includes(attempt))return fail('INVALID_STATE','เดือนนี้สมัครตำแหน่งนี้แล้ว');
   const state = structuredClone(currentState);
+  state.triggeredUniqueEvents.push(attempt);
   // Seeded competition vs NPC applicants
   const roll = nextRng(state.rngStates.npc);
   state.rngStates.npc = roll.nextState;
@@ -453,7 +459,7 @@ function handleApplyJob(
   const intel = getEffectiveStat(state, 'intelligence');
   const looks=career.appearanceWeight??0;
   const playerScore = skillLvl * (0.6-looks) + comm * 0.25 + intel * 0.15 + getEffectiveStat(state,'appearance')*looks + roll.value * 20 + Math.min(5,(state.player.careerExtras?.internshipCompleted??0)*3);
-  const marketDifficulty = 45 + state.world.unemploymentRate * 400;
+  const marketDifficulty = 45 + state.world.unemploymentRate * 400 - Math.min(8,Math.log2(openings+1)*3);
 
   if (playerScore < marketDifficulty) {
     state.revision += 1;
@@ -478,8 +484,8 @@ function handleApplyJob(
   state.player.employment = {
     careerId: career.id,
     levelIndex: 0,
-    companyName: `บริษัท ${career.sector} ไทย จำกัด`,
-    monthlySalarySatang: entryLevel.monthlySalarySatang,
+    companyName: `บริษัท ${career.sector} · ${provinceEconomy(state.player.identity.currentProvinceId).name}`,
+    monthlySalarySatang: localSalary(state,entryLevel.monthlySalarySatang),
     startedMonth: state.simulationMonth,
     performanceScore: 75,
   };
@@ -489,7 +495,7 @@ function handleApplyJob(
     ageYears,
     type: 'CAREER',
     title: `ได้งานใหม่: ${entryLevel.title}`,
-    detail: `${career.nameTh} เงินเดือน ${formatThb(entryLevel.monthlySalarySatang)}`,
+    detail: `${career.nameTh} เงินเดือน ${formatThb(localSalary(state,entryLevel.monthlySalarySatang))}`,
   });
   state.revision += 1;
 
@@ -658,10 +664,10 @@ function handleRelationship(currentState:GameState, command:Extract<GameCommand,
    const amount=command.amountSatang??thbToSatang(100);
    if(!Number.isSafeInteger(amount)||amount<=0||amount>thbToSatang(10000))return fail('INVALID_STATE','ขอเงินได้ครั้งละ 1–10,000 บาท');
    const allRequests=Object.entries(h.requestCounts).filter(([k])=>k.endsWith(':ASK_MONEY')).reduce((sum,[,n])=>sum+n,0);
-   const max=Math.min(h.cashSatang,Math.max(0,Math.floor((h.monthlyIncomeSatang-h.monthlyExpensesSatang)*0.15)));
+   const max=extraPocketLimit(state);
    const roll=nextRng(state.rngStates.npc);state.rngStates.npc=roll.nextState;
    const chance=Math.max(0,Math.min(0.95,(r.affinity+20-(allRequests-1)*25-(r.personality==='FRUGAL'?15:0))/100));
-   const paid=allRequests<=2&&roll.value<chance?Math.min(amount,max):0;
+   const paid=allRequests<=1&&roll.value<chance?Math.min(amount,max):0;
    if(paid>0&&householdSpend(state,paid)){
      state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'ALLOWANCE',amountSatang:paid,sourceId:r.personId,description:'เงินที่ขอจากครอบครัว',txSeq:10000+state.revision});
      message=r.name+' ให้เงิน '+formatThb(paid);
@@ -774,14 +780,14 @@ function handleCoreCommand(current:GameState,cmd:Extract<GameCommand,{type:'SET_
   if(cmd.days===0){delete routines[a.id];message='หยุดกิจกรรมประจำ '+a.nameTh;}
   else{
    if(!a.skillXp&&a.category!=='SPORTS'&&!['act.skincare','act.sunscreen','act.meditation'].includes(a.id))return fail('INVALID_STATE','กิจกรรมนี้ทำเป็นประจำไม่ได้');
-   if(age<a.minAgeYears||age>a.maxAgeYears||!Number.isInteger(cmd.days)||cmd.days<1||cmd.days>7||![30,60,90,120].includes(cmd.minutes))return fail('INVALID_STATE','ช่วงวัยหรือตารางไม่เหมาะสม');
-   const cost=a.costSatang*cmd.days*4;
+   if(age<a.minAgeYears||age>a.maxAgeYears||!Number.isInteger(cmd.days)||cmd.days<1||cmd.days>7||(!careRoutine(a.id)&&![30,60,90,120].includes(cmd.minutes)))return fail('INVALID_STATE','ช่วงวัยหรือตารางไม่เหมาะสม');
+   const cost=routineMonthlyCost(s,a,cmd.days);
    const familyPaid=age<18&&cost>0;
    const marker='routine-request:'+a.id+':'+Math.floor((s.simulationMonth-s.player.birthMonth)/12);
    if(familyPaid&&s.triggeredUniqueEvents.includes(marker))return fail('INVALID_STATE','ปีนี้ผู้ปกครองปฏิเสธแล้ว');
    if(familyPaid&&!parentSupports(s,cost,true)){s.triggeredUniqueEvents.push(marker);s.revision++;return succeed(s,cmd.commandId,'ผู้ปกครองไม่อนุมัติค่าเรียนประจำ',[{type:'ACTIVITY',message:'ผู้ปกครองไม่อนุมัติค่าเรียนประจำ'}]);}
    if(!familyPaid&&s.finance.cashSatang<cost)return fail('INSUFFICIENT_FUNDS','เงินไม่พอสำหรับค่าเรียนเดือนแรก');
-   routines[a.id]={activityId:a.id,days:cmd.days,minutes:cmd.minutes,familyPaid,startedMonth:s.simulationMonth};
+   routines[a.id]={activityId:a.id,days:cmd.days,minutes:routineMinutes(a.id,cmd.minutes),familyPaid,startedMonth:s.simulationMonth};
    if(scheduleLoad(s).total>112)return fail('INVALID_STATE','ตารางชีวิตแน่นเกินไป');
    message='สมัครกิจกรรมประจำ '+a.nameTh;
   }

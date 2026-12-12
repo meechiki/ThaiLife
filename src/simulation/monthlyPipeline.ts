@@ -1,3 +1,4 @@
+import {routineMonthlyCost,routineMinutes,careRoutine,localSalary} from '../domain/economyBalance.ts';
 import {ensureContextPeople,socialEncounter} from '../domain/lifeContext.ts';
 import {maintainAssets} from '../domain/assetCredit.ts';
 import {advanceCreator} from '../domain/creator.ts';
@@ -159,12 +160,12 @@ export function advanceSingleMonth(
     const a=ACTIVITIES.find(a=>a.id===r.activityId);
     if(!a||ageYears<a.minAgeYears||ageYears>a.maxAgeYears)continue;
     if(a.blocksWhenInjured&&state.player.health.conditions.some(c=>c.blocksPhysicalActivities))continue;
-    if(!payRoutine(state,a.costSatang*r.days*4,a.id,r.familyPaid&&ageYears<18)){
+    if(!payRoutine(state,routineMonthlyCost(state,a,r.days),a.id,r.familyPaid&&ageYears<18)){
       delete state.player.routines![r.activityId];
       state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'LIFE',title:'พักกิจกรรม '+a.nameTh,detail:'ค่าเรียนไม่เพียงพอ'});
       continue;
     }
-    const intensity=Math.min(1.5,r.days*r.minutes/180)*Math.max(.3,1-scheduleLoad(state).overload/80);
+    const intensity=(careRoutine(a.id)?Math.min(1.5,r.days/5):Math.min(1.5,r.days*routineMinutes(a.id,r.minutes)/180))*Math.max(.3,1-scheduleLoad(state).overload/80);
     if(a.skillXp){
       const id=a.skillXp.skillId;state=addSkillXp(state,id,Math.round(a.skillXp.xp*intensity));
       const marker='skill.discovered:'+id;
@@ -360,7 +361,7 @@ export function advanceSingleMonth(
       const expMonths = nextMonth - emp.startedMonth;
       if (nextLvl && expMonths >= nextLvl.minExperienceMonths && skillLvl >= nextLvl.minSkillLevel && emp.performanceScore >= 70) {
         emp.levelIndex += 1;
-        emp.monthlySalarySatang = nextLvl.monthlySalarySatang;
+        emp.monthlySalarySatang = localSalary(state,nextLvl.monthlySalarySatang);
         state.timeline = appendTimeline(state.timeline, {
           month: nextMonth,
           ageYears,
@@ -428,16 +429,18 @@ export function advanceSingleMonth(
   if (ageYears >= 18) {
     const prov = getProvinceById(state.player.identity.currentProvinceId);
     const isYoungStudent = ageYears <= 22 && Boolean(state.player.education.currentEnrollment);
-    const baseLivingThb = state.player.lifestyle?LIFESTYLES[state.player.lifestyle].cost*(isYoungStudent?.5:1):isYoungStudent ? 3_250 : 6_500;
-    const livingSatang = Math.round(
+    const baseLivingThb = LIFESTYLES[state.player.lifestyle??'BASIC'].cost;
+    const fullLivingSatang = Math.round(
       thbToSatang(baseLivingThb) * prov.costMultiplier * (state.world.costOfLivingIndex / 100)
     );
+    const support=isYoungStudent&&state.social.relationships.some(r=>r.alive&&(r.relation==='FATHER'||r.relation==='MOTHER'))&&householdSpend(state,Math.floor(fullLivingSatang/2))?Math.floor(fullLivingSatang/2):0;
+    const livingSatang=fullLivingSatang-support;
     state.finance = recordLedgerTransaction(state.finance, {
       month: nextMonth,
       category: 'LIVING',
       amountSatang: -livingSatang,
       sourceId: prov.id,
-      description: isYoungStudent
+      description: support>0
         ? `ค่าครองชีพวัยเรียน (${prov.nameTh} · ครอบครัวช่วยครึ่งหนึ่ง)`
         : `ค่าครองชีพประจำเดือน (${prov.nameTh})`,
       txSeq: txSeq++,

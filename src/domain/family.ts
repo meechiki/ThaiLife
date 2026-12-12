@@ -1,3 +1,4 @@
+import {childPocket,provinceEconomy} from './economyBalance.ts';
 import { thbToSatang, recordLedgerTransaction } from './money.ts';
 import { hashSeed, nextRng, rngInt } from './rng.ts';
 import { getAgeInYears } from './time.ts';
@@ -22,7 +23,7 @@ export function ensureHousehold(state: GameState): HouseholdState {
  const parents=state.social.relationships.filter(isGuardian);
  for (const p of parents) {
    p.occupation ??= base.job;
-   p.monthlyIncomeSatang ??= thbToSatang(Math.round(base.income/Math.max(1,parents.length)));
+   p.monthlyIncomeSatang ??= thbToSatang(Math.round(base.income*provinceEconomy(state.player.identity.birthProvinceId).wage/Math.max(1,parents.length)));
    p.personality ??= PERSONALITIES[roll(0,4)];
    p.health ??= roll(65,95);
    p.gender ??= p.relation==='FATHER'?'MALE':'FEMALE';
@@ -40,7 +41,7 @@ export function ensureHousehold(state: GameState): HouseholdState {
    const dog=roll(0,1)===1;
    state.social.relationships.push({personId:'npc-pet-0',name:dog?'เจ้าดำ':'ส้มจี๊ด',relation:'PET',species:dog?'DOG':'CAT',ageMonths:roll(6,48),affinity:80,memories:[],alive:true,health:90});
  }
- const household: HouseholdState = {cashSatang:thbToSatang(base.cash),monthlyIncomeSatang:parents.reduce((sum,p)=>sum+(p.monthlyIncomeSatang??0),0),monthlyExpensesSatang:thbToSatang(base.expenses),debtSatang:thbToSatang(base.debt),requestCounts:{}};
+ const household: HouseholdState = {cashSatang:thbToSatang(base.cash),monthlyIncomeSatang:parents.reduce((sum,p)=>sum+(p.monthlyIncomeSatang??0),0),monthlyExpensesSatang:thbToSatang(Math.round(base.expenses*(.5+.5*provinceEconomy(state.player.identity.birthProvinceId).cost))),debtSatang:thbToSatang(base.debt),requestCounts:{}};
  state.social.household=household;
  return household;
 }
@@ -80,8 +81,10 @@ export function advanceHousehold(state:GameState):void {
  const expense=h.monthlyExpensesSatang;
  if(!householdSpend(state,expense)){h.debtSatang+=expense-h.cashSatang;h.cashSatang=0;}
  if(age>=18){const children=state.social.relationships.filter(r=>r.alive&&r.relation==='CHILD'&&r.ageMonths<216).length;const pets=state.social.relationships.filter(r=>r.alive&&r.relation==='PET').length;const cost=thbToSatang(children*3500+pets*500);if(cost>0)state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'LIVING',amountSatang:-cost,sourceId:'dependents',description:'ค่าเลี้ยงดูครอบครัวและสัตว์เลี้ยง',txSeq:9001});}
- const pocket=age>=6&&age<18?Math.min(thbToSatang(1500),Math.floor(Math.max(0,h.monthlyIncomeSatang-h.monthlyExpensesSatang)*0.08)):0;
+ const pocket=childPocket(state);
  if(pocket>0&&householdSpend(state,pocket)){
    state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'ALLOWANCE',amountSatang:pocket,sourceId:'household',description:'ค่าขนมจากผู้ปกครอง',txSeq:9000});
+   const spent=Math.round(pocket*.9);
+   if(spent>0)state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'LIVING',amountSatang:-spent,sourceId:'child-pocket',description:'ค่าขนม อาหารว่าง และของใช้ส่วนตัว',txSeq:9002});
  }
 }

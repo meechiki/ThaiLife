@@ -1,3 +1,4 @@
+import {localSalary,localOpenings,provinceEconomy} from '../../domain/economyBalance.ts';
 import {EDUCATION_PROGRAMS} from '../../content/education.ts';
 import { sortCareers,careerMatchesStudy } from '../../domain/careerRecommendations.ts';
 import { PRIVATE_CAREERS } from '../../content/careers.ts';
@@ -155,7 +156,7 @@ export function CareerPanel({ state, section, busy=false, onApplyJob, onTakeGovE
 
       {/* Private Sector Careers */}
       {(!section||section==='private')&&<section className="pixel-card p-3 sm:p-4">
-        <h2 className="text-base font-bold mb-2">ตลาดงานเอกชน (Career Tree)</h2>
+        <h2 className="text-base font-bold mb-2">ตลาดงานเอกชน · {provinceEconomy(state.player.identity.currentProvinceId).name}</h2><p className="text-xs">ตำแหน่งงานเปลี่ยนทุกเดือน · ค่าจ้างตามพื้นที่</p>
         <div className="space-y-2">
           {ageYears<18&&<p className="text-sm text-[var(--text-muted)]">เปิดรับสมัครเมื่ออายุ 18 ปีขึ้นไป</p>}
           {ageYears>=18&&sortCareers(state,PRIVATE_CAREERS).map((career) => {
@@ -164,7 +165,8 @@ export function CareerPanel({ state, section, busy=false, onApplyJob, onTakeGovE
             )&&(!career.requiredField||state.player.education.completedDegreeIds.some(id=>EDUCATION_PROGRAMS.find(p=>p.id===id)?.field===career.requiredField));
             const skillLvl = state.player.skills[career.primarySkillId]?.level ?? 0;
             const skillOk = skillLvl >= career.minSkillLevel;
-            const disabled = busy||state.phase !== 'ACTIVE' || ageYears < 18 || !degOk || !skillOk;
+            const openings=localOpenings(state,career);
+            const disabled = busy||state.phase !== 'ACTIVE' || ageYears < 18 || !degOk || !skillOk||openings===0;
 
             return (
               <div
@@ -174,7 +176,7 @@ export function CareerPanel({ state, section, busy=false, onApplyJob, onTakeGovE
                 <div>
                   <div className="text-sm font-bold">{career.nameTh}</div>{careerMatchesStudy(state,career)&&<p className="text-xs text-[var(--accent-green)]">ตรงกับสายที่เรียน</p>}
                   <div className="text-xs text-[var(--text-muted)]">
-                    เงินเดือนเริ่มต้น {formatThb(career.levels[0].monthlySalarySatang)} · {!degOk?'วุฒิหรือสาขาไม่ตรง':skillOk ? 'ทักษะถึงเกณฑ์' : 'ต้องฝึกทักษะเพิ่มเติม'}
+                    เงินเดือนเริ่มต้น {formatThb(localSalary(state,career.levels[0].monthlySalarySatang))} · {openings>0?'เปิด '+openings+' อัตรา':'ยังไม่เปิดรับ'} · {!degOk?'วุฒิหรือสาขาไม่ตรง':skillOk ? 'ทักษะถึงเกณฑ์' : 'ต้องฝึกทักษะเพิ่มเติม'}
                   </div>
                 </div>
                 <button

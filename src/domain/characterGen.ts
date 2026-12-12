@@ -107,7 +107,7 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
     return r.value;
   };
 
-  const initialCashSatang = startAge === 0 ? 0 : thbToSatang(wealth.initialCashThb);
+  const initialCashSatang = startAge < 18 ? 0 : thbToSatang(wealth.initialCashThb);
   const simulationMonth = startAge * 12;
 
   const fatherNamePick = pickOne(rngNpc, FIRST_NAMES_MALE);

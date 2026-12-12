@@ -1,3 +1,4 @@
+import {partTimeMonthly,provinceEconomy} from '../domain/economyBalance.ts';
 import { BUSINESSES,FREELANCE,PART_TIME,MANAGER_MONTHLY_COST } from '../content/careerExtras.ts';
 import { careerExtras,scheduleLoad } from '../domain/careerLoad.ts';
 import { clampStat } from '../domain/invariants.ts';
@@ -8,7 +9,7 @@ import type {GameState,DomainEvent} from '../domain/types.ts';
 export function freelancePay(s:GameState,id:string){
  const j=FREELANCE.find(j=>j.id===id);if(!j)return 0;
  const level=j.skill?s.player.skills[j.skill]?.level??0:0;
- return thbToSatang(Math.round(j.pay*(1+level/100+careerExtras(s).freelanceReputation/200)));
+ return thbToSatang(Math.round(j.pay*(1+level/100+careerExtras(s).freelanceReputation/200)*(['code','design','video','translate'].includes(j.id)?1:provinceEconomy(s.player.identity.currentProvinceId).wage)));
 }
 export function settleCareerMonth(s:GameState,events:DomainEvent[]){
  const e=s.player.careerExtras;
@@ -42,7 +43,7 @@ export function settleCareerMonth(s:GameState,events:DomainEvent[]){
   const j=PART_TIME.find(j=>j.id===e.partTime?.jobId);
   if(j&&age>=j.minAge){
    // Both age bands use lawful daytime jobs. Lower earnings are due to fewer hours for minors.
-   const amount=thbToSatang(Math.round((age<18?Math.min(j.hours,12):j.hours)*4.33*j.rate));
+   const amount=partTimeMonthly(s,j);
    book(amount,j.id,'ค่าจ้างพาร์ทไทม์ '+j.name,'SALARY');extraGross+=amount;wageGross+=amount;
    if(load.total>=70){
     const r=nextRng(s.rngStates.npc);s.rngStates.npc=r.nextState;
@@ -68,8 +69,9 @@ export function settleCareerMonth(s:GameState,events:DomainEvent[]){
   const demand=Math.max(.4,Math.min(1.4,(.7+r.value*.6)*s.world.economyIndex/100*(1+marketing*.005)));
   const output=Math.min(1.3,(.85+staff*.07))*(1-Math.min(.35,load.overload*.01));
   const saleFactor=Math.min(1,stock/Math.max(1,branches*40));
-  const revenue=thbToSatang(Math.round(j.revenue*branches*demand*output*saleFactor));
-  const cost=thbToSatang(j.cost*branches+staff*12000+(b.manager?MANAGER_MONTHLY_COST:0));
+  const region=provinceEconomy(s.player.identity.currentProvinceId);
+  const revenue=thbToSatang(Math.round(j.revenue*branches*demand*output*saleFactor*Math.min(1.35,.9+region.jobs*.15)));
+  const cost=thbToSatang(j.cost*branches*region.cost+staff*12000*region.wage+(b.manager?MANAGER_MONTHLY_COST*region.wage:0));
   b.balanceSatang=(b.balanceSatang??0)+revenue-cost;b.revenueSatang=revenue;b.costSatang=cost;b.stock=Math.max(0,stock-Math.round(branches*10*saleFactor));b.marketing=Math.max(0,marketing-2);
   if(b.balanceSatang<0){journal('ปิดกิจการ '+j.name,'เงินหมุนเวียนไม่พอ');book(b.balanceSatang,j.id,'ชำระภาระกิจการ','BUSINESS');e.business=undefined;}
  }else e.business=undefined;

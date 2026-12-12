@@ -1,3 +1,4 @@
+import {routineMinutes} from './economyBalance.ts';
 import type {GameState,CoreStats,CoreStatKey,ActivityDefinition,Lifestyle} from './types.ts';
 import {clampStat,getEffectiveStat} from './invariants.ts';
 import {hashSeed,nextRng} from './rng.ts';
@@ -39,7 +40,7 @@ export function countActivity(s:GameState,a:ActivityDefinition){
  const r=s.player.annualActivityCounts!;r.counts[a.id]=(r.counts[a.id]??0)+1;
 }
 export function annualSkillGain(a:ActivityDefinition){const id=a.skillXp?.skillId??'';return Math.round((a.skillXp?.xp??0)*(id==='skill.cooking'?12:id==='skill.programming'||id==='skill.science'?7:9));}
-export function routineHours(s:GameState){return Object.values(s.player.routines??{}).reduce((n,r)=>n+r.days*r.minutes/60,0);}
+export function routineHours(s:GameState){return Object.values(s.player.routines??{}).reduce((n,r)=>n+r.days*routineMinutes(r.activityId,r.minutes)/60,0);}
 export function parentSupports(s:GameState,cost:number,recurring=false){
  if(cost<=0)return true;
  const parents=s.social.relationships.filter(isGuardian);

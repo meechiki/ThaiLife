@@ -1,3 +1,4 @@
+import {routineMonthlyCost} from '../domain/economyBalance.ts';
 import type {GameState,PendingEventInstance,EventChoice} from '../domain/types.ts';
 import {ACTIVITIES} from '../content/activities.ts';
 import {householdCanFund,isGuardian} from '../domain/family.ts';
@@ -16,7 +17,7 @@ export function coreLifeEvent(s:GameState,remainingYearTicksAfter:number):Pendin
  if(age>=6&&age<18&&m-(s.eventCooldowns['core.parent_hobby']??-100)>=24&&s.social.relationships.some(isGuardian)&&nextRng(hashSeed(s.seed+':hobby-offer:'+m)).value<.045){
   const parent=s.social.relationships.filter(isGuardian)[0];
   const options=['act.play_music','act.judo','act.science','act.singing','act.draw_art','act.exercise'];
-  const eligible=options.map(id=>ACTIVITIES.find(a=>a.id===id)).filter(a=>a&&age>=a.minAgeYears&&age<=a.maxAgeYears&&!s.player.routines?.[a.id]&&householdCanFund(s,a.costSatang*4));
+  const eligible=options.map(id=>ACTIVITIES.find(a=>a.id===id)).filter(a=>a&&age>=a.minAgeYears&&age<=a.maxAgeYears&&!s.player.routines?.[a.id]&&householdCanFund(s,routineMonthlyCost(s,a,1)));
   if(eligible.length){
    const preferred=eligible[Math.floor(nextRng(hashSeed(s.seed+':hobby-preference:'+parent.personId)).value*eligible.length)]!;
    const choices:EventChoice[]=[{id:'accept',label:'ตกลงเรียน '+preferred.nameTh,effects:{routineOffer:preferred.id,logText:'ตกลงทำกิจกรรมที่ผู้ปกครองเสนอ'}}];

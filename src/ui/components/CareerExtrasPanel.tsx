@@ -1,3 +1,4 @@
+import {partTimeMonthly} from '../../domain/economyBalance.ts';
 import type { ReactNode } from 'react';
 import {PART_TIME,FREELANCE,BUSINESSES,MANAGER_MONTHLY_COST} from '../../content/careerExtras.ts';
 import {careerExtras,scheduleLoad} from '../../domain/careerLoad.ts';
@@ -14,7 +15,7 @@ export function CareerExtrasPanel({state,busy,onAction,section}:Props){
  const row=(name:string,icon:string,detail:string,button:ReactNode)=><div key={name} className="flex gap-3 items-center border-b border-[var(--border-soft)] py-2"><span className="skill-icon" aria-hidden="true">{icon}</span><div className="flex-1 min-w-0"><strong className="text-sm">{name}</strong><p className="text-xs text-[var(--text-muted)]">{detail}</p></div>{button}</div>;
  if(section==='parttime'){
  const current=PART_TIME.find(j=>j.id===e.partTime?.jobId);
- return <CategoryPage title="อาชีพเสริม / พาร์ทไทม์">{gov&&<p className="text-xs">ระหว่างรับราชการต้องขออนุญาตก่อน เกมยังไม่รองรับ</p>}{age<15&&<p className="text-sm">เริ่มทำงานได้เมื่ออายุ 15 ปี</p>}{current?<>{row(current.name,current.icon,'กำลังทำงาน · รับค่าจ้างเมื่อเวลาเดิน',btn('ลาออก','QUIT_PARTTIME'))}</>:PART_TIME.map(j=>row(j.name,j.icon,(age<18?Math.min(j.hours,12):j.hours)+' ชม./สัปดาห์ · '+formatThb(thbToSatang(Math.round((age<18?Math.min(j.hours,12):j.hours)*4.33*j.rate)))+'/เดือน',btn('สมัคร','START_PARTTIME',j.id,age<j.minAge||gov)))}</CategoryPage>;
+ return <CategoryPage title="อาชีพเสริม / พาร์ทไทม์">{gov&&<p className="text-xs">ระหว่างรับราชการต้องขออนุญาตก่อน เกมยังไม่รองรับ</p>}{age<15&&<p className="text-sm">เริ่มทำงานได้เมื่ออายุ 15 ปี</p>}{current?<>{row(current.name,current.icon,'กำลังทำงาน · รับค่าจ้างเมื่อเวลาเดิน',btn('ลาออก','QUIT_PARTTIME'))}</>:PART_TIME.map(j=>row(j.name,j.icon,(age<18?Math.min(j.hours,12):j.hours)+' ชม./สัปดาห์ · '+formatThb(partTimeMonthly(state,j))+'/เดือน',btn('สมัคร','START_PARTTIME',j.id,age<j.minAge||gov)))}</CategoryPage>;
  }
  if(section==='freelance'){
  const current=FREELANCE.find(j=>j.id===e.freelance?.jobId);
