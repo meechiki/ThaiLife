@@ -18,7 +18,7 @@ export function FinancePanel({ state }: FinancePanelProps) {
   return (
     <div className="space-y-3">
       <section className="pixel-card p-3 sm:p-4">
-        <h2 className="text-base font-bold mb-3">การเงินส่วนบุคคลและภาษี (พ.ศ. {finance.taxYearSummary.buddhistYear})</h2>
+        <h2 className="text-base font-bold mb-3">{age>=15?'การเงินส่วนบุคคลและภาษี':'เงินส่วนตัว'} (พ.ศ. {finance.taxYearSummary.buddhistYear})</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div className="p-3 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)]">
             <div className="text-xs text-[var(--text-muted)]">เงินสดคงเหลือ</div>
@@ -26,28 +26,28 @@ export function FinancePanel({ state }: FinancePanelProps) {
               {formatThb(finance.cashSatang)}
             </div>
           </div>
-          <div className="p-3 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)]">
+          {(age>=15||totalDebt>0)&&<div className="p-3 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)]">
             <div className="text-xs text-[var(--text-muted)]">หนี้สินคงเหลือ (กยศ./สินเชื่อ)</div>
             <div className="text-base font-bold text-[var(--danger)]">{formatThb(totalDebt)}</div>
-          </div>
-          <div className="p-3 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)]">
+          </div>}
+          {age>=15&&<div className="p-3 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)]">
             <div className="text-xs text-[var(--text-muted)]">รายได้สะสมปี พ.ศ. {finance.taxYearSummary.buddhistYear}</div>
             <div className="text-base font-bold">{formatThb(finance.taxYearSummary.grossIncomeSatang)}</div>
-          </div>
+          </div>}
         </div>
 
-        <div className="mt-3 p-2.5 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] text-sm space-y-1"><p>เงินฝากธนาคาร: <strong>{formatThb(finance.bankDepositSatang)}</strong></p><p>มูลค่าทรัพย์สินสุทธิ (รวมการลงทุน): <strong>{formatThb(finance.cashSatang+finance.bankDepositSatang+assetTotal(state)-totalDebt)}</strong></p></div>
-        <div className="mt-3 p-2.5 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] text-xs flex flex-wrap gap-4">
+        <div className="mt-3 p-2.5 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] text-sm space-y-1">{(age>=15||finance.bankDepositSatang>0)&&<p>เงินฝากธนาคาร: <strong>{formatThb(finance.bankDepositSatang)}</strong></p>}<p>มูลค่าทรัพย์สินสุทธิ: <strong>{formatThb(finance.cashSatang+finance.bankDepositSatang+assetTotal(state)-totalDebt)}</strong></p></div>
+        {age>=15&&<div className="mt-3 p-2.5 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] text-xs flex flex-wrap gap-4">
           <span>
             ภาษีหัก ณ ที่จ่ายสะสม: <strong>{formatThb(finance.taxYearSummary.withheldTaxSatang)}</strong>
           </span>
           <span>
             ประกันสังคม / กบข. สะสม: <strong>{formatThb(finance.taxYearSummary.ssoPaidSatang)}</strong>
           </span>
-        </div>
+        </div>}
       </section>
 
-      <section className="pixel-card p-3 sm:p-4"><h2 className="font-bold">เศรษฐกิจจังหวัด · {province.name}</h2><p className="text-sm">ค่าจ้างเอกชน {Math.round(province.wage*100)}% · ค่าครองชีพ {Math.round(province.cost*100)}% · ตำแหน่งงาน {province.jobs.toFixed(2)} เท่า</p><p className="text-sm">{age<18?'ค่าขนมต่อเดือนโดยประมาณ '+formatThb(childPocket(state))+' · ใช้จ่ายปกติ 90%':'ค่าครองชีพเต็มต่อเดือน '+formatThb(housingCost(state,Math.round(LIFESTYLES[state.player.lifestyle??'BASIC'].cost*100*province.cost*state.world.costOfLivingIndex/100)))}</p><p className="text-xs">ตัวคูณเทียบฐานสมมุติของเกม ไม่ใช่สถิติจริง</p></section>
+      <section className="pixel-card p-3 sm:p-4"><h2 className="font-bold">เศรษฐกิจจังหวัด · {province.name}</h2>{age>=15&&<p className="text-sm">ค่าจ้างเอกชน {Math.round(province.wage*100)}% · ค่าครองชีพ {Math.round(province.cost*100)}% · ตำแหน่งงาน {province.jobs.toFixed(2)} เท่า</p>}<p className="text-sm">{age<18?'ค่าขนมต่อเดือนโดยประมาณ '+formatThb(childPocket(state))+' · ใช้จ่ายปกติ 90%':'ค่าครองชีพเต็มต่อเดือน '+formatThb(housingCost(state,Math.round(LIFESTYLES[state.player.lifestyle??'BASIC'].cost*100*province.cost*state.world.costOfLivingIndex/100)))}</p><p className="text-xs">ตัวคูณเทียบฐานสมมุติของเกม ไม่ใช่สถิติจริง</p></section>
       <section className="pixel-card p-3 sm:p-4">
         <h2 className="text-base font-bold mb-2">สมุดบัญชีรายรับ-รายจ่าย (Ledger ล่าสุด)</h2>
         <div className="space-y-1.5 max-h-[340px] overflow-y-auto pr-1">

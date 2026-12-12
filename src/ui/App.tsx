@@ -1,3 +1,4 @@
+import {lifeAge} from './ageUnlocks.ts';
 import {PixelIcon} from './components/PixelIcon.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
@@ -187,7 +188,7 @@ export function App() {
       {activeTab==='LIFE'&&lastPage&&state.phase==='ACTIVE'&&<div className="recent-page-strip"><button type="button" className="recent-page-button" aria-label="กลับหน้าล่าสุด" disabled={busy} onClick={()=>navigate(lastPage)}><span aria-hidden="true">↶</span> กลับหน้าล่าสุด</button></div>}
       <footer className="game-footer life-footer">
         <nav className="life-nav" aria-label="เมนูหลัก">
-          <button type="button" aria-current={selected==='CAREER'?'page':undefined} onClick={()=>navigate('CAREER')} aria-label="อาชีพ"><PixelIcon icon="💼" size={22}/>อาชีพ</button>
+          <button type="button" aria-current={selected==='CAREER'?'page':undefined} onClick={()=>navigate('CAREER')} aria-label={lifeAge(state)<15?'การศึกษา':'อาชีพ'}><PixelIcon icon={lifeAge(state)<15?'🎓':'💼'} size={22}/>{lifeAge(state)<15?'การศึกษา':'อาชีพ'}</button>
           <button type="button" aria-current={selected==='RELATIONSHIPS'?'page':undefined} onClick={()=>navigate('RELATIONSHIPS')} aria-label="ผู้คน"><PixelIcon icon="👥" size={22}/>ผู้คน</button>
           <div className="age-stack"><button type="button" className="age-button" disabled={blocked} onClick={()=>runCommand({type:'ADVANCE_TIME',...commandBase(),months:period})}>เพิ่มอายุ {period===12?'1 ปี':period+' เดือน'}</button><select aria-label="ช่วงเวลา" value={period} disabled={blocked} onChange={e=>setPeriod(Number(e.target.value) as 1|3|6|12)}><option value={12}>1 ปี</option><option value={6}>6 เดือน</option><option value={3}>3 เดือน</option><option value={1}>1 เดือน</option></select></div>
           <button type="button" aria-current={selected==='ACTIVITIES'?'page':undefined} onClick={()=>navigate('ACTIVITIES')} aria-label="กิจกรรม"><PixelIcon icon="🎮" size={22}/>กิจกรรม</button>
