@@ -304,7 +304,7 @@ export function advanceSingleMonth(
       });
     }
 
-    // Check deterministic rank promotion
+    // Check eligibility and seeded monthly promotion opportunity
     const treeKey =
       gov.branch === 'CIVIL'
         ? 'tree.civil_general'
@@ -322,7 +322,9 @@ export function advanceSingleMonth(
       const meetsTime = gov.monthsInRank >= nextRank.minMonthsInRank;
       const meetsPerf = gov.performanceScore >= nextRank.minPerformance;
       const meetsFit = nextRank.minFitness === undefined || fitness >= nextRank.minFitness;
-      if (meetsTime && meetsPerf && meetsFit) {
+      if (meetsTime && meetsPerf && meetsFit && ageYears < 60) {
+        const review=nextRng(state.rngStates.npc);state.rngStates.npc=review.nextState;
+        if(review.value < Math.min(.95,.25+(gov.performanceScore-nextRank.minPerformance)*.025)) {
         gov.rankIndex += 1;
         gov.rankId = nextRank.id;
         gov.rankName = nextRank.nameTh;
@@ -337,6 +339,7 @@ export function advanceSingleMonth(
           detail: `${gov.agencyName} ปรับเงินเดือนเป็น ${formatThb(nextRank.baseSalarySatang)}`,
         });
         domainEvents.push({ type: 'GOVERNMENT', message: `ได้รับการเลื่อนยศ/ระดับเป็น ${nextRank.nameTh}` });
+        }
       }
     }
 
@@ -379,6 +382,8 @@ export function advanceSingleMonth(
       const skillLvl = state.player.skills[career.primarySkillId]?.level ?? 0;
       const expMonths = nextMonth - emp.startedMonth;
       if (nextLvl && expMonths >= nextLvl.minExperienceMonths && skillLvl >= nextLvl.minSkillLevel && emp.performanceScore >= 70) {
+        const review=nextRng(state.rngStates.npc);state.rngStates.npc=review.nextState;
+        if(review.value < Math.min(.95,.25+(emp.performanceScore-70)*.025)) {
         emp.levelIndex += 1;
         emp.monthlySalarySatang = localSalary(state,nextLvl.monthlySalarySatang);
         state.timeline = appendTimeline(state.timeline, {
@@ -389,6 +394,7 @@ export function advanceSingleMonth(
           detail: `เงินเดือนใหม่ ${formatThb(nextLvl.monthlySalarySatang)}`,
         });
         domainEvents.push({ type: 'CAREER', message: `เลื่อนตำแหน่งเป็น ${nextLvl.title}` });
+        }
       } else if (state.world.economyIndex < 90) {
         const layoffRoll = nextRng(state.rngStates.world);
         state.rngStates.world = layoffRoll.nextState;
