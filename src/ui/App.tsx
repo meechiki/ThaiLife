@@ -100,7 +100,7 @@ export function App() {
     }
     setState(result.state);
     if(cmd.type==='CONTINUE_CHILD'){resetNavigation();}
-    const returnToJournal=['APPLY_ACTIVITY','INTERACT_RELATIONSHIP','SOCIAL_ACTION','CREATOR_ACTION','SET_ROUTINE','SET_DIET','ADVANCE_YEAR','ADVANCE_TIME','ADVANCE_MONTH','RESOLVE_EVENT_CHOICE'].includes(cmd.type)||(cmd.type==='LIFE_ACTION'&&!['FAVORITE','DATING_PREF','BUSINESS_PRICE','TRANSPORT'].includes(cmd.action));
+    const returnToJournal=['FINANCE_ASSET','APPLY_ACTIVITY','INTERACT_RELATIONSHIP','SOCIAL_ACTION','CREATOR_ACTION','SET_ROUTINE','SET_DIET','ADVANCE_YEAR','ADVANCE_TIME','ADVANCE_MONTH','RESOLVE_EVENT_CHOICE'].includes(cmd.type)||(cmd.type==='LIFE_ACTION'&&!['FAVORITE','DATING_PREF','BUSINESS_PRICE','TRANSPORT'].includes(cmd.action));
     if(returnToJournal){navigate('LIFE');setStat(null);}
     if(cmd.type==='APPLY_ACTIVITY'){
       const id=ACTIVITIES.find(a=>a.id===cmd.activityId)?.skillXp?.skillId;
