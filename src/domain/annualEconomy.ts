@@ -3,7 +3,7 @@ import {hashSeed,nextRng} from './rng.ts';
 import {getAgeInYears} from './time.ts';
 const bound=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 const round=(n:number)=>Math.round(n*100)/100;
-const pct=(n:number)=>Math.round(n*100)/100;
+const pct=(n:number)=>Math.round(n*100)/100||0;
 export const annualRegimeLabel={NORMAL:'เศรษฐกิจปกติ',BOOM:'เศรษฐกิจเติบโต',RECESSION:'เศรษฐกิจถดถอย',RECOVERY:'เศรษฐกิจฟื้นตัว'} as const;
 export function marketIndex(s:GameState,kind:'wage'|'vehicle'|'property'){const e=s.world.annualEconomy;return (kind==='wage'?e?.wageIndex:kind==='vehicle'?e?.vehicleIndex:e?.propertyIndex)??100;}
 export function advanceAnnualEconomy(s:GameState){
