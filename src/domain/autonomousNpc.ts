@@ -1,3 +1,4 @@
+import {ensureNpcDimensions} from './npcSociety.ts';
 import {randomEventAllowed} from './eventPacing.ts';
 import {householdContributions} from './npcFinance.ts';
 import type {GameState,RelationshipEdge,PendingEventInstance,WealthTier} from './types.ts';
@@ -28,16 +29,16 @@ function work(s:GameState,r:RelationshipEdge,years:number){
  const life=r.autonomousLife??={};const income=r.monthlyIncomeSatang??0;
  if(years>=60){if(life.employment!=='RETIRED'){const crossed=r.ageMonths===720;life.employment='RETIRED';life.jobChangedMonth=s.simulationMonth;if(crossed)r.monthlyIncomeSatang=Math.round(income*.35);r.occupation='เกษียณ';if(crossed)careerEvent(s,r,'เกษียณจากการทำงาน','รายได้หลังเกษียณ '+formatThb(r.monthlyIncomeSatang??0)+'/เดือน (จำลอง)');}return;}
  if(!life.employment){life.employment=income>0?'EMPLOYED':'UNEMPLOYED';life.jobChangedMonth=s.simulationMonth;}
- const k=r.personId+':'+s.simulationMonth;
+ const k=r.personId+':'+s.simulationMonth,dimensions=ensureNpcDimensions(s,r);
  if(life.employment==='UNEMPLOYED'){
-  const wait=s.simulationMonth-(life.jobChangedMonth??s.simulationMonth);if(wait>=3&&draw(s,k+':hire')<Math.max(.05,.24-s.world.unemploymentRate*2))enterWork(s,r);
+  const wait=s.simulationMonth-(life.jobChangedMonth??s.simulationMonth);if(wait>=3&&draw(s,k+':hire')<Math.max(.05,.24-s.world.unemploymentRate*2+(dimensions.diligence-50)*.001))enterWork(s,r);
   return;
  }
  if(life.employment!=='EMPLOYED'||r.ageMonths%12!==0)return;
- const risk=Math.min(.28,.025+s.world.unemploymentRate*1.3+(s.world.annualEconomy?.regime==='RECESSION'?.06:0));
+ const risk=Math.max(.01,Math.min(.28,.025+s.world.unemploymentRate*1.3+(s.world.annualEconomy?.regime==='RECESSION'?.06:0)-(dimensions.responsibility-50)*.0005));
  const x=draw(s,k+':career');
  if(x<risk){life.previousIncomeSatang=income;life.employment='UNEMPLOYED';life.jobChangedMonth=s.simulationMonth;r.monthlyIncomeSatang=0;r.occupation='ว่างงาน';careerEvent(s,r,'ตกงาน','รายได้หยุดลงและกำลังหางานใหม่');return;}
- const raise=Math.max(0,(s.world.annualEconomy?.inflation??0)*.8/100);if(x> .86){r.monthlyIncomeSatang=Math.round(income*(1+raise+.05+draw(s,k+':promotion')*.12)/100)*100;careerEvent(s,r,'ได้รับการขึ้นเงินเดือน',formatThb(r.monthlyIncomeSatang)+'/เดือน');}else if(raise>0)r.monthlyIncomeSatang=Math.round(income*(1+raise)/100)*100;
+ const raise=Math.max(0,(s.world.annualEconomy?.inflation??0)*.8/100);if(x> .9-dimensions.diligence*.0008){r.monthlyIncomeSatang=Math.round(income*(1+raise+.05+draw(s,k+':promotion')*.12)/100)*100;careerEvent(s,r,'ได้รับการขึ้นเงินเดือน',formatThb(r.monthlyIncomeSatang)+'/เดือน');}else if(raise>0)r.monthlyIncomeSatang=Math.round(income*(1+raise)/100)*100;
 }
 export function advanceAutonomousNpc(s:GameState,r:RelationshipEdge){
  if(!r.alive||r.relation==='PET')return;
