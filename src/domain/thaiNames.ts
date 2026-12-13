@@ -7,13 +7,17 @@ export const FEMALE_NAMES=words('พิมพ์ชนก กัญญา ณั
 export const NICKNAMES=words('ต้น ฟ้า นนท์ เมย์ บีม เจ ปัง ออม กล้า มิ้นท์ ข้าวหอม ปันปัน ตะวัน ภูมิ น้ำหวาน พีท แพรว ใบเตย ปุณณ์ กานต์ นที มีนา นภา อิง พลอย ขวัญ ข้าวฟ่าง น้ำฝน ใบหม่อน ไออุ่น ต้นน้ำ นับหนึ่ง เบส มิว มิน วิน โอม โฟกัส อาร์ม นัท พาย แก้ม แพท พริม พราว จูน จินนี่ น้ำตาล ส้ม จีจี้ ไอซ์ ไหม เพลง แทน ไทม์ ทิว สน ปลาย ปอ แบงค์ บอล บอส เฟิร์ส ไผ่ คิม ปาล์ม มาร์ค เต้ เตย ป๊อป โบว์ โม มายด์ มุก อาย แอน แนน เนย เอิร์น เอย อิงค์ ดรีม ดาว เดือน ฝน แบม บัว ฟิล์ม ฝ้าย กิ๊ฟ แกรนด์ แพง ตาล เชอร์รี่ ลูกแก้ว นุ่น');
 const roots=words('กาญจน กิตติ เกียรติ เกษม แก้ว ขจร คง จันทร์ จารุ จิร เจริญ ชัย ชล ชู ณัฐ ดำรง เดช ตระกูล ทอง ทวี ธน ธรรม ธาร นคร นภ นันท นิยม บุญ บูรณ ประชา ประเสริฐ ปรีชา พร พงศ์ พิทักษ์ พิพัฒน์ พูน ภักดี ภัทร มงคล มณี มหา รัตน รุ่ง วงศ์ วร วัฒนา วิจิตร ศรี ศิริ ศุภ สมบูรณ์ สวัสดิ์ สห สันติ สุข สุจริต สุทธิ สุวรรณ สิริ อนันต์ อภิ อุดม อรุณ อำไพ');
 const endings=words('กุล กาญจน์ เกียรติ กิจ จิตต์ ชัย ชาติ โชติ ทรัพย์ ธรรม ธาดา นคร นนท์ นันท์ นุรักษ์ บดี ประชา ประภา พงศ์ พร พัฒนา พิพัฒน์ ภักดี ภูมิ มงคล มณี รักษ์ รัตน์ รุ่งเรือง วงศ์ วัฒน์ วิจิตร ศักดิ์ ศรี สมบัติ สมบูรณ์ สวัสดิ์ สกุล สุข สุวรรณ สิทธิ์');
-export const SURNAMES=[...new Set([...words('สุขสวัสดิ์ เจริญรุ่งเรือง วงศ์สุวรรณ ศรีสมบูรณ์ บุญมี พิทักษ์ไทย ใจดี รัตนากร ศรีสุข วัฒนา แซ่ตั้ง แซ่ลิ้ม แซ่โง้ว แซ่หลี แซ่เตียว แซ่ตัน'),...roots.flatMap(a=>endings.filter(b=>a!==b).map(b=>a+b))])];
-export const givenNames=(gender?:Gender)=>gender==='MALE'?MALE_NAMES:gender==='FEMALE'?FEMALE_NAMES:[...new Set([...MALE_NAMES,...FEMALE_NAMES])];
+export const SURNAMES=[...new Set([...words('สุขสวัสดิ์ เจริญรุ่งเรือง วงศ์สุวรรณ ศรีสมบูรณ์ บุญมี พิทักษ์ไทย ใจดี รัตนากร ศรีสุข วัฒนา แซ่ลิ้ม แซ่โง้ว แซ่หลี แซ่เตียว แซ่ตัน'),...roots.flatMap(a=>endings.filter(b=>a!==b).map(b=>a+b))])];
+const ALL_GIVEN_NAMES=[...new Set([...MALE_NAMES,...FEMALE_NAMES])];
+export const givenNames=(gender?:Gender)=>gender==='MALE'?MALE_NAMES:gender==='FEMALE'?FEMALE_NAMES:ALL_GIVEN_NAMES;
 const index=(seed:string,n:number)=>Math.floor(nextRng(hashSeed(seed)).value*n);
 export function splitThaiName(name:string,fallbackSurname=''){const [firstName,...rest]=name.trim().split(/\s+/);return {firstName,lastName:rest.join(' ')||fallbackSurname};}
 export function npcFullName(s:GameState,id:string,gender?:Gender,surname?:string):string{
- const pool=givenNames(gender),used=new Set([s.player.identity.firstName+' '+s.player.identity.lastName,...s.social.relationships.filter(r=>r.relation!=='PET'&&r.personId!==id).map(r=>r.name),...(s.ancestors??[]).map(a=>a.name)]);
- const seed=s.seed+':thai-name:'+id,first=index(seed+':given',pool.length),last=index(seed+':surname',SURNAMES.length);
+ const used=new Set([s.player.identity.firstName+' '+s.player.identity.lastName,...s.social.relationships.filter(r=>r.relation!=='PET'&&r.personId!==id).map(r=>r.name),...(s.ancestors??[]).map(a=>a.name)]);
+ return uniqueThaiName(s.seed+':thai-name:'+id,gender,used,surname);
+}
+export function uniqueThaiName(seed:string,gender:Gender|undefined,used:ReadonlySet<string>,surname?:string){
+ const pool=givenNames(gender),first=index(seed+':given',pool.length),last=index(seed+':surname',SURNAMES.length);
  // Try every given name for a family surname, then every full name combination.
  for(let j=0;j<pool.length;j++){const name=pool[(first+j)%pool.length]+' '+(surname??SURNAMES[last]);if(!used.has(name))return name;}
  for(let j=1;j<SURNAMES.length;j++)for(let i=0;i<pool.length;i++){const name=pool[(first+i)%pool.length]+' '+SURNAMES[(last+j)%SURNAMES.length];if(!used.has(name))return name;}
