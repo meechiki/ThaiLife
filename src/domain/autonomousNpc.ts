@@ -1,3 +1,4 @@
+import {householdContributions} from './npcFinance.ts';
 import type {GameState,RelationshipEdge,PendingEventInstance,WealthTier} from './types.ts';
 import {hashSeed,nextRng} from './rng.ts';
 import {getAgeInYears} from './time.ts';
@@ -41,13 +42,14 @@ export function advanceAutonomousNpc(s:GameState,r:RelationshipEdge){
  if(!r.alive||r.relation==='PET')return;
  const years=Math.floor(r.ageMonths/12);
  if(guardian(r)){work(s,r,years);return;}
- if(!['SIBLING','FRIEND','RELATIVE','GRANDCHILD'].includes(r.relation))return;
+ if(r.relation==='CHILD'){if(r.childPath&&(r.childPath==='WORK'||years>=(r.childPath==='VOCATIONAL'?20:22)))work(s,r,years);return;}
+ if(!['SIBLING','FRIEND','RELATIVE','GRANDCHILD','PARTNER','SPOUSE','EX_PARTNER','COLLEAGUE'].includes(r.relation))return;
  const life=r.autonomousLife??={};
  if(years<18){r.educationStage=years<3?'วัยเด็ก':years<6?'อนุบาล':years<12?'ประถมศึกษา':years<15?'มัธยมต้น':'มัธยมปลาย / ปวช.';if(r.relation!=='FRIEND')r.occupation=r.educationStage;return;}
- if(!life.educationPath){const x=draw(s,r.personId+':path');life.educationPath=(r.monthlyIncomeSatang??0)>0||years>=23?'WORK':x<.45?'UNIVERSITY':x<.75?'VOCATIONAL':'WORK';if(r.ageMonths===216){memory(r,'เลือกเส้นทางการศึกษาและอาชีพ');log(s,r.personId+'-path',r.name+' เลือกเส้นทางชีวิต',life.educationPath==='UNIVERSITY'?'เรียนมหาวิทยาลัย':life.educationPath==='VOCATIONAL'?'เรียนสายอาชีพ':'เริ่มทำงาน');}}
+ if(!life.educationPath){const x=draw(s,r.personId+':path');life.educationPath=(r.monthlyIncomeSatang??0)>0||years>=23||r.contextRole==='TEACHER'||r.contextRole==='BOSS'||r.contextRole==='COWORKER'?'WORK':x<.45?'UNIVERSITY':x<.75?'VOCATIONAL':'WORK';if(r.ageMonths===216){memory(r,'เลือกเส้นทางการศึกษาและอาชีพ');log(s,r.personId+'-path',r.name+' เลือกเส้นทางชีวิต',life.educationPath==='UNIVERSITY'?'เรียนมหาวิทยาลัย':life.educationPath==='VOCATIONAL'?'เรียนสายอาชีพ':'เริ่มทำงาน');}}
  const working=life.educationPath==='WORK'||years>=(life.educationPath==='VOCATIONAL'?20:22);
  if(!working){r.occupation=life.educationPath==='UNIVERSITY'?'นักศึกษามหาวิทยาลัย':'นักเรียนสายอาชีพ';r.monthlyIncomeSatang=0;return;}
- if(!life.employment&&(r.monthlyIncomeSatang??0)===0&&years<60)enterWork(s,r);else work(s,r,years);
+ if(!life.employment&&(r.monthlyIncomeSatang??0)===0&&years<60){const prior=r.occupation;enterWork(s,r);if(r.contextRole==='TEACHER'||r.contextRole==='BOSS'||r.contextRole==='COWORKER')r.occupation=prior??r.occupation;}else work(s,r,years);
  if(r.relation==='SIBLING'&&r.ageMonths%12===0&&years>=22&&years<=60){const k=r.personId+':'+s.simulationMonth;
   if(!life.married&&draw(s,k+':marriage')<.10){life.married=true;memory(r,'แต่งงาน');log(s,r.personId+'-marriage',r.name+' แต่งงาน','เริ่มต้นครอบครัวของตัวเอง');}
   else if(life.married&&years<45&&(life.children??0)<3&&draw(s,k+':children')<.12){life.children=(life.children??0)+1;memory(r,'มีลูก');log(s,r.personId+'-child',r.name+' มีลูก','มีลูกแล้ว '+life.children+' คน');}
@@ -62,7 +64,7 @@ export function advanceParentRelationship(s:GameState){
  if(rel.status==='TOGETHER'&&x<.025+stress){rel.status='SEPARATED';rel.changedMonth=s.simulationMonth;for(const p of parents)memory(p,'พ่อแม่แยกทางกัน');log(s,'parents-separate','พ่อแม่แยกทางกัน','รายได้ที่นำมาช่วยครอบครัวลดลง (จำลอง)');s.player.stats.primary.happiness.base=Math.max(0,s.player.stats.primary.happiness.base-5);}
  else if(rel.status==='SEPARATED'&&x<.12&&parents.every(p=>!p.familyPartnerId||parents.some(q=>q.personId===p.familyPartnerId))){rel.status='TOGETHER';rel.changedMonth=s.simulationMonth;for(const p of parents)memory(p,'พ่อแม่กลับมาอยู่ด้วยกัน');log(s,'parents-reconcile','พ่อแม่กลับมาอยู่ด้วยกัน','ครอบครัวกลับมาช่วยค่าใช้จ่ายร่วมกัน');}
 }
-export function familyIncome(s:GameState){const parents=s.social.relationships.filter(guardian),total=parents.reduce((n,r)=>n+(r.monthlyIncomeSatang??0),0);const stepIncome=parents.reduce((sum,p)=>{const spouse=s.social.relationships.find(r=>r.alive&&r.personId===p.familyPartnerId&&r.kinship==='STEP_PARENT');return sum+(spouse?.monthlyIncomeSatang??0)*.25;},0);const caregiver=s.social.relationships.find(r=>r.alive&&r.caregiver&&r.personId===s.social.caregiverId);return Math.round(total*(parents.length>=2&&s.social.parentRelationship?.status==='SEPARATED'?.65:1) + stepIncome+(parents.length===0&&caregiver?(caregiver.monthlyIncomeSatang??0)*.45:0));}
+export function familyIncome(s:GameState){return Object.values(householdContributions(s)).reduce((sum,v)=>sum+v,0);}
 export function repayHouseholdDebt(s:GameState){const h=s.social.household;if(!h||h.debtSatang<=0)return;const surplus=Math.max(0,h.monthlyIncomeSatang-h.monthlyExpensesSatang),reserve=h.monthlyExpensesSatang*2;const pay=Math.min(h.debtSatang,Math.max(0,h.cashSatang-reserve),Math.floor(surplus*.15));if(pay>0){h.cashSatang-=pay;h.debtSatang-=pay;}}
 export function annualFamilyGift(s:GameState){
  const a=age(s),h=s.social.household;if(a<6||a>22||!h||s.simulationMonth%12!==0)return;

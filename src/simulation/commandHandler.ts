@@ -1,3 +1,4 @@
+import {receiveNpcAid} from '../domain/npcFinance.ts';
 import {resolveDrivingEvent} from '../domain/drivingExam.ts';
 import {performanceAction,portfolioBonus} from '../domain/performanceLife.ts';
 import {worldAction,applyContextEffect,confined} from '../domain/worldLife.ts';
@@ -190,6 +191,7 @@ function handleResolveEventChoice(
   let state = structuredClone(currentState);
   const driving=resolveDrivingEvent(state,pending,choice.id);
   const eff = driving?{...choice.effects,logText:driving.message}:choice.effects;
+  if(eff.npcAid&&!receiveNpcAid(state,eff.npcAid.personId,eff.npcAid.amountSatang))return fail('INVALID_STATE','ไม่พบ NPC ที่รับความช่วยเหลือ');
   applyContextEffect(state,eff);
   if(eff.meetPerson&&!state.social.relationships.some(r=>r.personId===eff.meetPerson!.personId))state.social.relationships.push(structuredClone(eff.meetPerson));
   if(eff.giftAssetId){const a=ASSET_OFFERS.find(a=>a.id===eff.giftAssetId);if(a)acquireAsset(state,a,'gift-'+pending.eventInstanceId,'GIFT');}
