@@ -1,0 +1,10 @@
+import {PixelIcon} from './PixelIcon.tsx';
+import type {AssetKind} from '../../domain/types.ts';
+export function ProductArt({kind,icon}:{kind:AssetKind;icon:string}){
+ const R=(x:number,y:number,w:number,h:number,fill:string)=><rect key={[x,y,w,h,fill].join(':')} x={x} y={y} width={w} height={h} fill={fill}/>;
+ const car=kind==='CAR',house=kind==='HOUSE',condo=kind==='CONDO';
+ if(!car&&!house&&!condo)return <PixelIcon icon={icon} size={86}/>;
+ return <svg viewBox="0 0 128 80" className="cozy-product-art" shapeRendering="crispEdges" aria-hidden="true">{R(0,0,128,80,'#c8e6ed')}{R(0,51,128,29,'#a9c77e')}{R(5,8,29,5,'#fff9e8')}{R(11,5,17,5,'#fff9e8')}{R(97,14,22,5,'#fff9e8')}
+ {car?<>{R(0,59,128,21,'#bdbaad')}{R(0,60,128,2,'#dedbcb')}{R(17,62,94,5,'#929084')}<path d="M13 42H29L44 25H82L101 42H114V61H13Z" fill="#3d3a36"/><path d="M16 44H31L46 28H81L98 44H111V58H16Z" fill="#a2b9c5"/><path d="M35 43L48 30H61V43ZM65 30H80L94 43H65Z" fill="#405d6e"/>{R(37,44,58,2,'#dbe6e7')}{R(17,47,9,5,'#fff1ae')}{R(105,47,6,5,'#cf6560')}{R(49,48,5,2,'#718c98')}{R(75,48,5,2,'#718c98')}{R(19,58,89,3,'#65727a')}{[32,95].map(x=><g key={x}><path d={'M'+(x-6)+' 53h12v3h3v10h-3v3h-12v-3h-3V56h3Z'} fill="#343532"/>{R(x-4,58,8,7,'#b9bec0')}{R(x-2,60,4,3,'#65737a')}</g>)}</>:condo?<>{R(34,7,60,63,'#816e5a')}{R(37,10,54,60,'#e3d4b4')}{R(30,6,68,4,'#aa936e')}{Array.from({length:20},(_,i)=>R(42+i%4*12,15+Math.floor(i/4)*10,7,6,'#83b6cc'))}{R(57,60,14,10,'#657f87')}{R(0,73,128,7,'#bdb09a')}</>:<>{R(24,36,80,36,'#9d7651')}{R(27,39,74,31,'#f3dfb5')}{R(24,65,80,5,'#d0a976')}<path d="M15 38H113V32H105V26H97V20H89V14H79V8H49V14H39V20H31V26H23V32H15Z" fill="#8c4d37"/><path d="M20 34H108V31H100V25H92V19H84V13H76V10H52V13H44V19H36V25H28V31H20Z" fill="#d88a50"/>{R(39,43,15,13,'#947a56')}{R(41,45,11,9,'#89bbd0')}{R(47,45,1,9,'#f3dfb5')}{R(75,43,15,13,'#947a56')}{R(77,45,11,9,'#89bbd0')}{R(57,45,14,25,'#9b6c45')}{R(67,57,2,2,'#f3d47c')}{R(53,71,22,3,'#c7b89c')}{R(5,47,7,23,'#936d42')}{R(0,28,20,23,'#68994a')}{R(6,22,13,14,'#8ab45a')}{R(112,46,6,24,'#936d42')}{R(106,28,22,23,'#68994a')}</>}
+ </svg>;
+}
