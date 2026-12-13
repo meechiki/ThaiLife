@@ -86,7 +86,7 @@ export function SaveManagerPanel({
             type="button"
             disabled={readOnly}
             onClick={() => {
-              if (window.confirm('เริ่มชีวิตใหม่และแทนที่เซฟเดิมหรือไม่?')) onResetNewLife();
+              onResetNewLife();
             }}
             className="pixel-btn py-2 text-sm bg-[var(--bg-surface)] text-[var(--danger)] mt-2"
           >
