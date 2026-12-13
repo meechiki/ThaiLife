@@ -39,14 +39,14 @@ export async function dispatchAndAutosave(
   return { result };
 }
 
-export async function startNewHardcoreLifeAndSave(seed: string, startingAgeYears = 0, customization?:LifeCustomization): Promise<GameState> {
+export async function startNewHardcoreLifeAndSave(seed: string, startingAgeYears = 0, customization?:LifeCustomization, expectedRevision?:number|null): Promise<GameState> {
   const newState = createNewHardcoreLife({
     seed,
     provinces: THAI_PROVINCES,
     startingAgeYears,
     customization,
   });
-  const saved=await saveGameAtomic(newState, ACTIVE_SAVE_ID);
+  const saved=await saveGameAtomic(newState, ACTIVE_SAVE_ID,expectedRevision);
   if(!saved.ok)throw new Error(saved.errorTh);
   return newState;
 }
