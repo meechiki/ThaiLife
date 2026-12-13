@@ -1,3 +1,4 @@
+import {liquidateNpcEstate} from './npcFinance.ts';
 import type {GameState,RelationshipEdge,Gender} from './types.ts';
 import {hashSeed,nextRng} from './rng.ts';
 import {getAgeInYears} from './time.ts';
@@ -110,7 +111,7 @@ export function advanceFamilyTree(s:GameState){
 }
 export function settleRelativeInheritance(s:GameState,r:RelationshipEdge){
  if(r.relation!=='RELATIVE'||!r.kinship||!grandparents.includes(r.kinship))return;
- const estate=Math.max(0,r.savingsSatang??0);r.savingsSatang=0;if(!estate)return;
+ const estate=liquidateNpcEstate(r);r.savingsSatang=0;if(!estate)return;
  const children=s.social.relationships.filter(x=>x.familyParentIds?.includes(r.personId));
  const branches=children.filter(x=>x.alive||s.social.relationships.some(g=>g.alive&&g.familyParentIds?.includes(x.personId))||biological(x));
  if(!branches.length)return;
