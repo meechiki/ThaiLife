@@ -19,6 +19,9 @@ export function clampStat(val: number): number {
 export function verifyStateInvariants(state: GameState): string[] {
   const errors: string[] = [];
 
+  const ids=state.social.relationships.map(r=>r.personId);
+  if(new Set(ids).size!==ids.length)errors.push('Duplicate NPC ID');
+  if(state.social.relationships.some(r=>!Number.isSafeInteger(r.ageMonths)||r.ageMonths<0))errors.push('Invalid NPC age');
   const household = state.social.household;
   if (household && [household.cashSatang,household.debtSatang,household.monthlyIncomeSatang,household.monthlyExpensesSatang].some(v => !Number.isSafeInteger(v) || v < 0)) errors.push('Invalid household finances');
 
@@ -64,6 +67,8 @@ export function verifyStateInvariants(state: GameState): string[] {
 export function computeSimpleStateHash(state: GameState): string {
   const canonical = JSON.stringify({
     worldId: state.worldId,
+    world:state.world,
+    social:state.social,
     simulationMonth: state.simulationMonth,
     phase: state.phase,
     rngStates: state.rngStates,
