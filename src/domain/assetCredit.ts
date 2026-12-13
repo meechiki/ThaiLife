@@ -19,7 +19,7 @@ export function creditQuote(s:GameState,id:string){
  const a=findAssetOffer(s,offerId);if(!a||a.priceSatang<1000000||rest.length)return null;
  const terms=creditTerms(a.kind),months=monthsRaw===undefined?terms.defaultMonths:Number(monthsRaw),percent=downRaw===undefined?Math.max(20,terms.minDown):Number(downRaw);
  if(!terms.months.includes(months)||!Number.isInteger(percent)||percent<terms.minDown||percent>90)return null;
- const rate=terms.rate,down=Math.ceil(a.priceSatang*percent/100),principal=a.priceSatang-down,r=rate/12,payment=Math.ceil(principal*r/(1-(1+r)**(-months)));
+ const rate=Math.max(.02,terms.rate+(s.world.loanInterestRate-.06)),down=Math.ceil(a.priceSatang*percent/100),principal=a.priceSatang-down,r=rate/12,payment=Math.ceil(principal*r/(1-(1+r)**(-months)));
  const income=monthlyStableIncome(s),debt=s.finance.loans.filter(l=>l.principalRemainingSatang>0).reduce((n,l)=>n+l.monthlyPaymentSatang,0);
  const reasons:string[]=[];
  if(getAgeInYears(s.simulationMonth,s.player.birthMonth)<Math.max(20,a.minAge))reasons.push('ต้องมีอายุอย่างน้อย '+Math.max(20,a.minAge)+' ปี');

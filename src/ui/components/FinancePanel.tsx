@@ -1,3 +1,5 @@
+import {annualRegimeLabel} from '../../domain/annualEconomy.ts';
+import {currentHouseholdTier,tierLabels} from '../../domain/autonomousNpc.ts';
 import {monthlyLivingCosts} from '../../domain/livingCosts.ts';
 import {provinceEconomy,childPocket} from '../../domain/economyBalance.ts';
 import {assetTotal} from '../../domain/assetInventory.ts';
@@ -55,6 +57,8 @@ export function FinancePanel({ state }: FinancePanelProps) {
         </div>}
       </section>
 
+      {age>=15&&state.world.annualEconomy&&<details className="pixel-card p-3 space-y-1"><summary className="font-bold">เศรษฐกิจประจำปี พ.ศ. {2569+state.world.annualEconomy.year} · {annualRegimeLabel[state.world.annualEconomy.regime]}</summary><p className="text-sm">เงินเฟ้อ {state.world.annualEconomy.inflation}% · ว่างงาน {(state.world.unemploymentRate*100).toFixed(1)}%</p><p className="text-sm">ค่าจ้างใหม่ {state.world.annualEconomy.wageIndex.toFixed(1)}% · ราคายานพาหนะ {state.world.annualEconomy.vehicleIndex.toFixed(1)}% · ราคาบ้าน/ที่ดิน {state.world.annualEconomy.propertyIndex.toFixed(1)}%</p><p className="text-sm">ดอกเบี้ยฝาก {(state.world.depositInterestRate*100).toFixed(2)}% · ฐานดอกเบี้ยกู้ {(state.world.loanInterestRate*100).toFixed(2)}%</p><p className="text-xs">แบบจำลองเทียบราคาฐาน 100; ไม่ใช่พยากรณ์จริง</p></details>}
+      {state.social.household&&<details className="pixel-card p-3 space-y-1"><summary className="font-bold">ฐานะครอบครัวปัจจุบัน · {tierLabels[currentHouseholdTier(state)]}</summary>{age>=15&&<><p>เงินสำรอง {formatThb(state.social.household.cashSatang)}</p><p>รายรับ {formatThb(state.social.household.monthlyIncomeSatang)}/เดือน · รายจ่าย {formatThb(state.social.household.monthlyExpensesSatang)}/เดือน</p><p>หนี้ครอบครัว {formatThb(state.social.household.debtSatang)} (แยกจากหนี้ผู้เล่น)</p></>}</details>}
       <section className="pixel-card p-3 space-y-2">
         <h2 className="font-bold">กระแสเงินสด</h2>
         <label>ช่วงเวลา <select value={period} onChange={e=>setPeriod(Number(e.target.value))}>{[1,3,6,12].map(n=><option key={n} value={n}>{n} เดือน</option>)}</select></label>

@@ -241,6 +241,7 @@ export interface WorldState {
   depositInterestRate: number;// annual rate e.g. 0.015
   loanInterestRate: number;   // annual rate e.g. 0.06
   npcCohortSize: number;
+  annualEconomy?: {year:number; regime:'NORMAL'|'BOOM'|'RECESSION'|'RECOVERY'; inflation:number; wageIndex:number; vehicleIndex:number; propertyIndex:number};
 }
 
 export type LedgerCategory =
@@ -335,6 +336,7 @@ export interface RelationshipEdge {
   childCareer?:string;
   childSupport?:boolean;
   custody?:'PLAYER'|'SHARED';
+  autonomousLife?: {employment?:'EMPLOYED'|'UNEMPLOYED'|'RETIRED'; jobChangedMonth?:number; previousIncomeSatang?:number; educationPath?:'UNIVERSITY'|'VOCATIONAL'|'WORK'; married?:boolean; children?:number};
 }
 export interface HouseholdState {
   cashSatang: number;
@@ -347,6 +349,7 @@ export type RelationshipAction = 'TALK' | 'ADVICE' | 'OUTING' | 'ASK_MONEY' | 'H
 export interface SocialState {
   relationships: RelationshipEdge[];
   household?: HouseholdState;
+  parentRelationship?: {status:'TOGETHER'|'SEPARATED'; changedMonth:number};
 }
 
 export interface TimelineEntry {

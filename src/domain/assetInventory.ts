@@ -1,3 +1,4 @@
+import {marketIndex} from './annualEconomy.ts';
 import {provinceEconomy} from './economyBalance.ts';
 import type {GameState,AssetKind,OwnedAsset} from './types.ts';
 import {thbToSatang,recordLedgerTransaction} from './money.ts';
@@ -49,7 +50,7 @@ export function vehicleEngineCc(id:string){return [...EXTRA_VEHICLES,...VERIFIED
 export function assetOffers(s:GameState):AssetOffer[]{
  const id=s.player.identity.currentProvinceId,e=provinceEconomy(id),scale=id==='prov.bkk'?1.8:id==='prov.phuket'?1.65:Math.max(.55,e.cost*e.cost);
  const local=(key:string,kind:AssetKind,name:string,detail:string,icon:string,base:number)=>({...o('local:'+id+':'+key,kind,name,e.name+' · '+detail,icon,Math.round(base*scale/10000)*10000,20),provinceId:id});
- return annualVehicleStock(s,[...ASSET_OFFERS.filter(x=>!PROPERTY.includes(x.kind)&&x.id!=='motorbike'),...VERIFIED_MOTORCYCLES,...EXTRA_VEHICLES,...PROJECT_HOMES,local('house','HOUSE','บ้านเดี่ยวจำลอง','3 ห้องนอน · ประเมินตามจังหวัด','🏠',2200000),local('town','HOUSE','ทาวน์โฮมจำลอง','2 ห้องนอน · ประเมินตามจังหวัด','🏘️',1300000),local('condo','CONDO','คอนโดจำลอง','30 ตร.ม. · ประเมินตามจังหวัด','🏢',950000),local('land','LAND','ที่ดินจำลอง','1 ไร่ · ประเมินตามจังหวัด','🌳',450000),{...o('used-car','CAR','รถยนต์มือสองจำลอง','อายุ 6 ปี · 90,000 กม. · ราคาประเมิน','🚗',220000,18),condition:74,mileage:90000},{...o('used-bike','MOTORCYCLE','มอเตอร์ไซค์มือสองจำลอง','อายุ 4 ปี · 24,000 กม. · ราคาประเมิน','🏍️',23000,18),condition:75,mileage:24000}]);
+ return annualVehicleStock(s,[...ASSET_OFFERS.filter(x=>!PROPERTY.includes(x.kind)&&x.id!=='motorbike'),...VERIFIED_MOTORCYCLES,...EXTRA_VEHICLES,...PROJECT_HOMES,local('house','HOUSE','บ้านเดี่ยวจำลอง','3 ห้องนอน · ประเมินตามจังหวัด','🏠',2200000),local('town','HOUSE','ทาวน์โฮมจำลอง','2 ห้องนอน · ประเมินตามจังหวัด','🏘️',1300000),local('condo','CONDO','คอนโดจำลอง','30 ตร.ม. · ประเมินตามจังหวัด','🏢',950000),local('land','LAND','ที่ดินจำลอง','1 ไร่ · ประเมินตามจังหวัด','🌳',450000),{...o('used-car','CAR','รถยนต์มือสองจำลอง','อายุ 6 ปี · 90,000 กม. · ราคาประเมิน','🚗',220000,18),condition:74,mileage:90000},{...o('used-bike','MOTORCYCLE','มอเตอร์ไซค์มือสองจำลอง','อายุ 4 ปี · 24,000 กม. · ราคาประเมิน','🏍️',23000,18),condition:75,mileage:24000}]).map(a=>{const index=isVehicle(a)?marketIndex(s,'vehicle'):PROPERTY.includes(a.kind)?marketIndex(s,'property'):100;return index===100?a:{...a,priceSatang:Math.max(100,Math.round(a.priceSatang*index/100/100)*100)};});
 }
 export function findAssetOffer(s:GameState,id:string){return assetOffers(s).find(x=>x.id===id);}
 export const SPECIAL:readonly AssetKind[]=['BOAT','PLANE','HELICOPTER'];
