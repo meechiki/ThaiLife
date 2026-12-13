@@ -1,3 +1,4 @@
+import { defaults, readAudio, setAudio, playCue } from './audio.ts';
 import {lifeAge} from './ageUnlocks.ts';
 import {PixelIcon} from './components/PixelIcon.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -36,6 +37,8 @@ const DESTINATIONS = [
 ] as const;
 
 export function App() {
+  const [audio, setAudioState] = useState(readAudio);
+  const changeAudio = (next: typeof audio) => { setAudio(next); setAudioState(next); };
   const [state, setState] = useState<GameState | null>(null);
   const [loadError,setLoadError]=useState<string|null>(null);
   const [activeTab, setActiveTab] = useState<MainTabKey>('LIFE');
@@ -95,10 +98,12 @@ export function App() {
     try {
     const { result, saveWarning } = await dispatchAndAutosave(state, cmd, readOnlyTab);
     if (!result.ok) {
+      void playCue('error');
       showToast(`⚠️ ${result.messageTh}`);
       return;
     }
     setState(result.state);
+    void playCue(cmd.type === 'ADVANCE_TIME' ? 'age' : 'success');
     if(cmd.type==='CONTINUE_CHILD'){resetNavigation();}
     navigate('LIFE');setStat(null);
     if(cmd.type==='APPLY_ACTIVITY'){
@@ -150,7 +155,7 @@ export function App() {
   const commandBase = () => ({commandId: nextCmdId(), actorId: state.playerId, expectedRevision: state.revision});
 
   return (
-    <div className="game-shell">
+    <div className="game-shell" onClickCapture={e=>{const button=(e.target as Element).closest?.("button");if(button&&!button.disabled&&!button.closest("[data-audio-settings]"))void playCue(button.textContent?.includes("กลับ")?"back":"tap");}}>
       <HeaderBar state={state} saveStatus={saveStatus} onOpenSettings={() => navigate('SETTINGS')} onStat={setStat} />
       {toast && <div role="status" className="game-toast">{toast}</div>}
       <main ref={scrollRef} className={'game-content'+(activeTab==='LIFE'?' game-journal-content':'')}>
@@ -174,6 +179,7 @@ export function App() {
         {activeTab === 'FINANCE' && <FinancePanel state={state} />}
         {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}
         <div key={'people-'+pageKey} hidden={activeTab!=='RELATIONSHIPS'}><PeopleHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} state={state} busy={busy||readOnlyTab} onCreator={(platform,action,topic)=>runCommand({type:'CREATOR_ACTION',...commandBase(),platform,action,topic})} onSocial={(action,targetId)=>runCommand({type:'SOCIAL_ACTION',...commandBase(),action,targetId})} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} /></div>
+        {activeTab === 'SETTINGS' && <section data-audio-settings className="space-y-3 mb-4 p-3 border rounded"><h3 className="font-bold">เสียงเอฟเฟกต์</h3><label className="block"><input type="checkbox" checked={audio.muted} onChange={e=>changeAudio({...audio,muted:e.target.checked})}/> ปิดเสียง</label>{(['master','sfx'] as const).map(k=><label key={k} className="block">{k==='master'?'เสียงทั้งหมด':'เสียงเอฟเฟกต์'} {audio[k]}%<input className="block w-full" type="range" min={0} max={100} step={5} value={audio[k]} disabled={audio.muted} onChange={e=>changeAudio({...audio,[k]:Number(e.target.value)})}/></label>)}<button className="pixel-btn" onClick={()=>void playCue('success')}>ทดลองเสียง</button> <button className="pixel-btn" onClick={()=>changeAudio({...defaults})}>คืนค่าเริ่มต้น</button></section>}
         {activeTab === 'SETTINGS' && <SaveManagerPanel state={state} saveStatus={saveStatus} readOnly={readOnlyTab || busy}
           onExport={() => exportCurrentSaveJson(state)}
           onImport={async rawJson => {
