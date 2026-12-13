@@ -181,7 +181,10 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
             const skillOk = skillLvl >= career.minSkillLevel;
             const openings=localOpenings(state,career);
             const licenseOk=!career.requiredLicense||state.player.licenses?.includes(career.requiredLicense);
-            const disabled = busy||state.phase !== 'ACTIVE' || ageYears < 18 || !degOk || !skillOk||openings===0||!licenseOk;
+            const attempt='job-application:'+career.id+':'+state.simulationMonth+':'+state.player.identity.currentProvinceId;
+            const alreadyApplied=state.triggeredUniqueEvents.includes(attempt);
+            const application=state.timeline.find(t=>t.id==='job-application-'+career.id+':'+state.simulationMonth+':'+state.player.identity.currentProvinceId);
+            const disabled = busy||state.phase !== 'ACTIVE' || ageYears < 18 || !degOk || !skillOk||openings===0||!licenseOk||alreadyApplied||!!state.player.govService;
 
             return (
               <div
@@ -201,7 +204,7 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
                   onClick={() => onApplyJob(career.id)}
                   className="pixel-btn px-3 py-1.5 text-xs bg-[var(--bg-surface)]"
                 >
-                  ยื่นสมัครงาน
+                  {alreadyApplied?(application?.title.startsWith('สมัครงานผ่าน')?'ได้รับเข้าทำงาน':application?'ไม่ผ่านการคัดเลือก':'สมัครแล้วเดือนนี้'):'ยื่นสมัครงาน'}
                 </button>
               </div>
             );

@@ -520,10 +520,17 @@ function handleApplyJob(
   const playerScore = skillLvl * (0.6-looks) + comm * 0.25 + intel * 0.15 + getEffectiveStat(state,'appearance')*looks + roll.value * 20 + portfolioBonus(state,career.primarySkillId) + Math.min(5,(state.player.careerExtras?.internshipCompleted??0)*3)+(state.player.interviewPrep?.careerId===career.id&&state.player.interviewPrep.month===state.simulationMonth?state.player.interviewPrep.bonus:0);
   const marketDifficulty = 45 + state.world.unemploymentRate * 400 - Math.min(8,Math.log2(openings+1)*3);
 
-  if (playerScore < marketDifficulty) {
+  const applicationId='job-application-'+career.id+':'+state.simulationMonth+':'+state.player.identity.currentProvinceId;
+  const accepted=playerScore>=marketDifficulty;
+  const beforeHappiness=getEffectiveStat(state,'happiness');
+  state.player=applyStatDelta(state,'happiness',accepted?5:-3).player;
+  const happinessDelta=getEffectiveStat(state,'happiness')-beforeHappiness;
+  const mood='ความสุข '+(happinessDelta>0?'+':'')+happinessDelta;
+  if (!accepted) {
+    state.timeline=prependTimeline(state.timeline,{id:applicationId,month:state.simulationMonth,ageYears,type:'CAREER',title:'สมัครงานไม่ผ่าน: '+career.nameTh,detail:'บริษัทไม่ได้เลือกฉันในรอบนี้ · '+mood});
     state.revision += 1;
-    return succeed(state, command.commandId, `ไม่ผ่านการคัดเลือกงาน ${career.nameTh}`, [
-      { type: 'CAREER', message: `ไม่ผ่านการสัมภาษณ์ "${career.nameTh}" (คะแนนแข่งขัน ${Math.round(playerScore)}/${Math.round(marketDifficulty)})` },
+    return succeed(state, command.commandId, 'ไม่ผ่านการคัดเลือกงาน '+career.nameTh, [
+      { type: 'CAREER', message: 'สมัคร '+career.nameTh+' ไม่ผ่าน · '+mood },
     ]);
   }
 
@@ -551,17 +558,17 @@ function handleApplyJob(
     performanceScore: 75,
   };
   state.timeline = prependTimeline(state.timeline, {
-    id: `tl-job-${state.simulationMonth}-${state.timeline.length}`,
+    id: applicationId,
     month: state.simulationMonth,
     ageYears,
     type: 'CAREER',
-    title: `ได้งานใหม่: ${entryLevel.title}`,
-    detail: `${career.nameTh} เงินเดือน ${formatThb(localSalary(state,entryLevel.monthlySalarySatang))}`,
+    title: `สมัครงานผ่าน: ${entryLevel.title}`,
+    detail: `${career.nameTh} · ได้รับเข้าทำงานที่ ${state.player.employment.companyName} เงินเดือน ${formatThb(localSalary(state,entryLevel.monthlySalarySatang))} · ${mood}`,
   });
   state.revision += 1;
 
   return succeed(state, command.commandId, `ได้งาน ${entryLevel.title}`, [
-    { type: 'CAREER', message: `ยินดีด้วย! คุณผ่านการคัดเลือกเข้าทำงาน "${entryLevel.title}"` },
+    { type: 'CAREER', message: `ยินดีด้วย! คุณผ่านการคัดเลือกเข้าทำงาน "${entryLevel.title}" · ${mood}` },
   ]);
 }
 
