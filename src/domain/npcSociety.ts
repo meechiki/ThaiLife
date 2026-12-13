@@ -42,7 +42,7 @@ export function recordNpcTransitions(s:GameState,previous:GameState){
  }
  for(const child of s.social.relationships.filter(r=>!old.has(r.personId)&&r.ageMonths===0))for(const id of child.familyParentIds??[]){const parent=s.social.relationships.find(r=>r.personId===id);if(parent)addNpcHistory(s,parent,'FAMILY','มีลูก '+child.name);}
 }
-function settleClosed(s:GameState,h:IndependentHousehold,people:Map<string,RelationshipEdge>){
+function settleClosed(h:IndependentHousehold,people:Map<string,RelationshipEdge>){
  const adults=h.adultIds.map(id=>people.get(id)).filter((r):r is RelationshipEdge=>!!r&&r.alive);
  const heirs=adults.length?adults:h.childIds.map(id=>people.get(id)).filter((r):r is RelationshipEdge=>!!r&&r.alive);
  // Household funds are split exactly once. Uncovered debt stays with surviving adults only.
@@ -57,7 +57,7 @@ export function prepareIndependentHouseholds(s:GameState){
   const adultIds=[a.personId,b.personId],id='household:'+JSON.stringify(adultIds),childIds=s.social.relationships.filter(r=>r.alive&&r.ageMonths<216&&r.familyParentIds?.some(p=>adultIds.includes(p))).map(r=>r.personId).sort();
   const h=households[id]??={id,adultIds,childIds,cashSatang:0,debtSatang:0,incomeSatang:0,expenseSatang:0,active:true};h.active=true;h.childIds=childIds;active.add(id);a.independentHouseholdId=id;b.independentHouseholdId=id;
  }
- for(const h of Object.values(households))if(h.active&&!active.has(h.id))settleClosed(s,h,people);
+ for(const h of Object.values(households))if(h.active&&!active.has(h.id))settleClosed(h,people);
 }
 export function settleIndependentHouseholds(s:GameState){
  const people=new Map(s.social.relationships.map(r=>[r.personId,r]));
