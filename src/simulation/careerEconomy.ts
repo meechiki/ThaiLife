@@ -1,3 +1,4 @@
+import {businessCostFactor,macroIndex,regionalFactors} from '../domain/macroEconomy.ts';
 import {partTimeMonthly,provinceEconomy} from '../domain/economyBalance.ts';
 import { BUSINESSES,FREELANCE,PART_TIME,MANAGER_MONTHLY_COST } from '../content/careerExtras.ts';
 import { careerExtras,scheduleLoad } from '../domain/careerLoad.ts';
@@ -67,12 +68,12 @@ export function settleCareerMonth(s:GameState,events:DomainEvent[]){
   const r=nextRng(s.rngStates.world);s.rngStates.world=r.nextState;
   const branches=b.branches??1,staff=b.employees??0,stock=b.stock??100,marketing=b.marketing??0;
   const priceFactor=b.priceFactor??1,competition=Math.max(.75,Math.min(1.35,(b.competition??1)*.9+(.8+r.value*.5)*.1));b.competition=competition;
-  const demand=Math.max(.25,Math.min(1.5,(.7+r.value*.6)*s.world.economyIndex/100*(1+marketing*.005)/competition/(priceFactor**1.6)));
+  const demand=Math.max(.25,Math.min(1.5,(.7+r.value*.6)*s.world.economyIndex/100*macroIndex(s,'demand')/100*regionalFactors(s).demand*(1+marketing*.005)/competition/(priceFactor**1.6)));
   const output=Math.min(1.3,(.85+staff*.07))*(1-Math.min(.35,load.overload*.01));
   const units=Math.min(stock,Math.max(0,Math.round(branches*40*demand*output)));const saleFactor=units/Math.max(1,branches*40);b.unitsSold=units;
   const region=provinceEconomy(s.player.identity.currentProvinceId);
-  const revenue=thbToSatang(Math.round(j.revenue*branches*priceFactor*saleFactor*Math.min(1.35,.9+region.jobs*.15)));
-  const cost=thbToSatang(j.cost*branches*region.cost+staff*12000*region.wage+(b.manager?MANAGER_MONTHLY_COST*region.wage:0));
+  const revenue=thbToSatang(Math.round(j.revenue*branches*priceFactor*saleFactor*macroIndex(s,'goods')/100*Math.min(1.35,.9+region.jobs*.15)));
+  const cost=thbToSatang(j.cost*branches*region.cost*businessCostFactor(s)+(staff*12000*region.wage+(b.manager?MANAGER_MONTHLY_COST*region.wage:0))*(s.world.annualEconomy?.wageIndex??100)/100);
   b.balanceSatang=(b.balanceSatang??0)+revenue-cost;b.revenueSatang=revenue;b.costSatang=cost;b.stock=Math.max(0,stock-units);b.marketing=Math.max(0,marketing-2);
   if(b.balanceSatang<0){journal('ปิดกิจการ '+j.name,'เงินหมุนเวียนไม่พอ');book(b.balanceSatang,j.id,'ชำระภาระกิจการ','BUSINESS');e.business=undefined;}
  }else e.business=undefined;
