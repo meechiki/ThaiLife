@@ -76,9 +76,9 @@ export function PixelSprite({ state, size = 64 }: PixelSpriteProps) {
       {!hatColor && (
         <>
           <rect x="4" y="3" width="8" height="2" fill={hair} />
-          {player.appearance.hairStyle === 'long_straight' && (
+          {['long_straight','bob_cut'].includes(player.appearance.hairStyle) && (
             <>
-              <rect x="3" y="4" width="1" height="5" fill={hair} />
+              <rect x="3" y="4" width="1" height={player.appearance.hairStyle==='bob_cut'?3:5} fill={hair} />
               <rect x="12" y="4" width="1" height="5" fill={hair} />
             </>
           )}
@@ -89,6 +89,8 @@ export function PixelSprite({ state, size = 64 }: PixelSpriteProps) {
       <rect x="4" y="4" width="8" height="4" fill={skin} />
       {!hatColor && <rect x="4" y="3" width="8" height="1" fill={hair} />}
 
+      {!hatColor&&player.appearance.hairStyle==='side_part'&&<rect x="4" y="4" width="3" height="1" fill={hair}/>}
+      {!hatColor&&player.appearance.hairStyle==='curly'&&<><rect x="5" y="2" width="2" height="1" fill={hair}/><rect x="9" y="2" width="2" height="1" fill={hair}/><rect x="4" y="4" width="1" height="1" fill={hair}/><rect x="11" y="4" width="1" height="1" fill={hair}/></>}
       {/* Eyes */}
       {isDeceased ? (
         <>
