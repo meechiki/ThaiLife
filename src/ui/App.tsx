@@ -1,4 +1,4 @@
-import { defaults, readAudio, setAudio, playCue } from './audio.ts';
+import { defaults, readAudio, setAudio, playCue, startMusic, stopMusic, setMusicAge } from './audio.ts';
 import {lifeAge} from './ageUnlocks.ts';
 import {PixelIcon} from './components/PixelIcon.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -38,7 +38,7 @@ const DESTINATIONS = [
 
 export function App() {
   const [audio, setAudioState] = useState(readAudio);
-  const changeAudio = (next: typeof audio) => { setAudio(next); setAudioState(next); };
+  const changeAudio = (next: typeof audio) => { setAudio(next); setAudioState(next); void startMusic(); };
   const [state, setState] = useState<GameState | null>(null);
   const [loadError,setLoadError]=useState<string|null>(null);
   const [activeTab, setActiveTab] = useState<MainTabKey>('LIFE');
@@ -85,6 +85,15 @@ export function App() {
     return () => lock.release();
   }, []);
 
+
+  useEffect(()=>{
+    const unlock=()=>{void startMusic();};
+    const visibility=()=>{if(document.hidden)stopMusic();else void startMusic();};
+    document.addEventListener('click',unlock,true);
+    document.addEventListener('visibilitychange',visibility);
+    return ()=>{document.removeEventListener('click',unlock,true);document.removeEventListener('visibilitychange',visibility);stopMusic();};
+  },[]);
+  useEffect(()=>{if(state)setMusicAge(lifeAge(state));},[state]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -179,7 +188,7 @@ export function App() {
         {activeTab === 'FINANCE' && <FinancePanel state={state} />}
         {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}
         <div key={'people-'+pageKey} hidden={activeTab!=='RELATIONSHIPS'}><PeopleHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} state={state} busy={busy||readOnlyTab} onCreator={(platform,action,topic)=>runCommand({type:'CREATOR_ACTION',...commandBase(),platform,action,topic})} onSocial={(action,targetId)=>runCommand({type:'SOCIAL_ACTION',...commandBase(),action,targetId})} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} /></div>
-        {activeTab === 'SETTINGS' && <section data-audio-settings className="space-y-3 mb-4 p-3 border rounded"><h3 className="font-bold">เสียงเอฟเฟกต์</h3><label className="block"><input type="checkbox" checked={audio.muted} onChange={e=>changeAudio({...audio,muted:e.target.checked})}/> ปิดเสียง</label>{(['master','sfx'] as const).map(k=><label key={k} className="block">{k==='master'?'เสียงทั้งหมด':'เสียงเอฟเฟกต์'} {audio[k]}%<input className="block w-full" type="range" min={0} max={100} step={5} value={audio[k]} disabled={audio.muted} onChange={e=>changeAudio({...audio,[k]:Number(e.target.value)})}/></label>)}<button className="pixel-btn" onClick={()=>void playCue('success')}>ทดลองเสียง</button> <button className="pixel-btn" onClick={()=>changeAudio({...defaults})}>คืนค่าเริ่มต้น</button></section>}
+        {activeTab === 'SETTINGS' && <section data-audio-settings className="space-y-3 mb-4 p-3 border rounded"><h3 className="font-bold">ตั้งค่าเสียง</h3><label className="block"><input type="checkbox" checked={audio.muted} onChange={e=>changeAudio({...audio,muted:e.target.checked})}/> ปิดเสียง</label>{(['master','music','sfx'] as const).map(k=><label key={k} className="block">{k==='master'?'เสียงทั้งหมด':k==='music'?'เพลงพื้นหลัง':'เสียงเอฟเฟกต์'} {audio[k]}%<input className="block w-full" type="range" min={0} max={100} step={5} value={audio[k]} disabled={audio.muted} onChange={e=>changeAudio({...audio,[k]:Number(e.target.value)})}/></label>)}<button className="pixel-btn" onClick={()=>void playCue('success')}>ทดลองเสียง</button> <button className="pixel-btn" onClick={()=>changeAudio({...defaults})}>คืนค่าเริ่มต้น</button></section>}
         {activeTab === 'SETTINGS' && <SaveManagerPanel state={state} saveStatus={saveStatus} readOnly={readOnlyTab || busy}
           onExport={() => exportCurrentSaveJson(state)}
           onImport={async rawJson => {
