@@ -73,6 +73,15 @@ function healthMonth(s:GameState,r:RelationshipEdge,f:NpcPersonalFinance,pooled=
   r.health=clamp((r.health??80)+(canPay?2:-3));f.illness.remainingMonths--;if(f.illness.remainingMonths<=0){if(canPay||draw(s,key+':recovery')<.6){delete f.illness;notice(s,r,'recover','อาการดีขึ้น','สิ้นสุดช่วงเจ็บป่วยจำลอง');}else f.illness.remainingMonths=1;}
  }else r.health=clamp((r.health??80)+(years<60?.4:-.3)+(draw(s,key+':health')-.5)*2);
 }
+export function updateNpcGoal(s:GameState,r:RelationshipEdge){
+ const f=ensureNpcFinance(s,r),trait=ensureNpcTrait(s,r),years=r.ageMonths/12;
+ if(years>=55){r.lifeGoal='RETIREMENT';return r.lifeGoal;}
+ if(f.debtSatang>0||loanOutstanding(r)>0||cash(r)<Math.max(thbToSatang(10000),f.monthlyExpensesSatang*3)){r.lifeGoal='BUILD_SAVINGS';return r.lifeGoal;}
+ if(f.assets.some(vehicle)&&f.assets.some(property)){r.lifeGoal='BUILD_SAVINGS';return r.lifeGoal;}
+ if(!f.assets.some(property)&&(f.assets.some(vehicle)||(years>=30&&(trait==='AMBITIOUS'||trait==='CAUTIOUS')))){r.lifeGoal='BUY_HOME';return r.lifeGoal;}
+ if(!f.assets.some(vehicle)){r.lifeGoal='BUY_VEHICLE';return r.lifeGoal;}
+ r.lifeGoal='BUILD_SAVINGS';return r.lifeGoal;
+}
 export function settleNpcMonth(s:GameState,r:RelationshipEdge,householdContribution=0,getOffers:()=>AssetOffer[]=()=>assetOffers(s)){
  if(!r.alive||r.relation==='PET'||r.ageMonths<216)return;
  const f=ensureNpcFinance(s,r);if(f.lastSettledMonth===s.simulationMonth)return;f.lastSettledMonth=s.simulationMonth;
@@ -94,9 +103,9 @@ export function settleNpcMonth(s:GameState,r:RelationshipEdge,householdContribut
  healthMonth(s,r,f,pooled);
  if(partner(r)&&r.cohabiting&&age(s)>=18){const contribution=Math.min(cash(r),round(salary*.2),Math.max(0,available-f.monthlyExpensesSatang));if(contribution>0){r.savingsSatang=cash(r)-contribution;f.playerContributionSatang=contribution;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'LIVING',amountSatang:contribution,sourceId:r.personId,description:'เงินสมทบค่าใช้จ่ายจากคู่รัก',txSeq:98050+s.social.relationships.indexOf(r)});}}
  f.happiness=clamp(f.happiness+(f.debtSatang>0?-2:available>f.monthlyExpensesSatang?1:0)+(f.illness?-1:0));
+ const goal=updateNpcGoal(s,r);
  if(!independent||r.ageMonths<240||r.ageMonths>=780||r.ageMonths%12!==0||draw(s,r.personId+':buy:'+s.simulationMonth)>(trait==='AMBITIOUS'?.5:trait==='CAUTIOUS'?.2:.35)||f.debtSatang>0)return;
- const hasVehicle=f.assets.some(vehicle),hasHome=f.assets.some(property);
- const target=hasVehicle&&!hasHome?'property':!hasVehicle?'vehicle':undefined;if(!target)return;
+ const target=goal==='BUY_HOME'?'property':goal==='BUY_VEHICLE'?'vehicle':undefined;if(!target)return;
  const candidates=getOffers().filter(a=>target==='property'?property(a):vehicle(a)).sort((a,b)=>a.priceSatang-b.priceSatang||a.id.localeCompare(b.id));
  const affordable=candidates.filter(a=>a.priceSatang<=Math.max(cash(r),salary*(target==='property'?45:10))).slice(0,8);
  if(affordable.length){const index=Math.floor(draw(s,r.personId+':model:'+s.simulationMonth)*affordable.length);for(const a of [...affordable.slice(index),...affordable.slice(0,index)])if(npcPurchase(s,r,a))break;}
