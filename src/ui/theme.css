@@ -301,3 +301,5 @@ body{background:#dce8cf;font-family:Anuphan,'Noto Sans Thai',Tahoma,system-ui,sa
 
 /* Joined sort and maximum-budget controls. */
 .compact-price-filter{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0;align-items:stretch;width:100%;min-width:0}.game-shell .compact-price-filter select,.game-shell .compact-price-filter input{width:100%;min-width:0;margin:0;padding:6px 8px;font-size:14px;min-height:40px}.game-shell .compact-price-filter select{border-radius:8px 0 0 8px}.game-shell .compact-price-filter input{border-radius:0 8px 8px 0;border-left:0}.compact-price-filter :focus-visible{position:relative;z-index:1}
+
+.finance-quick-heading{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;min-width:0}.finance-quick-heading .lifestyle-quick-select{min-width:0;width:100%;font-size:13px;padding:6px;min-height:44px}.finance-quick-heading .page-journal{grid-column:1/-1;justify-self:end;font-size:12px}.finance-quick-heading>.pixel-btn{white-space:normal;font-size:12px}
