@@ -36,6 +36,7 @@ export function verifyStateInvariants(state: GameState): string[] {
   for(const b of Object.values(state.social.npcSocialBonds??{}))if(b.a===b.b||!ids.includes(b.a)||!ids.includes(b.b)||b.affinity < -100||b.affinity>100)errors.push('Invalid NPC social bond');
   if((state.finance.assets??[]).some(a=>!Number.isSafeInteger(a.valueSatang)||a.valueSatang<0))errors.push('Invalid asset value');
   if(Object.values(state.finance.holdings??{}).some(n=>!Number.isSafeInteger(n)||n<0))errors.push('Invalid holdings');
+  if(Object.values(state.finance.stockCost??{}).some(x=>!Number.isSafeInteger(x.costSatang)||x.costSatang<0||!Number.isSafeInteger(x.realizedSatang)))errors.push('Invalid stock cost');
   if (!Number.isInteger(state.finance.cashSatang)) {
     errors.push('cashSatang must be an integer');
   }
@@ -80,7 +81,7 @@ export function computeSimpleStateHash(state: GameState): string {
     bankDepositSatang: state.finance.bankDepositSatang,
     ancestors:state.ancestors,creator:state.player.creator,pregnancy:state.player.pregnancy,datingPreference:state.player.datingPreference,housing:state.finance.housing,favorites:state.player.favoriteActivities,achievements:state.player.achievements,
     loans:state.finance.loans,pendingEvents:state.pendingEvents,
-    assets:state.finance.assets,holdings:state.finance.holdings,market:state.finance.market,
+    assets:state.finance.assets,holdings:state.finance.holdings,stockCost:state.finance.stockCost,market:state.finance.market,
     primaryStats: state.player.stats.primary,
     skills: state.player.skills,
     completedDegrees: state.player.education.completedDegreeIds,

@@ -99,8 +99,8 @@ export function advanceCore(s:GameState){
  if(age>=216&&!Object.values(p.routines??{}).some(r=>['act.weights','act.calisthenics'].includes(r.activityId))&&age%3===0)c.muscleKg=Math.max(c.weightKg*.2,(c.muscleKg??c.weightKg*.32)-.08);
  c.skin=clampStat(c.skin-(age>=480&&age%12===0?1:0));
  c.focus=clampStat(c.focus+(p.stats.primary.stress.base>=65?-2:1));
- if(p.education.currentEnrollment){c.knowledge=clampStat(c.knowledge+1);if(age%3===0)c.analysis=clampStat(c.analysis+1);}
- if(age%12===0){const intel=c.learning*.2+c.knowledge*.25+c.analysis*.25+c.memory*.15+c.focus*.15;const diff=intel-p.stats.primary.intelligence.base;p.stats.primary.intelligence.base=clampStat(p.stats.primary.intelligence.base+Math.max(-2,Math.min(2,diff*.1)));const alive=s.social.relationships.filter(r=>r.alive&&r.relation!=='PET');const bonds=alive.length?alive.reduce((n,r)=>n+Math.max(0,r.affinity),0)/alive.length:50;const target=(bonds+(100-p.stats.primary.stress.base)+(s.finance.cashSatang<0?20:75)+p.stats.primary.happiness.base)/4;p.stats.primary.happiness.base=clampStat(p.stats.primary.happiness.base+Math.max(-2,Math.min(2,(target-p.stats.primary.happiness.base)*.1)));}
+ if(p.education.currentEnrollment){c.knowledge=clampStat(c.knowledge+1);if(age%3===0)c.analysis=clampStat(c.analysis+1);}else if(age>=216&&age%3===0){const active=Object.values(p.skills).some(v=>v.lastPracticeMonth!==undefined&&s.simulationMonth-v.lastPracticeMonth<=3);if(!active){c.knowledge=clampStat(c.knowledge-1);c.memory=clampStat(c.memory-1);c.analysis=clampStat(c.analysis-1);}}
+ if(age%12===0){const intel=c.learning*.2+c.knowledge*.25+c.analysis*.25+c.memory*.15+c.focus*.15;const diff=intel-p.stats.primary.intelligence.base;p.stats.primary.intelligence.base=clampStat(p.stats.primary.intelligence.base+Math.max(-4,Math.min(4,diff*.2)));const alive=s.social.relationships.filter(r=>r.alive&&r.relation!=='PET');const bonds=alive.length?alive.reduce((n,r)=>n+Math.max(0,r.affinity),0)/alive.length:50;const target=(bonds+(100-p.stats.primary.stress.base)+(s.finance.cashSatang<0?20:75)+p.stats.primary.happiness.base)/4;p.stats.primary.happiness.base=clampStat(p.stats.primary.happiness.base+Math.max(-3,Math.min(3,(target-p.stats.primary.happiness.base)*.2)));}
  p.stats.primary.appearance.base=appearanceScore(c);
  for(const v of Object.values(p.skills)){
   v.peakXp=Math.max(v.peakXp??v.xp,v.xp);
@@ -116,4 +116,28 @@ export function statDetails(s:GameState,key:CoreStatKey):Array<{label:string;val
  if(key==='intelligence')return [item('การเรียนรู้',c.learning,'ฝึกทักษะใหม่'),item('ความรู้ทั่วไป',c.knowledge,'อ่านหนังสือ'),item('การคิดวิเคราะห์',c.analysis,'แก้โจทย์'),item('ความจำ',c.memory,'ฝึกภาษา'),item('สมาธิ',c.focus,'พักผ่อนและนั่งสมาธิ')];
  const alive=s.social.relationships.filter(r=>r.alive&&r.relation!=='PET');
  return [item('ความพึงพอใจ',stat('happiness'),'ทำกิจกรรมที่ชอบ'),item('ความสัมพันธ์',alive.length?alive.reduce((n,r)=>n+Math.max(0,r.affinity),0)/alive.length:50,'ใช้เวลากับคนใกล้ชิด'),item('ความมั่นคงทางการเงิน',s.finance.cashSatang<0?20:Math.min(100,50+s.finance.cashSatang/100000),'จัดการรายได้และหนี้'),item('สมดุลชีวิต',100-p.stats.primary.stress.base,'ลดภาระงาน'),item('สุขภาวะทางใจ',100-p.stats.primary.stress.base*.75,'พักผ่อนและขอความช่วยเหลือ')];
+}
+
+export const LIFESTYLE_EFFECTS:Record<Lifestyle,{health:number;happiness:number;appearance:number;description:string;stories:string[]}>={
+ FRUGAL:{health:-3,happiness:-4,appearance:-3,description:'ลดค่าอาหารและการดูแลตัวเองมาก',stories:['ฉันต้องประหยัดค่าอาหาร บางมื้อกินบะหมี่กึ่งสำเร็จรูป','ฉันเลื่อนซื้อของใช้ใหม่และต้องซ่อมของเก่าด้วยตัวเอง','ฉันใช้เวลาเปรียบเทียบราคาและทำอาหารราคาถูก']},
+ BASIC:{health:-1,happiness:-1,appearance:0,description:'ประหยัดแต่พยายามดูแลตัวเอง',stories:['ฉันวางแผนค่าใช้จ่ายและเลือกอาหารราคาประหยัด','ฉันงดของฟุ่มเฟือยและเก็บเงินสำหรับสิ่งจำเป็น','ฉันจัดการงานบ้านเองและเลือกซื้อเฉพาะของจำเป็น']},
+ NORMAL:{health:0,happiness:1,appearance:0,description:'อาหารและการพักผ่อนพอเหมาะ',stories:['ฉันใช้จ่ายได้ตามปกติและมีเวลาพักผ่อนบ้าง','ฉันแบ่งเงินสำหรับอาหาร ของใช้ และกิจกรรมที่ชอบ','ฉันดูแลตัวเองได้โดยไม่ต้องใช้เงินมากเกินไป']},
+ COMFORTABLE:{health:1,happiness:3,appearance:2,description:'อาหารดีขึ้นและมีเวลาพักผ่อน',stories:['ฉันเลือกอาหารที่หลากหลายขึ้นและมีเวลาพักผ่อน','ฉันมีงบดูแลตัวเองและทำกิจกรรมที่ชอบมากขึ้น','ฉันซื้อบริการช่วยลดเวลาทำงานบ้านได้เป็นครั้งคราว']},
+ LUXURY:{health:2,happiness:4,appearance:3,description:'มีงบดูแลสุขภาพและจ้างบริการ',stories:['ฉันใช้บริการทำความสะอาดและมีเวลาทำสิ่งที่ชอบ','ฉันมีงบดูแลสุขภาพ อาหาร และเสื้อผ้าที่ดีขึ้น','ฉันเดินทางและพักผ่อนได้สะดวกขึ้น']},
+ ELITE:{health:2,happiness:5,appearance:4,description:'บริการส่วนตัวและเวลาว่างมากขึ้น',stories:['ฉันมีคนช่วยจัดการงานบ้านและมีเวลาทำงานอดิเรกมากขึ้น','ฉันสามารถเลือกอาหารและบริการดูแลตัวเองได้เต็มที่','ฉันจ้างบริการช่วยจัดการชีวิตประจำวัน จึงมีเวลาพักผ่อนเพิ่มขึ้น']}
+};
+export function settleLifestyle(s:GameState){
+ const age=ageMonths(s);if(age<216)return;
+ const p=s.player,c=ensureCore(s),level=p.lifestyle??'BASIC',effect=LIFESTYLE_EFFECTS[level],stress=getEffectiveStat(s,'stress'),funded=s.finance.cashSatang>=0;
+ if(age%3===0){
+  const care=Object.values(p.routines??{}).some(r=>r.activityId==='act.skincare'||r.activityId==='act.sunscreen');
+  const balanced=c.diet==='BALANCED'||c.diet==='PROTEIN';
+  const h=effect.health<0?Math.min(0,effect.health+(balanced?1:0)):funded&&stress<65?effect.health:0;
+  if(h>=0||getEffectiveStat(s,'health')>30)p.stats.primary.health.base=clampStat(p.stats.primary.health.base+Math.sign(h));
+  const happy=effect.happiness<0?effect.happiness:funded&&stress<65?effect.happiness:0;
+  p.stats.primary.happiness.base=clampStat(p.stats.primary.happiness.base+Math.round(happy/2));
+  const look=effect.appearance<0?Math.min(0,effect.appearance+(care?2:0)):funded?effect.appearance:0;
+  c.skin=clampStat(c.skin+Math.sign(look));c.clothing=clampStat(c.clothing+Math.sign(look));p.stats.primary.appearance.base=appearanceScore(c);
+ }
+ if(age%12===0){const year=Math.floor(age/12),i=Math.floor(nextRng(hashSeed(s.seed+':lifestyle:'+year)).value*effect.stories.length);s.timeline.unshift({id:'lifestyle-'+year,month:s.simulationMonth,ageYears:year,type:'LIFE',title:'ชีวิตความเป็นอยู่: '+LIFESTYLES[level].name,detail:effect.stories[i]+(funded?'':' · ค่าใช้จ่ายยังเกินเงินที่มี')});}
 }

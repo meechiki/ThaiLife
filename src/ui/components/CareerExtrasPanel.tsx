@@ -1,5 +1,6 @@
 import {PixelIcon} from './PixelIcon.tsx';
-import {partTimeMonthly} from '../../domain/economyBalance.ts';
+import {useState} from 'react';
+import {partTimeMonthly,partTimeHours,partTimeRate,validPartTimeShift} from '../../domain/economyBalance.ts';
 import type { ReactNode } from 'react';
 import {PART_TIME,FREELANCE,BUSINESSES,MANAGER_MONTHLY_COST} from '../../content/careerExtras.ts';
 import {careerExtras,scheduleLoad,paidLeave} from '../../domain/careerLoad.ts';
@@ -12,11 +13,13 @@ type Props={state:GameState;busy:boolean;onAction:(action:CareerAction,id?:strin
 export function ScheduleMeter({state}:{state:GameState}){const l=scheduleLoad(state);return <section className="pixel-card p-3 space-y-2"><div className="flex justify-between text-sm"><strong>ความแน่นของตารางชีวิต</strong><span>{l.label}</span></div><div className="skill-bar" role="progressbar" aria-label="ความแน่นของตารางชีวิต" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(l.ratio*100)}><div className="schedule-fill" style={{width:l.ratio*100+'%',backgroundColor:l.total>=70?'#c45c4d':l.total>=56?'#de9141':l.total>=42?'#d7b548':'#75a64d'}}/></div></section>;}
 export function CareerExtrasPanel({state,busy,onAction,section,onLife}:Props){
  const e=careerExtras(state),age=getAgeInYears(state.simulationMonth,state.player.birthMonth),gov=!!state.player.govService;
+ const [shiftHours,setShiftHours]=useState(4),[shiftDays,setShiftDays]=useState(3);
  const btn=(label:string,action:CareerAction,id?:string,disabled=false)=><button type="button" className="pixel-btn px-3 py-2 text-sm" disabled={busy||disabled} onClick={()=>onAction(action,id)}>{label}</button>;
  const row=(name:string,icon:string,detail:string,button:ReactNode)=><div key={name} className="flex gap-3 items-center border-b border-[var(--border-soft)] py-2"><span className="skill-icon" aria-hidden="true"><PixelIcon icon={icon}/></span><div className="flex-1 min-w-0"><strong className="text-sm">{name}</strong><p className="text-xs text-[var(--text-muted)]">{detail}</p></div>{button}</div>;
  if(section==='parttime'){
  const current=PART_TIME.find(j=>j.id===e.partTime?.jobId);
- return <CategoryPage title="อาชีพเสริม / พาร์ทไทม์">{gov&&<p className="text-xs">ระหว่างรับราชการต้องขออนุญาตก่อน เกมยังไม่รองรับ</p>}{age<15&&<p className="text-sm">เริ่มทำงานได้เมื่ออายุ 15 ปี</p>}{current?<>{row(current.name,current.icon,'กำลังทำงาน · รับค่าจ้างเมื่อเวลาเดิน',btn('ลาออก','QUIT_PARTTIME'))}</>:PART_TIME.filter(j=>age>=j.minAge).sort((a,b)=>partTimeMonthly(state,b)-partTimeMonthly(state,a)).map(j=>row(j.name,j.icon,(age<18?Math.min(j.hours,12):j.hours)+' ชม./สัปดาห์ · '+formatThb(partTimeMonthly(state,j))+'/เดือน',btn('สมัคร','START_PARTTIME',j.id,age<j.minAge||gov)))}</CategoryPage>;
+  const shift={hoursPerDay:shiftHours,daysPerWeek:shiftDays},valid=validPartTimeShift(age,shiftHours,shiftDays);
+  return <CategoryPage title="อาชีพเสริม / พาร์ทไทม์">{gov&&<p className="text-xs">ระหว่างรับราชการต้องขออนุญาตก่อน เกมยังไม่รองรับ</p>}{age<15&&<p className="text-sm">เริ่มทำงานได้เมื่ออายุ 15 ปี</p>}{current?<>{row(current.name,current.icon,partTimeHours(state,current)+' ชม./สัปดาห์ · '+partTimeRate(state,current)+' บาท/ชม. · '+formatThb(partTimeMonthly(state,current))+'/เดือน',btn('ลาออก','QUIT_PARTTIME'))}</>:<><section className="pixel-card p-3 space-y-2"><strong>เลือกกะทำงาน</strong><label className="block text-sm">ชั่วโมง/วัน <select value={shiftHours} onChange={ev=>setShiftHours(Number(ev.target.value))}>{(age<18?[2,3,4]:[2,3,4,5,6,7,8]).map(n=><option key={n}>{n}</option>)}</select></label><label className="block text-sm">วัน/สัปดาห์ <select value={shiftDays} onChange={ev=>setShiftDays(Number(ev.target.value))}>{[1,2,3,4,5,6].map(n=><option key={n}>{n}</option>)}</select></label><p className="text-sm">{shiftHours*shiftDays} ชม./สัปดาห์ · {valid?'เลือกงานด้านล่าง':'เกินเพดาน '+(age<18?12:40)+' ชม./สัปดาห์'}</p><p className="text-xs">ทำงานมากอาจกระทบเวลาเรียน สุขภาพ และความสุข</p></section>{PART_TIME.filter(j=>age>=j.minAge).sort((a,b)=>partTimeRate(state,b)-partTimeRate(state,a)).map(j=>row(j.name,j.icon,partTimeRate(state,j)+' บาท/ชม. · '+formatThb(partTimeMonthly(state,j,shift))+'/เดือน',btn('สมัคร','START_PARTTIME',j.id+'|'+shiftHours+'|'+shiftDays,age<j.minAge||gov||!valid)))}</>}</CategoryPage>;
  }
  if(section==='freelance'){
  const current=FREELANCE.find(j=>j.id===e.freelance?.jobId);

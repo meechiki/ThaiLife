@@ -27,6 +27,7 @@ export function settleCareerMonth(s:GameState,events:DomainEvent[]){
   const work=s.player.govService??s.player.employment;if(work)work.performanceScore=clampStat(work.performanceScore-penalty);
  }else{
   s.player.stats.primary.stress.base=clampStat(s.player.stats.primary.stress.base-3);
+  if(age>=15&&s.finance.cashSatang>=0&&load.total<=55&&s.simulationMonth%3===0)s.player.stats.primary.happiness.base=clampStat(s.player.stats.primary.happiness.base+1);
   if(s.player.education.currentEnrollment)s.player.education.currentEnrollment.attendance=Math.min(95,s.player.education.currentEnrollment.attendance+2);
  }
  if(!e)return {extraGross,wageGross};

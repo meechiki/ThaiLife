@@ -26,7 +26,7 @@ import {ASSET_OFFERS,acquireAsset} from '../domain/assetInventory.ts';
 import {advanceAssets} from '../domain/assetInventory.ts';
 import {coreLifeEvent} from './coreEvents.ts';
 import {ACTIVITIES} from '../content/activities.ts';
-import {advanceCore,applyCoreActivity,payRoutine,ensureCore} from '../domain/coreStats.ts';
+import {advanceCore,applyCoreActivity,payRoutine,ensureCore,settleLifestyle} from '../domain/coreStats.ts';
 import { scheduleLoad } from '../domain/careerLoad.ts';
 import { settleCareerMonth } from './careerEconomy.ts';
 import { MAX_SKILL_XP, XP_PER_LEVEL, talentMultiplier,discoveryText } from '../domain/skills.ts';
@@ -492,6 +492,7 @@ export function advanceSingleMonth(
   }
 
   if(ageYears>=18&&state.finance.cashSatang<0){state=applyStatDelta(state,'stress',3);state=applyStatDelta(state,'happiness',-1);if(state.finance.cashSatang< -thbToSatang(50000)&&nextMonth%3===0&&getEffectiveStat(state,'health')>25)state=applyStatDelta(state,'health',-1);}
+  settleLifestyle(state);
   // Repay active loans
   for (const loan of state.finance.loans) {
     if (!loan.inGracePeriod && loan.principalRemainingSatang > 0) {

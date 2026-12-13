@@ -151,7 +151,7 @@ export interface CoreStats {
  learning:number; knowledge:number; analysis:number; memory:number; focus:number;
 }
 export interface CareerExtras {
-  partTime?: { jobId:string; startedMonth:number };
+  partTime?: { jobId:string; startedMonth:number; hoursPerDay?:number; daysPerWeek?:number };
   freelance?: { jobId:string; acceptedMonth:number; recurring?:boolean };
   business?: { businessId:string; startedMonth:number; manager:boolean; balanceSatang?:number; employees?:number; branches?:number; stock?:number; marketing?:number; revenueSatang?:number; costSatang?:number;priceFactor?:number;competition?:number;unitsSold?:number };
   internship?:{startedMonth:number;remainingMonths:number;programId:string};
@@ -293,10 +293,11 @@ export interface LoanContract {
 export type AssetKind='VALUABLE'|'HOUSE'|'CONDO'|'LAND'|'CAR'|'MOTORCYCLE'|'BICYCLE'|'BOAT'|'PLANE'|'HELICOPTER';
 export interface OwnedAsset {id:string;offerId:string;kind:AssetKind;name:string;detail:string;icon:string;valueSatang:number;acquiredMonth:number;provinceId?:string;rentedOut?:boolean;condition?:number;mileage?:number;modelYear?:number;source:'PURCHASE'|'GIFT'}
 export interface FinanceState {
-  housing?:{mode:'FAMILY'|'RENT'|'OWN'|'SHELTER';assetId?:string;rentType?:'ROOM'|'CONDO'|'HOUSE'};
+  housing?:{mode:'FAMILY'|'RENT'|'OWN'|'SHELTER';assetId?:string;rentType?:'ROOM'|'CONDO'|'HOUSE'|'DORM'|'STUDIO'|'TOWNHOME'|'DETACHED'|'PENTHOUSE'|'MANSION'};
   insurance?:{health?:boolean;vehicleIds?:string[];propertyIds?:string[]};
   assets?: OwnedAsset[];
   holdings?: Record<string,number>;
+  stockCost?:Record<string,{costSatang:number;realizedSatang:number;estimated?:boolean}>;
   market?: Record<string,{price:number;history:number[];revenueSatang?:number;profitSatang?:number;debtSatang?:number;equitySatang?:number;news?:string;bankrupt?:boolean;distressMonths?:number}>;
   cashSatang: number;
   bankDepositSatang: number;

@@ -13,7 +13,7 @@ import {petAction} from '../domain/pets.ts';
 import {academicAction,requiresAdmission,validOffer} from '../domain/academic.ts';
 import {housingAction} from '../domain/housing.ts';
 import {findAssetOffer} from '../domain/assetInventory.ts';
-import {routineMonthlyCost,routineMinutes,careRoutine,extraPocketLimit,localSalary,localOpenings,provinceEconomy} from '../domain/economyBalance.ts';
+import {routineMonthlyCost,routineMinutes,careRoutine,extraPocketLimit,localSalary,localOpenings,provinceEconomy,validPartTimeShift,partTimeHours} from '../domain/economyBalance.ts';
 import {lifeAction,ensureContextPeople} from '../domain/lifeContext.ts';
 import {financeAsset} from '../domain/assetCredit.ts';
 import {continueChild} from '../domain/legacy.ts';
@@ -772,11 +772,12 @@ function handleCareerAction(current:GameState,cmd:Extract<GameCommand,{type:'CAR
  const record=(title:string,org:string,start:number,reason:'RESIGNED'|'LAID_OFF'='RESIGNED')=>state.player.workHistory.push({title,organization:org,startedMonth:start,endedMonth:state.simulationMonth,endReason:reason});
  switch(cmd.action){
   case 'START_PARTTIME':{
-   const j=PART_TIME.find(j=>j.id===cmd.targetId);if(!j)return fail('NOT_FOUND','ไม่พบงาน');
+   const [jobId,hours,days,...extra]=(cmd.targetId??'').split('|');const j=PART_TIME.find(j=>j.id===jobId);if(!j)return fail('NOT_FOUND','ไม่พบงาน');
+   const custom=hours!==undefined||days!==undefined;if(extra.length||custom&&!validPartTimeShift(age,Number(hours),Number(days)))return fail('INVALID_STATE','จำนวนชั่วโมงหรือวันทำงานไม่ถูกต้อง');
    if(age<j.minAge)return fail('AGE_REQUIREMENT_NOT_MET','ต้องอายุ 15 ปีขึ้นไป');
    if(state.player.govService)return fail('INVALID_STATE','งานเสริมระหว่างรับราชการต้องได้รับอนุญาต เกมยังไม่รองรับ');
    if(e.partTime)return fail('INVALID_STATE','มีงานพาร์ทไทม์อยู่แล้ว');
-   e.partTime={jobId:j.id,startedMonth:state.simulationMonth};message='เริ่มงานพาร์ทไทม์ '+j.name;break;
+   e.partTime={jobId:j.id,startedMonth:state.simulationMonth,...(custom?{hoursPerDay:Number(hours),daysPerWeek:Number(days)}:{})};message='เริ่มงานพาร์ทไทม์ '+j.name+' · '+partTimeHours(state,j)+' ชม./สัปดาห์';break;
   }
   case 'QUIT_PARTTIME':{
    if(!e.partTime)return fail('INVALID_STATE','ยังไม่มีงานพาร์ทไทม์');
@@ -882,6 +883,7 @@ function tradeAsset(current:GameState,cmd:Extract<GameCommand,{type:'ASSET_TRADE
   const h=s.finance.holdings??(s.finance.holdings={}),owned=h[a.id]??0;
   if(cmd.action==='BUY'&&s.finance.cashSatang<value)return fail('INSUFFICIENT_FUNDS','เงินไม่พอ');
   if(cmd.action==='SELL'&&owned<n)return fail('INVALID_STATE','หน่วยลงทุนไม่พอ');
+  if(a.type==='stocks'){const costs=s.finance.stockCost??(s.finance.stockCost={});const entry=costs[a.id]??{costSatang:owned*marketPrice(s,a.id),realizedSatang:0,estimated:owned>0};if(cmd.action==='BUY'){if(!Number.isSafeInteger(entry.costSatang+value))return fail('INVALID_STATE','ต้นทุนเกินกำหนด');entry.costSatang+=value;}else{const soldCost=n===owned?entry.costSatang:Math.round(entry.costSatang*n/owned);entry.costSatang-=soldCost;entry.realizedSatang+=value-soldCost;if(!Number.isSafeInteger(entry.realizedSatang))return fail('INVALID_STATE','กำไรเกินกำหนด');}costs[a.id]=entry;}
   amount=cmd.action==='BUY'?-value:value;h[a.id]=owned+(cmd.action==='BUY'?n:-n);name=a.name;
  }else if(cmd.action==='BUY'){
   const a=findAssetOffer(s,cmd.targetId);if(!a)return fail('NOT_FOUND','ไม่พบทรัพย์สิน');
