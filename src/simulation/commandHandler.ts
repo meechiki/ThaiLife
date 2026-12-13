@@ -1,3 +1,4 @@
+import {resolveDrivingEvent} from '../domain/drivingExam.ts';
 import {performanceAction,portfolioBonus} from '../domain/performanceLife.ts';
 import {worldAction,applyContextEffect,confined} from '../domain/worldLife.ts';
 import {serviceAction} from '../domain/lifeServices.ts';
@@ -187,7 +188,8 @@ function handleResolveEventChoice(
 
   if(Object.entries(choice.minStats??{}).some(([k,v])=>getEffectiveStat(currentState,k as PrimaryStatKey)<(v??0)))return fail('MISSING_PREREQUISITE','คุณสมบัติไม่ถึงเกณฑ์ตัวเลือก');
   let state = structuredClone(currentState);
-  const eff = choice.effects;
+  const driving=resolveDrivingEvent(state,pending,choice.id);
+  const eff = driving?{...choice.effects,logText:driving.message}:choice.effects;
   applyContextEffect(state,eff);
   if(eff.meetPerson&&!state.social.relationships.some(r=>r.personId===eff.meetPerson!.personId))state.social.relationships.push(structuredClone(eff.meetPerson));
   if(eff.giftAssetId){const a=ASSET_OFFERS.find(a=>a.id===eff.giftAssetId);if(a)acquireAsset(state,a,'gift-'+pending.eventInstanceId,'GIFT');}
@@ -265,6 +267,7 @@ function handleResolveEventChoice(
 
   // Check follow-up event chain
   const remainingTicks = pending.remainingYearTicksAfter ?? 0;
+  if(driving?.next){state.pendingEvents=[{...driving.next,remainingYearTicksAfter:remainingTicks}];state.phase='AWAITING_EVENT';state.revision++;return succeed(state,command.commandId,driving.message,[{type:'EVENT',message:driving.message}]);}
   if (eff.followUpEventId) {
     const followDef = LIFE_EVENTS.find((e) => e.id === eff.followUpEventId);
     if (followDef) {

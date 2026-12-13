@@ -3,11 +3,11 @@ import type {GameState,AssetKind,OwnedAsset} from './types.ts';
 import {thbToSatang,recordLedgerTransaction} from './money.ts';
 import {hashSeed,nextRng} from './rng.ts';
 import {VEHICLE_CATALOG} from '../content/vehicleCatalog.ts';
-export interface AssetOffer{id:string;kind:AssetKind;name:string;detail:string;icon:string;priceSatang:number;minAge:number;provinceId?:string;condition?:number;mileage?:number;sourceUrl?:string;priceAsOf?:string}
+export interface AssetOffer{id:string;kind:AssetKind;name:string;detail:string;icon:string;priceSatang:number;minAge:number;provinceId?:string;condition?:number;mileage?:number;sourceUrl?:string;priceAsOf?:string;brand?:string;engineCc?:number}
 const o=(id:string,kind:AssetKind,name:string,detail:string,icon:string,baht:number,minAge:number):AssetOffer=>({id,kind,name,detail,icon,priceSatang:thbToSatang(baht),minAge});
 export const ASSET_OFFERS:readonly AssetOffer[]=[
 o('house-bkk','HOUSE','บ้านเดี่ยว','กรุงเทพมหานคร · 3 ห้องนอน','🏠',5000000,20),o('townhouse','HOUSE','ทาวน์โฮม','นนทบุรี · 2 ห้องนอน','🏠',2200000,20),o('condo','CONDO','คอนโด','กรุงเทพมหานคร · 30 ตร.ม.','🏢',1800000,20),o('land','LAND','ที่ดิน 10 ไร่','ประจวบคีรีขันธ์','🌳',500000,20),o('land-cm','LAND','ที่ดิน 1 ไร่','เชียงใหม่','🌳',850000,20),
-...VEHICLE_CATALOG.map(v=>({...o(v.id,'CAR',v.brand+' '+v.model,'รถใหม่ · รุ่นปี '+v.year,'🚗',v.baht,18),sourceUrl:v.source,priceAsOf:'13 ธ.ค. 2569'})),o('motorbike','MOTORCYCLE','Yamaha FINN','รถใหม่ · รุ่นปี 2026','🏍️',46300,18),o('bike','BICYCLE','จักรยาน','รถทั่วไป','🚲',2500,6),o('boat','BOAT','เรือยนต์','พิเศษ','🚤',1200000,20),o('plane','PLANE','เครื่องบินส่วนตัว','พิเศษ','✈️',85000000,20),o('helicopter','HELICOPTER','เฮลิคอปเตอร์','พิเศษ','🚁',45000000,20),
+...VEHICLE_CATALOG.map(v=>({...o(v.id,'CAR',v.brand+' '+v.model,'รถใหม่ · รุ่นปี '+v.year,'🚗',v.baht,18),sourceUrl:v.source,priceAsOf:'13 ธ.ค. 2569',brand:v.brand})),o('motorbike','MOTORCYCLE','Yamaha FINN','รถใหม่ · รุ่นปี 2026','🏍️',46300,18),o('bike','BICYCLE','จักรยาน','รถทั่วไป','🚲',2500,6),o('boat','BOAT','เรือยนต์','พิเศษ','🚤',1200000,20),o('plane','PLANE','เครื่องบินส่วนตัว','พิเศษ','✈️',85000000,20),o('helicopter','HELICOPTER','เฮลิคอปเตอร์','พิเศษ','🚁',45000000,20),
 o('ring','VALUABLE','แหวน','เครื่องประดับ','💍',1000,6),o('necklace','VALUABLE','สร้อย','เครื่องประดับ','📿',200,6),o('ring-small','VALUABLE','แหวน','เครื่องประดับ','💍',50,6),o('watch','VALUABLE','นาฬิกา','เครื่องประดับ','⌚',3200,6),o('gold-necklace','VALUABLE','สร้อยทอง','เครื่องประดับ','📿',45000,18),
  {...o('instrument-guitar-f310','VALUABLE','Yamaha F310 กีตาร์โปร่ง','อุปกรณ์ดนตรี · กีตาร์','🎸',4850,6),sourceUrl:'https://th.yamaha.com/th/musical-instruments/guitars-basses-amps/products/acoustic-guitars/f-fx/lineup.html',priceAsOf:'13 ธ.ค. 2569'},
  {...o('instrument-bass-trbx174','VALUABLE','Yamaha TRBX174 เบสไฟฟ้า','อุปกรณ์ดนตรี · เบส','🎸',9200,6),sourceUrl:'https://th.yamaha.com/th/musical-instruments/guitars-basses-amps/products/electric-basses/trbx/lineup.html',priceAsOf:'13 ธ.ค. 2569'},
@@ -22,15 +22,36 @@ const PROJECT_HOMES:readonly AssetOffer[]=[
  {...o('ap-goodday-bangmod','CONDO','AP GOOD DAY More บางมด','คอนโด · กรุงเทพมหานคร · ราคาเริ่มต้น','🏢',2190000,20),provinceId:'prov.bkk',sourceUrl:'https://www.apthai.com/th/news/pr/2h-2026-business-plan',priceAsOf:'13 ธ.ค. 2569'},
 ];
 const VERIFIED_MOTORCYCLES:readonly AssetOffer[]=[
- {...ASSET_OFFERS.find(x=>x.id==='motorbike')!,sourceUrl:'https://www.yamaha-motor.co.th/commuter/finn-2026/overview',priceAsOf:'13 ธ.ค. 2569'},
- {...o('yamaha-nmax','MOTORCYCLE','Yamaha NMAX Standard','รถใหม่ · รุ่นปี 2026','🏍️',98500,18),sourceUrl:'https://www.yamaha-motor.co.th/commuter/nmax-2026/overview',priceAsOf:'13 ธ.ค. 2569'},
+ {...ASSET_OFFERS.find(x=>x.id==='motorbike')!,brand:'Yamaha',engineCc:115,sourceUrl:'https://www.yamaha-motor.co.th/commuter/finn-2026/overview',priceAsOf:'13 ธ.ค. 2569'},
+ {...o('yamaha-nmax','MOTORCYCLE','Yamaha NMAX Standard','รถใหม่ · รุ่นปี 2026','🏍️',98500,18),brand:'Yamaha',engineCc:155,sourceUrl:'https://www.yamaha-motor.co.th/commuter/nmax-2026/overview',priceAsOf:'13 ธ.ค. 2569'},
 ];
+const EXTRA_VEHICLES:readonly AssetOffer[]=[
+ {...o('btwin-riverside500','BICYCLE','BTWIN Riverside 500 20 นิ้ว','จักรยานเด็ก','🚲',5500,6),brand:'BTWIN',sourceUrl:'https://www.decathlon.co.th/en-TH/p/20-riverside-500-cnfr-btwin-8942410.html',priceAsOf:'13 ธ.ค. 2569'},
+ {...o('rockrider-riverside500','BICYCLE','Rockrider Riverside 500','จักรยานไฮบริด','🚲',10000,12),brand:'Rockrider',sourceUrl:'https://www.decathlon.co.th/p/8941685.html',priceAsOf:'13 ธ.ค. 2569'},
+ {...o('yamaha-ar190','BOAT','Yamaha AR190','ราคา US $42,999 × 35 บาท/USD (เรทจำลอง ไม่รวมภาษีนำเข้า)','🚤',1504965,20),brand:'Yamaha',sourceUrl:'https://www.delamomotorsports.com/showroom/specs/2026/yamaha/ar190',priceAsOf:'รุ่นปี 2569'},
+ {...o('searay-spx190','BOAT','Sea Ray SPX 190','ราคา US $69,600 × 35 บาท/USD (เรทจำลอง ไม่รวมภาษีนำเข้า)','🚤',2436000,20),brand:'Sea Ray',sourceUrl:'https://www.searay.com/eu/en/boat-configurator.SPX190',priceAsOf:'รุ่นปี 2570'},
+ {...o('robinson-r22','HELICOPTER','Robinson R22 Beta II','ราคา US $375,000 × 35 บาท/USD (เรทจำลอง ไม่รวมภาษีนำเข้า)','🚁',13125000,20),brand:'Robinson',sourceUrl:'https://www.robinsonheli.com/api/files/2039/rhc-r22-pricelist-1-january-2025.pdf',priceAsOf:'1 ม.ค. 2568'},
+ {...o('cirrus-sr22','PLANE','Cirrus SR22','ราคา US $931,900 × 35 บาท/USD (เรทจำลอง ไม่รวมภาษีนำเข้า)','✈️',32616500,20),brand:'Cirrus',sourceUrl:'https://cirrusaircraft.com/wp-content/uploads/2024/01/International_SR22_PriceList_2026.pdf',priceAsOf:'รุ่นปี 2569'},
+ {...o('honda-wave110','MOTORCYCLE','Honda Wave110','รถใหม่ · ล้อซี่ลวด สตาร์ทเท้า','🏍️',39000,18),brand:'Honda',engineCc:109.5,sourceUrl:'https://autotest.asia/thailand/motorbikes/honda-wave-110i',priceAsOf:'รุ่นปี 2569'},
+ {...o('honda-wave110-used','MOTORCYCLE','Honda Wave110 มือสอง','ราคาประเมินในเกม · รถมือสอง','🏍️',22000,18),brand:'Honda',engineCc:109.5,condition:76,mileage:24000},
+ {...o('mg4-d','CAR','MG MG4 D','รถใหม่ · รุ่นปี 2026','🚗',669900,18),brand:'MG',sourceUrl:'https://onlinebooking.mgcars.com/showroom',priceAsOf:'13 ธ.ค. 2569'},
+ {...o('ford-ranger-xl','CAR','Ford Ranger XL','ราคาเริ่มต้น · รุ่นปี 2026','🚗',779000,18),brand:'Ford',sourceUrl:'https://www.ford.co.th/trucks/ford-ranger/xl/',priceAsOf:'13 ธ.ค. 2569'},
+ {...o('nissan-almera-e','CAR','Nissan Almera E CVT','รถใหม่ · รุ่นปี 2026','🚗',573000,18),brand:'Nissan',sourceUrl:'https://www.nissan.co.th/news/nissan-almera-26my-arrives-with-euro-6-emission-standard.html',priceAsOf:'รุ่นปี 2569'},
+ {...o('nissan-almera-v','CAR','Nissan Almera V CVT','รถใหม่ · รุ่นปี 2026','🚗',669000,18),brand:'Nissan',sourceUrl:'https://www.nissan.co.th/news/nissan-almera-26my-arrives-with-euro-6-emission-standard.html',priceAsOf:'รุ่นปี 2569'},
+ {...o('suzuki-swift-gl','CAR','Suzuki Swift GL','ราคาอ้างอิงปี 2025','🚗',567000,18),brand:'Suzuki',sourceUrl:'https://www.suzuki.co.th/news/articles/news-205',priceAsOf:'ก.พ. 2568'},
+ {...o('tesla-model-y','CAR','Tesla Model Y','ราคาหน้าเลือกซื้อ ณ วันที่ตรวจ','🚗',1719000,18),brand:'Tesla',sourceUrl:'https://www.tesla.com/th_th/modely/design?redirect=no&referral=petr686133',priceAsOf:'13 ธ.ค. 2569'},
+];
+const ALWAYS=new Set(['car','sedan','motorbike','bike','boat','plane','helicopter','used-car','used-bike','yamaha-nmax','honda-wave110','honda-wave110-used']);
+const isVehicle=(a:AssetOffer)=>['CAR','MOTORCYCLE','BICYCLE','BOAT','PLANE','HELICOPTER'].includes(a.kind);
+export function annualVehicleStock(s:GameState,offers:readonly AssetOffer[]){const year=Math.floor(s.simulationMonth/12);return offers.filter(a=>!isVehicle(a)||ALWAYS.has(a.id)||nextRng(hashSeed(s.seed+':vehicle-stock:'+year+':'+a.id)).value<.65);}
+export function vehicleBrand(a:AssetOffer){return a.brand??(isVehicle(a)?'ทั่วไป':'');}
+export function vehicleEngineCc(id:string){return [...EXTRA_VEHICLES,...VERIFIED_MOTORCYCLES].find(a=>a.id===id)?.engineCc;}
 export function assetOffers(s:GameState):AssetOffer[]{
  const id=s.player.identity.currentProvinceId,e=provinceEconomy(id),scale=id==='prov.bkk'?1.8:id==='prov.phuket'?1.65:Math.max(.55,e.cost*e.cost);
  const local=(key:string,kind:AssetKind,name:string,detail:string,icon:string,base:number)=>({...o('local:'+id+':'+key,kind,name,e.name+' · '+detail,icon,Math.round(base*scale/10000)*10000,20),provinceId:id});
- return [...ASSET_OFFERS.filter(x=>!PROPERTY.includes(x.kind)&&x.id!=='motorbike'),...VERIFIED_MOTORCYCLES,...PROJECT_HOMES,local('house','HOUSE','บ้านเดี่ยวจำลอง','3 ห้องนอน · ประเมินตามจังหวัด','🏠',2200000),local('town','HOUSE','ทาวน์โฮมจำลอง','2 ห้องนอน · ประเมินตามจังหวัด','🏘️',1300000),local('condo','CONDO','คอนโดจำลอง','30 ตร.ม. · ประเมินตามจังหวัด','🏢',950000),local('land','LAND','ที่ดินจำลอง','1 ไร่ · ประเมินตามจังหวัด','🌳',450000),{...o('used-car','CAR','รถยนต์มือสองจำลอง','อายุ 6 ปี · 90,000 กม. · ราคาประเมิน','🚗',220000,18),condition:74,mileage:90000},{...o('used-bike','MOTORCYCLE','มอเตอร์ไซค์มือสองจำลอง','อายุ 4 ปี · 24,000 กม. · ราคาประเมิน','🏍️',23000,18),condition:75,mileage:24000}];
+ return annualVehicleStock(s,[...ASSET_OFFERS.filter(x=>!PROPERTY.includes(x.kind)&&x.id!=='motorbike'),...VERIFIED_MOTORCYCLES,...EXTRA_VEHICLES,...PROJECT_HOMES,local('house','HOUSE','บ้านเดี่ยวจำลอง','3 ห้องนอน · ประเมินตามจังหวัด','🏠',2200000),local('town','HOUSE','ทาวน์โฮมจำลอง','2 ห้องนอน · ประเมินตามจังหวัด','🏘️',1300000),local('condo','CONDO','คอนโดจำลอง','30 ตร.ม. · ประเมินตามจังหวัด','🏢',950000),local('land','LAND','ที่ดินจำลอง','1 ไร่ · ประเมินตามจังหวัด','🌳',450000),{...o('used-car','CAR','รถยนต์มือสองจำลอง','อายุ 6 ปี · 90,000 กม. · ราคาประเมิน','🚗',220000,18),condition:74,mileage:90000},{...o('used-bike','MOTORCYCLE','มอเตอร์ไซค์มือสองจำลอง','อายุ 4 ปี · 24,000 กม. · ราคาประเมิน','🏍️',23000,18),condition:75,mileage:24000}]);
 }
-export function findAssetOffer(s:GameState,id:string){return assetOffers(s).find(x=>x.id===id)??ASSET_OFFERS.find(x=>x.id===id&&!PROPERTY.includes(x.kind));}
+export function findAssetOffer(s:GameState,id:string){return assetOffers(s).find(x=>x.id===id);}
 export const SPECIAL:readonly AssetKind[]=['BOAT','PLANE','HELICOPTER'];
 export const GENERAL:readonly AssetKind[]=['CAR','MOTORCYCLE','BICYCLE'];
 export const PROPERTY:readonly AssetKind[]=['HOUSE','CONDO','LAND'];

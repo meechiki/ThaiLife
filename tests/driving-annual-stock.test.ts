@@ -1,0 +1,13 @@
+import {describe,it,expect} from 'vitest';
+import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
+import {THAI_PROVINCES} from '../src/content/provinces.ts';
+import {assetOffers,findAssetOffer,acquireAsset} from '../src/domain/assetInventory.ts';
+import {beginDrivingExam,drivingCooldown,resolveDrivingEvent} from '../src/domain/drivingExam.ts';
+import {canOperateVehicle,visibleLicenses} from '../src/domain/profession.ts';
+const life=(age:number)=>createNewHardcoreLife({seed:'driving-annual-stock',provinces:THAI_PROVINCES,startingAgeYears:age});
+describe('annual stock and driving quiz',()=>{
+ it('stock stays stable during a calendar year and rotates across years',()=>{const s=life(25);s.simulationMonth=Math.floor(s.simulationMonth/12)*12;const list=()=>assetOffers(s).map(a=>a.id);const start=list();s.simulationMonth+=11;expect(list()).toEqual(start);const years=new Set([start.join(',')]);for(let i=0;i<12;i++){s.simulationMonth+=12;years.add(list().join(','));}expect(years.size).toBeGreaterThan(1);});
+ it('allows motorcycle exam from 15 but not car, and only low cc operation',()=>{const s=life(15);expect(visibleLicenses(s).map(l=>l.id)).toContain('driver_motorcycle');expect(visibleLicenses(s).map(l=>l.id)).not.toContain('driver_car');s.player.licenses=['driver_motorcycle'];expect(canOperateVehicle(s,'MOTORCYCLE','honda-wave110')).toBe(true);expect(canOperateVehicle(s,'MOTORCYCLE','yamaha-nmax')).toBe(false);expect(canOperateVehicle(s,'CAR','car')).toBe(false);});
+ it('charges self-funded attempts once and blocks retake for 3 months',()=>{const s=life(18);s.finance.cashSatang=100000;const attempt=beginDrivingExam(s,'driver_car');expect(attempt.ok).toBe(true);expect(s.finance.cashSatang).toBe(50000);expect(drivingCooldown(s,'driver_car')).toBe(3);expect(beginDrivingExam(s,'driver_car').ok).toBe(false);expect(s.finance.cashSatang).toBe(50000);const answers=attempt.next!.choices.map(c=>{const copy=structuredClone(s);return {result:resolveDrivingEvent(copy,attempt.next!,c.id),passed:copy.player.licenses?.includes('driver_car')??false};});expect(answers.filter(a=>a.passed)).toHaveLength(1);expect(answers.every(a=>!a.result?.next)).toBe(true);s.simulationMonth+=3;expect(drivingCooldown(s,'driver_car')).toBe(0);});
+ it('a purchased vehicle stays owned even when its listing disappears',()=>{const s=life(25);const offer=assetOffers(s).find(a=>a.id==='nissan-almera-e');if(offer){acquireAsset(s,offer,'keep-me','PURCHASE');s.simulationMonth+=120;expect(s.finance.assets?.some(a=>a.id==='keep-me')).toBe(true);}expect(findAssetOffer(s,'not-a-real-id')).toBeUndefined();});
+});
