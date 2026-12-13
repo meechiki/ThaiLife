@@ -69,7 +69,7 @@ export function applyCoreActivity(s:GameState,a:ActivityDefinition,multiplier:nu
   c.flexibility=clampStat(c.flexibility+delta(id==='act.stretch'||id==='act.yoga'?7:2));
   if(ageMonths(s)>=216){c.fatPercent=clamp(c.fatPercent-delta(id==='act.weights'?0.2:0.35),12,45);if(id==='act.weights'||id==='act.calisthenics'){const gain=delta(c.diet==='PROTEIN'?.22:.15);c.weightKg=clamp(c.weightKg+gain,30,220);c.muscleKg=clamp((c.muscleKg??c.weightKg*.32)+gain,5,c.weightKg*.6);}}
  }
- if(a.category==='EDUCATION'||a.category==='SKILL'){c.knowledge=clampStat(c.knowledge+delta(3));c.analysis=clampStat(c.analysis+delta(2));c.memory=clampStat(c.memory+delta(1));}
+ if((a.category==='EDUCATION'||a.category==='SKILL')&&multiplier>0){c.lastLearningMonth=s.simulationMonth;c.knowledge=clampStat(c.knowledge+delta(3));c.analysis=clampStat(c.analysis+delta(2));c.memory=clampStat(c.memory+delta(1));}
  if(id==='act.meditation'||id==='act.rest')c.focus=clampStat(c.focus+delta(6));
  s.player.stats.primary.appearance.base=appearanceScore(c);
 }
@@ -99,8 +99,17 @@ export function advanceCore(s:GameState){
  if(age>=216&&!Object.values(p.routines??{}).some(r=>['act.weights','act.calisthenics'].includes(r.activityId))&&age%3===0)c.muscleKg=Math.max(c.weightKg*.2,(c.muscleKg??c.weightKg*.32)-.08);
  c.skin=clampStat(c.skin-(age>=480&&age%12===0?1:0));
  c.focus=clampStat(c.focus+(p.stats.primary.stress.base>=65?-2:1));
- if(p.education.currentEnrollment){c.knowledge=clampStat(c.knowledge+1);if(age%3===0)c.analysis=clampStat(c.analysis+1);}
- if(age%12===0){const intel=c.learning*.2+c.knowledge*.25+c.analysis*.25+c.memory*.15+c.focus*.15;const diff=intel-p.stats.primary.intelligence.base;p.stats.primary.intelligence.base=clampStat(p.stats.primary.intelligence.base+Math.max(-2,Math.min(2,diff*.1)));const alive=s.social.relationships.filter(r=>r.alive&&r.relation!=='PET');const bonds=alive.length?alive.reduce((n,r)=>n+Math.max(0,r.affinity),0)/alive.length:50;const target=(bonds+(100-p.stats.primary.stress.base)+(s.finance.cashSatang<0?20:75)+p.stats.primary.happiness.base)/4;p.stats.primary.happiness.base=clampStat(p.stats.primary.happiness.base+Math.max(-2,Math.min(2,(target-p.stats.primary.happiness.base)*.1)));}
+ c.lastLearningMonth??=s.simulationMonth;
+ if(p.education.currentEnrollment){c.lastLearningMonth=s.simulationMonth;c.knowledge=clampStat(c.knowledge+1);if(age%3===0)c.analysis=clampStat(c.analysis+1);}
+ const idle=s.simulationMonth-c.lastLearningMonth;
+ if(age>=216&&idle>=12&&age%3===0){c.knowledge=clampStat(c.knowledge-1);c.analysis=clampStat(c.analysis-1);c.memory=clampStat(c.memory-1);if(idle>=36)c.learning=clampStat(c.learning-1);}
+ if(age>=216&&age%3===0){const intel=c.learning*.2+c.knowledge*.25+c.analysis*.25+c.memory*.15+c.focus*.15;const diff=intel-p.stats.primary.intelligence.base;const change=Math.max(-2,Math.min(2,diff*.2));const decay=idle>=12?-1:0;p.stats.primary.intelligence.base=clampStat(p.stats.primary.intelligence.base+(idle>=12?Math.min(0,change)+decay:change));}
+ else if(age<216&&age%12===0){const intel=c.learning*.2+c.knowledge*.25+c.analysis*.25+c.memory*.15+c.focus*.15;p.stats.primary.intelligence.base=clampStat(p.stats.primary.intelligence.base+Math.max(-2,Math.min(2,(intel-p.stats.primary.intelligence.base)*.1)));}
+ const alive=s.social.relationships.filter(r=>r.alive&&r.relation!=='PET'&&(!['FRIEND','COLLEAGUE'].includes(r.relation)||r.friendshipConfirmed));const bonds=alive.length?alive.reduce((n,r)=>n+Math.max(0,r.affinity),0)/alive.length:50;
+ const target=(bonds+(100-p.stats.primary.stress.base)+(s.finance.cashSatang<0?20:75))/3;
+ const happiness=p.stats.primary.happiness;const diff=target-happiness.base;
+ if(diff>0&&p.stats.primary.stress.base<65)happiness.base=clampStat(happiness.base+Math.min(2,Math.max(1,Math.round(diff*.08))));
+ else if(diff< -15&&age%3===0)happiness.base=clampStat(happiness.base-1);
  p.stats.primary.appearance.base=appearanceScore(c);
  for(const v of Object.values(p.skills)){
   v.peakXp=Math.max(v.peakXp??v.xp,v.xp);
