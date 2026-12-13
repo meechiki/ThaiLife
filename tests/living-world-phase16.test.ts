@@ -54,7 +54,7 @@ function activePolicy(s:GameState,policy:number):GameState{
  if(policy===2&&age>=15&&!s.player.govService&&!s.player.careerExtras?.freelance){
   const r=executeCommand(s,{...base(),type:'CAREER_ACTION',action:'ACCEPT_RECURRING',targetId:'petsit'});if(r.ok)s=r.state;
  }
- if(s.player.stats.primary.health.base<65){
+ if(s.player.stats.primary.health.base<65||s.player.stats.primary.stress.base>70){
   const r=executeCommand(s,{...base(),type:'APPLY_ACTIVITY',activityId:'act.rest'});if(r.ok)s=r.state;
  }
  return s;
@@ -75,15 +75,16 @@ describe('Phase 1.6 QA and balancing',()=>{
   if(!Number.isSafeInteger(fullCount)||fullCount<1||fullCount>10000||!Number.isSafeInteger(offset)||offset<0)throw Error('Invalid QA shard configuration');
   let months=0,events=0,deaths=0,maxAge=0,maxPeople=0,completed=0;const ageBuckets:Record<string,number>={},policies:Record<string,{lives:number;months:number;deaths:number;ageTotal:number;events:number}>={};
   for(let i=0;i<fullCount;i++){
-   let s=make('qa-life-'+(offset+i),(offset+i)%3===0?18:0);const start=s.simulationMonth,policy=(offset+i)%3;let steps=0,lifeEvents=0;
+   let s=make('qa-life-'+(offset+i),0);const start=s.simulationMonth,policy=(offset+i)%3;let steps=0,lifeEvents=0;
    while(s.phase!=='DECEASED'&&s.simulationMonth-s.player.birthMonth<1200){
     const before=s.simulationMonth;
     if(s.phase==='AWAITING_EVENT'){s=resolve(s);events++;lifeEvents++;}else{s=activePolicy(s,policy);s=advanceSingleMonth(s,0).state;}
     check(s);if(++steps>2400)throw Error(s.seed+' event loop');
     maxPeople=Math.max(maxPeople,s.social.relationships.length);
-    if(s.simulationMonth!==before&&s.simulationMonth%120===0){const restored=JSON.parse(JSON.stringify(s)) as GameState;check(restored);expect(restored).toEqual(stripUndefined(s));if(s.phase==='ACTIVE'){const originalNext=advanceSingleMonth(s,0).state,reloadedNext=advanceSingleMonth(restored,0).state;expect(stripUndefined(reloadedNext)).toEqual(stripUndefined(originalNext));}s=restored;}
+    if(s.simulationMonth!==before&&s.simulationMonth%120===0){const restored=JSON.parse(JSON.stringify(s)) as GameState;check(restored);expect(restored,s.seed+' save at '+s.simulationMonth).toEqual(stripUndefined(s));if(s.phase==='ACTIVE'){const originalNext=advanceSingleMonth(s,0).state,reloadedNext=advanceSingleMonth(restored,0).state;expect(stripUndefined(reloadedNext),s.seed+' next tick at '+s.simulationMonth).toEqual(stripUndefined(originalNext));}s=restored;}
    }
    const age=Math.floor((s.simulationMonth-s.player.birthMonth)/12);months+=s.simulationMonth-start;maxAge=Math.max(maxAge,age);if(s.phase==='DECEASED')deaths++;else completed++;const stats=policies[policy]??={lives:0,months:0,deaths:0,ageTotal:0,events:0};stats.lives++;stats.months+=s.simulationMonth-start;stats.deaths+=Number(s.phase==='DECEASED');stats.ageTotal+=age;stats.events+=lifeEvents;const bucket=Math.floor(age/10)*10;ageBuckets[bucket]=(ageBuckets[bucket]??0)+1;
+   if(fullCount>=100&&(i+1)%50===0)console.log('QA_PROGRESS '+JSON.stringify({offset,completed:i+1,planned:fullCount,months,events}));
   }
   console.log('QA_LIVES '+JSON.stringify({lives:fullCount,offset,months,events,deaths,reached100:completed,maxAge,maxPeople,ageBuckets,policies}));expect(deaths+completed).toBe(fullCount);
  },1800000);
