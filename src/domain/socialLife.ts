@@ -7,7 +7,7 @@ import {getEffectiveStat} from './invariants.ts';
 import {nextRng} from './rng.ts';
 import {thbToSatang,recordLedgerTransaction} from './money.ts';
 const names=['ต้นกล้า','แพรวา','น้ำฝน','ภูมิ','ฟ้า','กันต์','มิน','พลอย','พีท','ข้าวหอม','ใบเตย','นัท'];
-export function sortPeople(people:readonly RelationshipEdge[]){const order:Record<RelationshipEdge['relation'],number>={SPOUSE:0,PARTNER:1,CHILD:2,FATHER:3,MOTHER:4,SIBLING:5,GRANDCHILD:6,PET:7,FRIEND:8,COLLEAGUE:9,EX_PARTNER:10};return [...people].sort((a,b)=>Number(b.alive)-Number(a.alive)||order[a.relation]-order[b.relation]||b.affinity-a.affinity||a.name.localeCompare(b.name));}
+export function sortPeople(people:readonly RelationshipEdge[]){const order:Record<RelationshipEdge['relation'],number>={SPOUSE:0,PARTNER:1,CHILD:2,FATHER:3,MOTHER:4,SIBLING:5,GRANDCHILD:6,PET:7,FRIEND:8,COLLEAGUE:9,EX_PARTNER:10,RELATIVE:7};return [...people].sort((a,b)=>Number(b.alive)-Number(a.alive)||order[a.relation]-order[b.relation]||b.affinity-a.affinity||a.name.localeCompare(b.name));}
 export function socialAction(s:GameState,c:Extract<GameCommand,{type:'SOCIAL_ACTION'}>):{ok:boolean;message:string}{
  const age=getAgeInYears(s.simulationMonth,s.player.birthMonth),list=s.social.relationships;
  const target=list.find(r=>r.personId===c.targetId&&r.alive);
