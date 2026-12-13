@@ -1,3 +1,4 @@
+import {canRequestRaise} from '../../domain/jobMarket.ts';
 import {isAcquaintance} from '../../domain/friendship.ts';
 import {RelationshipsPanel} from './RelationshipsPanel.tsx';
 import {formatThb} from '../../domain/money.ts';
@@ -52,7 +53,7 @@ function ActiveCareer({props}:{props:Props}){
  <Row icon="👥" title={gov?'เพื่อนร่วมหน่วย':'เพื่อนร่วมงาน'} detail="รายชื่อและความสัมพันธ์" onClick={open('people')}/>
  <Row icon="👤" title={gov?'ผู้บังคับบัญชา':'หัวหน้างาน'} onClick={open('staff')}/>
  <Row icon="🛏️" title="ลาพักผ่อน" detail={'เหลือ '+leave.remaining+' วัน'+(used('REST')?' · ใช้แล้วเดือนนี้':'')} disabled={locked||leave.remaining<2||used('REST')} onClick={()=>setConfirmAction('REST')}/>
- {emp&&<Row icon="💰" title="ขอขึ้นเงินเดือน" detail={used('ASK_RAISE')?'ขอแล้วเดือนนี้':'เจรจาค่าตอบแทน'} disabled={locked||used('ASK_RAISE')} onClick={()=>setConfirmAction('ASK_RAISE')}/>}
+ {emp&&<Row icon="💰" title="ขอขึ้นเงินเดือน" detail={canRequestRaise(state)?'เจรจาค่าตอบแทน · ปีละครั้ง':'ทำงานครบปีและเว้น 12 เดือนหลังประเมินครั้งก่อน'} disabled={locked||!canRequestRaise(state)} onClick={()=>setConfirmAction('ASK_RAISE')}/>}
  <Row icon="📈" title={gov?'เลื่อนยศ / เลื่อนระดับ':'ความก้าวหน้า'} detail="ดูเกณฑ์เลื่อนตำแหน่ง" onClick={open('promotion')}/>
  {emp&&<Row icon="📅" title="ชั่วโมงทำงาน" detail={(emp.hoursPerWeek??40)+' ชม./สัปดาห์'} onClick={open('hours')}/>}
  <Row icon="👥" title={gov?'ปรึกษาปัญหาในหน่วยงาน':'ฝ่ายบุคคล'} onClick={open('hr')}/>

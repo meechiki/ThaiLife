@@ -2,7 +2,7 @@ import {settleLeagueWorld} from '../domain/sportsLeagues.ts';
 import {advanceNpcSocialNetwork,recordNpcTransitions} from '../domain/npcSociety.ts';
 import {eventPriority} from '../domain/eventPacing.ts';
 import {advanceMacroEconomy,employerStatus,employerBonus} from '../domain/macroEconomy.ts';
-import {firmSalary} from '../domain/jobMarket.ts';
+import {firmSalary,salaryCeiling} from '../domain/jobMarket.ts';
 import {dynamicLifeEvent,settleNpcPlayerLoans} from '../domain/dynamicLife.ts';
 import {advanceNpcFinances,npcFinancialRequest} from '../domain/npcFinance.ts';
 import {advanceAnnualEconomy} from '../domain/annualEconomy.ts';
@@ -392,6 +392,9 @@ export function advanceSingleMonth(
   } else if (state.player.employment) {
     const emp = state.player.employment;
     const career = PRIVATE_CAREERS.find((c) => c.id === emp.careerId);
+    // Normalize only future pay for legacy salaries above the new market band.
+    if(career){const cap=salaryCeiling(state,career,emp.levelIndex,emp.employerId);if(emp.monthlySalarySatang>cap){emp.monthlySalarySatang=cap;state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'CAREER',title:'ปรับฐานเงินเดือนตามตลาดไทย',detail:'เงินเดือนใหม่ '+formatThb(cap)+' · ไม่หักรายได้ย้อนหลัง'});}}
+    if(career&&nextMonth-emp.startedMonth>=12&&(nextMonth-emp.startedMonth)%12===0&&(emp.lastRaiseMonth===undefined||nextMonth-emp.lastRaiseMonth>=12)){emp.lastRaiseMonth=nextMonth;const cap=salaryCeiling(state,career,emp.levelIndex,emp.employerId),rate=emp.performanceScore>=95?.06:emp.performanceScore>=85?.05:emp.performanceScore>=70?.03:emp.performanceScore>=60?.01:0;const pay=Math.min(cap,Math.round(emp.monthlySalarySatang*(1+rate)/100)*100);if(pay>emp.monthlySalarySatang){emp.monthlySalarySatang=pay;state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'CAREER',title:'ปรับเงินเดือนประจำปี',detail:formatThb(pay)+' · ผลประเมิน '+emp.performanceScore+'/100'});}}
     monthlyGrossSatang = emp.monthlySalarySatang;
 
     state.finance = recordLedgerTransaction(state.finance, {
@@ -423,7 +426,7 @@ export function advanceSingleMonth(
           ageYears,
           type: 'CAREER',
           title: `เลื่อนตำแหน่ง: ${nextLvl.title}`,
-          detail: `เงินเดือนใหม่ ${formatThb(nextLvl.monthlySalarySatang)}`,
+          detail: `เงินเดือนใหม่ ${formatThb(emp.monthlySalarySatang)}`,
         });
         domainEvents.push({ type: 'CAREER', message: `เลื่อนตำแหน่งเป็น ${nextLvl.title}` });
         state.player.stats.primary.happiness.base=clampStat(state.player.stats.primary.happiness.base+5);queueCareerMilestone(state,'promotion:'+emp.careerId+':'+emp.levelIndex,'ได้รับการเลื่อนตำแหน่ง!','บริษัทพิจารณาผลงานและอนุมัติการเลื่อนตำแหน่งของคุณ','promotion',[{label:'บริษัท',value:emp.companyName},{label:'ตำแหน่งเดิม',value:oldTitle},{label:'ตำแหน่งใหม่',value:nextLvl.title},{label:'เงินเดือนเดิม',value:formatThb(oldPay)},{label:'เงินเดือนใหม่',value:formatThb(emp.monthlySalarySatang)}]);

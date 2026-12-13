@@ -1,0 +1,13 @@
+import {describe,it,expect} from 'vitest';
+import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
+import {THAI_PROVINCES} from '../src/content/provinces.ts';
+import {PRIVATE_CAREERS} from '../src/content/careers.ts';
+import {advanceAnnualEconomy,marketIndex} from '../src/domain/annualEconomy.ts';
+import {advanceMacroEconomy} from '../src/domain/macroEconomy.ts';
+import {firmSalary,canRequestRaise,salaryCeiling} from '../src/domain/jobMarket.ts';
+const make=()=>{const s=createNewHardcoreLife({seed:'thai-pay-2026',provinces:THAI_PROVINCES,startingAgeYears:42});s.player.identity.currentProvinceId='prov.bkk';advanceAnnualEconomy(s);return s;};
+describe('Thai contemporary salary balance',()=>{
+it('keeps the three screenshot occupations within credible starter bands even on a legacy save',()=>{const s=make();s.world.annualEconomy!.wageIndex=350;for(const [id,max] of [['construction',18000],['software_dev',35000],['controlled_engineer',38000]] as const){const c=PRIVATE_CAREERS.find(x=>x.id==='career.'+id)!;expect(firmSalary(s,c.levels[0].monthlySalarySatang,'firm:prov.bkk:GENERAL:3')).toBeLessThanOrEqual(max*100);}});
+it('bounds salaries and living costs for a whole lifetime',()=>{const s=make();advanceMacroEconomy(s);for(let i=0;i<1200;i++){s.simulationMonth++;advanceAnnualEconomy(s);advanceMacroEconomy(s);expect(marketIndex(s,'wage')).toBeGreaterThanOrEqual(90);expect(marketIndex(s,'wage')).toBeLessThanOrEqual(110);expect(s.world.costOfLivingIndex).toBeLessThanOrEqual(125);expect(s.world.macroEconomy!.goodsIndex).toBeLessThanOrEqual(150);}for(const c of PRIVATE_CAREERS)for(const l of c.levels)expect(l.monthlySalarySatang).toBeGreaterThan(0);});
+it('keeps state enterprise base independent of province or accumulated inflation',()=>{const s=make();s.world.annualEconomy!.wageIndex=400;expect(firmSalary(s,1850000,'statefirm:career.state_mea')).toBe(1850000);});
+it('allows salary request once per rolling year and caps pay by level',()=>{const s=make(),c=PRIVATE_CAREERS.find(x=>x.id==='career.software_dev')!;s.player.employment={careerId:c.id,companyName:'Fixture',employerId:'firm:prov.bkk:TECH:1',levelIndex:0,monthlySalarySatang:2150000,performanceScore:90,startedMonth:s.simulationMonth-12};expect(canRequestRaise(s)).toBe(true);s.player.employment.lastRaiseMonth=s.simulationMonth;expect(canRequestRaise(s)).toBe(false);s.simulationMonth+=12;expect(canRequestRaise(s)).toBe(true);expect(salaryCeiling(s,c,0,s.player.employment.employerId)).toBeLessThan(4000000);});});

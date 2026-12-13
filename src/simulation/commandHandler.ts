@@ -1,7 +1,7 @@
 import {joinSchoolClub} from '../domain/clubs.ts';
 import {commandAgeAllowed,commandAgeRange} from '../domain/ageGates.ts';
 import {chooseEmployer,employerName,employerStatus} from '../domain/macroEconomy.ts';
-import {jobListings,firmSalary,careerExperience,levelEligible,isStateCareer} from '../domain/jobMarket.ts';
+import {jobListings,firmSalary,careerExperience,levelEligible,isStateCareer,salaryCeiling,canRequestRaise} from '../domain/jobMarket.ts';
 import {governmentRecruitmentAction,recruitmentReady,recruitmentRoute} from '../domain/govRecruitment.ts';
 import {lendToNpc,giveNpcBirthdayGift,rememberNpc} from '../domain/dynamicLife.ts';
 import {receiveNpcAid} from '../domain/npcFinance.ts';
@@ -854,14 +854,14 @@ function handleCareerAction(current:GameState,cmd:Extract<GameCommand,{type:'CAR
   }
   case 'WORK_HARD':case 'REST':case 'ASK_RAISE':{
    const job=state.player.employment??state.player.govService;if(!job)return fail('INVALID_STATE','ยังไม่มีงานประจำ');
-   if(cmd.action==='ASK_RAISE'&&!state.player.employment)return fail('INVALID_STATE','เงินเดือนราชการขึ้นตามระเบียบ');
+   if(cmd.action==='ASK_RAISE'&&!canRequestRaise(state))return fail('INVALID_STATE','ขอขึ้นเงินเดือนได้หลังทำงานครบปี และเว้นอย่างน้อย 12 เดือน (ไม่รวมสัญญาพิเศษ)');
    if(e.workActionsMonth!==state.simulationMonth){e.workActionsMonth=state.simulationMonth;e.workActions=[];}
    if(e.workActions?.includes(cmd.action))return fail('MONTHLY_LIMIT_REACHED','ทำรายการนี้แล้วในรอบนี้');
    if(cmd.action==='REST'&&paidLeave(state).remaining<2)return fail('MONTHLY_LIMIT_REACHED','วันลาพักผ่อนคงเหลือไม่พอ');
    (e.workActions??=[]).push(cmd.action);
    if(cmd.action==='WORK_HARD'){job.performanceScore=Math.min(100,job.performanceScore+8);message='ตั้งใจทำงาน ผลงานดีขึ้น';}
    else if(cmd.action==='REST'){const leave=paidLeave(state);e.paidLeave={year:leave.year,daysUsed:leave.used+2};state.player.stats.primary.stress.base=Math.max(0,state.player.stats.primary.stress.base-12);state.player.health.fatigue=Math.max(0,state.player.health.fatigue-15);message='ลาพักผ่อน 2 วัน';}
-   else{const emp=state.player.employment!;const r=nextRng(state.rngStates.npc);state.rngStates.npc=r.nextState;if(emp.performanceScore>=80&&state.simulationMonth-emp.startedMonth>=12&&r.value<.5){emp.monthlySalarySatang=Math.round(emp.monthlySalarySatang*1.05);message='ได้รับการปรับเงินเดือน';}else message='ยังไม่ได้รับการปรับเงินเดือน';}
+   else{const emp=state.player.employment!;emp.lastRaiseMonth=state.simulationMonth;const def=PRIVATE_CAREERS.find(c=>c.id===emp.careerId);const r=nextRng(state.rngStates.npc);state.rngStates.npc=r.nextState;const cap=def?salaryCeiling(state,def,emp.levelIndex,emp.employerId):emp.monthlySalarySatang;if(emp.performanceScore>=70&&r.value<.5&&emp.monthlySalarySatang<cap){const rate=emp.performanceScore>=90?.06:emp.performanceScore>=80?.04:.02;emp.monthlySalarySatang=Math.min(cap,Math.round(emp.monthlySalarySatang*(1+rate)/100)*100);message='ได้รับการปรับเงินเดือน';}else message='ยังไม่ได้รับการปรับเงินเดือน';}
    break;
   }
  }

@@ -208,6 +208,7 @@ export interface EmploymentContract {
   specialContract?:SpecialCareerContract;
   employerId?:string;
   lastBonusYear?:number;
+  lastRaiseMonth?:number;
   careerId: string;
   levelIndex: number;
   companyName: string;

@@ -13,9 +13,10 @@ function journal(s:GameState,id:string,title:string,detail:string){s.timeline.un
 export function advanceMacroEconomy(s:GameState){
  const year=Math.floor(s.simulationMonth/12),old=s.world.macroEconomy,e=s.world.annualEconomy;
  if(!old){const base=s.world.costOfLivingIndex;const first:Macro={year,fuelIndex:100,utilityIndex:100,goodsIndex:base,serviceIndex:base,demandIndex:100,history:[],employers:{},regionalShock:null};first.history=[{year,inflation:e?.inflation??1.45,fuelIndex:100,utilityIndex:100,goodsIndex:base,demandIndex:100}];s.world.macroEconomy=first;return;}
+ for(const k of ['fuelIndex','utilityIndex','goodsIndex','serviceIndex'] as const)old[k]=clamp(old[k],70,150);
  if(old.year===year)return;
  const r=e?.regime??'NORMAL',inflation=e?.inflation??1.45,shock=draw(s,year+':energy')<.12?10:0;
- const idx=(v:number,p:number)=>round(clamp(v*(1+p/100),55,5000));
+ const idx=(v:number,p:number)=>round(clamp(100+(clamp(v,70,150)-100)*.8+p,70,150));
  const fuelIndex=idx(old.fuelIndex,inflation+(draw(s,year+':fuel')-.5)*18+shock);
  const utilityIndex=idx(old.utilityIndex,inflation+(fuelIndex/old.fuelIndex-1)*25);
  const goodsIndex=idx(old.goodsIndex,inflation+(fuelIndex/old.fuelIndex-1)*15);
