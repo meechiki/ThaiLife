@@ -1,3 +1,4 @@
+import {npcSupportBonus} from './npcUtility.ts';
 import {routineMinutes} from './economyBalance.ts';
 import type {GameState,CoreStats,CoreStatKey,ActivityDefinition,Lifestyle} from './types.ts';
 import {clampStat,getEffectiveStat} from './invariants.ts';
@@ -46,7 +47,7 @@ export function parentSupports(s:GameState,cost:number,recurring=false){
  if(cost<=0)return true;
  const parents=s.social.relationships.filter(isGuardian);
  if(!parents.length||!householdCanFund(s,cost))return false;
- const best=Math.max(...parents.map(p=>p.affinity+(p.personality==='SUPPORTIVE'?15:p.personality==='FRUGAL'?-12:0)));
+ const best=Math.max(...parents.map(p=>p.affinity+(p.personality==='SUPPORTIVE'?15:p.personality==='FRUGAL'?-12:0)+npcSupportBonus(p)));
  const r=nextRng(s.rngStates.npc);s.rngStates.npc=r.nextState;
  return r.value<Math.max(.15,Math.min(.95,(best+(recurring?-5:5))/100));
 }
