@@ -21,6 +21,7 @@ import { LifeSummaryModal } from './components/LifeSummaryModal.tsx';
 import { SaveManagerPanel } from './components/SaveManagerModal.tsx';
 import { DecisionPopup } from './components/DecisionPopup.tsx';
 import { TimelineView } from './components/TimelineView.tsx';
+import {SpecialOffers} from './components/SpecialCareerPanel.tsx';
 
 import { ACTIVITIES } from '../content/activities.ts';
 import { SkillResult, SkillsPanel } from './components/SkillProgress.tsx';
@@ -188,7 +189,7 @@ export function App() {
           <button type="button" className="pixel-btn px-3 text-sm" onClick={() => navigate(current ? 'MENU' : 'LIFE')}>‹ กลับ</button>
           <h2 className="text-lg font-bold">{current?.label ?? 'ตั้งค่า'}</h2>
         </div>}
-        {activeTab === 'LIFE' && <TimelineView state={state} onNavigateTab={navigate} />}
+        {activeTab === 'LIFE' && <><SpecialOffers state={state} busy={blocked} onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})}/><TimelineView state={state} onNavigateTab={navigate}/></>}
         <div hidden={activeTab!=='ACTIVITIES'}><ActivitiesPanel onJournal={()=>navigate('LIFE')} onPet={targetId=>runCommand({type:'SOCIAL_ACTION',...commandBase(),action:'ADOPT',targetId})} onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} onFavorite={targetId=>runCommand({type:'LIFE_ACTION',...commandBase(),action:'FAVORITE',targetId})} key={menuKey('ACTIVITIES')} state={state} busy={busy || readOnlyTab}
           onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} onRoutine={(activityId,days,minutes)=>runCommand({type:'SET_ROUTINE',...commandBase(),activityId,days,minutes})} onDiet={diet=>runCommand({type:'SET_DIET',...commandBase(),diet})} onBuy={targetId=>runCommand({type:'ASSET_TRADE',...commandBase(),action:'BUY',targetId})} onFinance={targetId=>runCommand({type:'FINANCE_ASSET',...commandBase(),targetId})} /></div>
         {activeTab==='HEALTH' && <button type="button" className="journal-back" onClick={()=>navigate('LIFE')}>‹ บันทึกชีวิต</button>}

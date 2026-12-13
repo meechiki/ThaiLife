@@ -20,7 +20,7 @@ export function commandAgeRange(s:GameState,c:GameCommand):{min:number;max?:numb
  case 'SOCIAL_ACTION':return {min:c.action==='DATE'||c.action==='BREAKUP'?12:c.action==='MARRY'?18:c.action==='CHILD'?20:6,max:c.action==='CHILD'?60:undefined};
  case 'INTERACT_RELATIONSHIP':return {min:c.action==='TALK'||c.action==='PLAY'?0:c.action==='APOLOGIZE'?3:6};
  case 'CAREER_ACTION':return {min:c.action==='START_PARTTIME'?PART_TIME.find(a=>a.id===c.targetId)?.minAge??15:c.action==='ACCEPT_FREELANCE'||c.action==='ACCEPT_RECURRING'?FREELANCE.find(a=>a.id===c.targetId)?.minAge??15:['QUIT_PARTTIME','CANCEL_FREELANCE'].includes(c.action)?15:['START_INTERNSHIP','QUIT_INTERNSHIP'].includes(c.action)?17:18};
- case 'LIFE_ACTION':return {min:lifeMinimum[c.action]??(c.action.startsWith('PET_')?6:0),max:c.action==='ASK_BIKE'?17:undefined};
+ case 'LIFE_ACTION':return {min:lifeMinimum[c.action]??(c.action==='SPECIAL_TRAIN'?12:c.action.startsWith('SPECIAL_')?18:c.action.startsWith('PET_')?6:0),max:c.action==='ASK_BIKE'?17:undefined};
  case 'ADVANCE_MONTH':case 'ADVANCE_YEAR':case 'ADVANCE_TIME':case 'RESOLVE_EVENT_CHOICE':case 'CONTINUE_CHILD':return {min:0};
  }
 }

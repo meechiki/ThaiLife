@@ -119,6 +119,11 @@ export interface Person {
   achievements?:{month:number;name:string;skillId:string;result:string}[];
   lifestyle?: Lifestyle;
   employment?: EmploymentContract;
+  specialSkills?:Record<string,number>;
+  specialFame?:Record<string,number>;
+  specialOffers?:SpecialCareerOffer[];
+  clubExperience?:Record<string,number>;
+  specialNextSigningMonth?:number;
   careerExtras?: CareerExtras;
   licenses?:string[];
   pensionSatang?:number;
@@ -186,7 +191,10 @@ export interface TranscriptRecord {
   graduated: boolean;
 }
 
+export interface SpecialCareerOffer {id:string;careerId:string;organization:string;mode:'SPORT'|'SOLO'|'GROUP'|'ARTIST';years:number;annualFeeSatang:number;monthlySalarySatang:number;expiresMonth:number;source:'AUDITION'|'SCOUT';score:number;}
+export interface SpecialCareerContract extends SpecialCareerOffer {signedMonth:number;endMonth:number;yearsPaid:number;}
 export interface EmploymentContract {
+  specialContract?:SpecialCareerContract;
   employerId?:string;
   lastBonusYear?:number;
   careerId: string;

@@ -10,7 +10,7 @@ type Club={name:string;skill:string;category:string;minAge:number;hours:number;f
 const c=(name:string,skill:string,category:string,minAge=6,hours=3,fee=0,equipment=0,rarity=.65):Club=>({name,skill:'skill.'+skill,category,minAge,hours,fee,equipment,rarity});
 export const CLUBS:readonly Club[]=[
  c('กีฬา','running','กีฬา'),c('ฟุตบอล','football','กีฬา',6,4,100,400,.9),c('ยูโด','judo','กีฬา',7,4,150,900,.28),c('มวยไทย','muaythai','กีฬา',8,4,150,500,.35),c('ว่ายน้ำ','swimming','กีฬา',7,4,300,600,.35),
- c('บาสเกตบอล','running','กีฬา',8,3,50,350),c('วอลเลย์บอล','running','กีฬา',8,3,50,300),c('แบดมินตัน','running','กีฬา',7,3,100,400),c('เทควันโด','judo','กีฬา',7,4,150,900,.3),
+ c('บาสเกตบอล','basketball','กีฬา',8,3,50,350),c('วอลเลย์บอล','volleyball','กีฬา',8,3,50,300),c('แบดมินตัน','badminton','กีฬา',7,3,100,400),c('เทควันโด','taekwondo','กีฬา',7,4,150,900,.3),
  c('ดนตรี','guitar','ดนตรี'),c('กีตาร์','guitar','ดนตรี',8,3,50,400),c('กลอง','drums','ดนตรี',9,3,100,400,.45),c('เบส','bass','ดนตรี',12,3,100,400,.4),c('เปียโน','piano','ดนตรี',8,3,100,500,.4),c('ร้องเพลง','singing','ดนตรี'),c('วงดนตรี','guitar','ดนตรี',12,5,150,500,.4),
  c('วิทยาศาสตร์','science','วิชาการ',6,3,50,100,.85),c('คณิตศาสตร์','study','วิชาการ'),c('ภาษาอังกฤษ','english','วิชาการ'),
  c('เขียนโปรแกรม','programming','เทคโนโลยี',10,3,100,200,.65),c('หุ่นยนต์','programming','เทคโนโลยี',12,4,150,500,.35),c('AI','ai','เทคโนโลยี',13,3,100,200,.3),c('อีสปอร์ต','esports','เทคโนโลยี',12,4,50,100,.5),
@@ -57,7 +57,7 @@ export function settleSchoolClubs(s:GameState){
  for(const m of memberships(s)){const c=CLUBS.find(c=>c.name===m.name);if(!c)continue;if(m.lastSettledMonth===s.simulationMonth){active.push(m);continue;}m.lastSettledMonth=s.simulationMonth;ensureClubPeople(s,m.name);if(!pay(s,clubFee(s,c),c.name)){s.timeline.unshift({id:'club-pause-'+s.simulationMonth+'-'+c.name,month:s.simulationMonth,ageYears:age(s),type:'LIFE',title:'พักชมรม'+c.name,detail:'ค่าใช้จ่ายไม่พอ'});continue;}
  const duration=s.simulationMonth-m.joinedMonth,skill=s.player.skills[c.skill]?.level??0;
  if(duration>=24&&skill>=45&&s.player.stats.primary.discipline.base>=60)m.role='PRESIDENT';else if(duration>=12&&skill>=25)m.role='VICE';else m.role='MEMBER';
- active.push(m);xp.push({skill:c.skill,xp:Math.round(20+c.hours*5)});
+ active.push(m);const experience=s.player.clubExperience??(s.player.clubExperience={});experience[c.skill]=(experience[c.skill]??0)+1;xp.push({skill:c.skill,xp:Math.round(20+c.hours*5)});
  }
  e.clubs=active;e.club=active[0]?.name;return xp;
 }

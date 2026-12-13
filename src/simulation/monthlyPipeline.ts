@@ -29,6 +29,7 @@ import {ACTIVITIES} from '../content/activities.ts';
 import {advanceCore,applyCoreActivity,payRoutine,ensureCore,settleLifestyle} from '../domain/coreStats.ts';
 import { scheduleLoad } from '../domain/careerLoad.ts';
 import { settleCareerMonth } from './careerEconomy.ts';
+import {scoutSpecialCareers,settleSpecialContract} from '../domain/specialCareers.ts';
 import { MAX_SKILL_XP, XP_PER_LEVEL, talentMultiplier,discoveryText } from '../domain/skills.ts';
 import { advanceHousehold, householdSpend } from '../domain/family.ts';
 import { schoolMilestone } from './educationStage.ts';
@@ -291,6 +292,7 @@ export function advanceSingleMonth(
     }
   }
 
+  scoutSpecialCareers(state);
   // Step 4b: Employment / Government Service Salary, Tax, SSO/GPF & Promotion
   if(state.player.pensionSatang&&ageYears>=60)state.finance=recordLedgerTransaction(state.finance,{month:nextMonth,category:'ALLOWANCE',amountSatang:state.player.pensionSatang,sourceId:'pension',description:'เงินบำนาญราชการ (สูตรจำลอง)',txSeq:txSeq++});
   let monthlyGrossSatang = 0;
@@ -370,6 +372,8 @@ export function advanceSingleMonth(
         detail: `รับราชการรวม ${Math.floor(gov.totalServiceMonths / 12)} ปี`,
       });
     }
+  } else if(state.player.employment?.specialContract){
+    monthlyGrossSatang=settleSpecialContract(state,domainEvents);
   } else if (state.player.employment) {
     const emp = state.player.employment;
     const career = PRIVATE_CAREERS.find((c) => c.id === emp.careerId);

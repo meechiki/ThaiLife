@@ -1,0 +1,6 @@
+# Special careers
+- 9 additional special careers, separate skill training, audition, multiple offers and yearly signing fee. First installment paid on signature, remaining yearly installments only while employed; monthly salary separately, maximum five years. Offers valid 12 months. Early exit ends future pay; new signing restricted for first 12 months. All organization names and rates fictional.
+- Club experience persists across school stages. Scout after high-school equivalence and age 18, with six months relevant club experience and skill >=65. Chance is seeded, not guaranteed. Club sports now train correct skills. Prior club history before the update is not reconstructed.
+- Music offers solo or group; instrument selection uses best skill. Sports/arts specializations, fame, monthly performance payout, renewal offers. No complete league/tournament calendar or real band members yet.
+- Ordinary jobs and civil service already have automatic promotions based on experience, skill, performance and rank requirements; private full promotion ladder now visible. Special contracts do not use corporate promotion.
+- Restore property discovery at 20 to match existing purchase age and failing regression test.
