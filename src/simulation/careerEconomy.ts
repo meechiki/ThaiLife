@@ -22,8 +22,8 @@ export function settleCareerMonth(s:GameState,events:DomainEvent[]){
   s.player.stats.primary.stress.base=clampStat(s.player.stats.primary.stress.base+penalty);
   s.player.stats.primary.happiness.base=clampStat(s.player.stats.primary.happiness.base-Math.ceil(penalty/3));
   s.player.health.fatigue=clampStat(s.player.health.fatigue+penalty*2);
-  if(load.total>=70)s.player.stats.primary.health.base=clampStat(s.player.stats.primary.health.base-1);
-  if(s.player.education.currentEnrollment)s.player.education.currentEnrollment.attendance=clampStat(s.player.education.currentEnrollment.attendance-Math.ceil(penalty/3));
+  if(load.overload>=15)s.player.stats.primary.health.base=clampStat(s.player.stats.primary.health.base-1);
+  if(s.player.education.currentEnrollment){const study=s.player.education.currentEnrollment;study.attendance=clampStat(study.attendance-Math.ceil(penalty/3));if(load.part>0)study.gpa=Math.max(0,study.gpa-Math.min(.08,penalty*.005));}
   const work=s.player.govService??s.player.employment;if(work)work.performanceScore=clampStat(work.performanceScore-penalty);
  }else{
   s.player.stats.primary.stress.base=clampStat(s.player.stats.primary.stress.base-3);
