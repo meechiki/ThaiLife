@@ -220,8 +220,11 @@ export function advanceSingleMonth(
     const enroll = state.player.education.currentEnrollment;
     const prog = EDUCATION_PROGRAMS.find((p) => p.id === enroll.programId);
     if (prog) {
-      const previousGpa = enroll.gpa;
+      // A finished curriculum is not another paid semester. Existing saves may already be waiting for retakes.
+      enroll.monthsCompleted = Math.min(prog.durationMonths, enroll.monthsCompleted);
       const previousMonths = enroll.monthsCompleted;
+      if(previousMonths < prog.durationMonths){
+      const previousGpa = enroll.gpa;
       enroll.monthsCompleted += 1;
       const intel = getEffectiveStat(state, 'intelligence');
       const disc = getEffectiveStat(state, 'discipline');
@@ -265,11 +268,15 @@ export function advanceSingleMonth(
         } else { enroll.monthsCompleted -= 1; domainEvents.push({type:'EDUCATION',message:'เงินค่าเรียนไม่พอ เดือนนี้พักการเรียน'}); }
       }
 
-      if(enroll.monthsCompleted===previousMonths)enroll.gpa=previousGpa;
+      if(enroll.monthsCompleted===previousMonths){enroll.gpa=previousGpa;const marker='tuition-paused:'+enroll.programId+':'+enroll.enrolledMonth+':'+Math.floor(nextMonth/6);if(!state.triggeredUniqueEvents.includes(marker)){state.triggeredUniqueEvents.push(marker);state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EDUCATION',title:'การเรียนหยุดชั่วคราวเพราะค่าเทอม',detail:'นับเวลาเรียนแล้ว '+enroll.monthsCompleted+'/'+prog.durationMonths+' เดือน · ตรวจสอบเงินและแหล่งชำระค่าเทอม'});}}
       if(enroll.monthsCompleted>previousMonths&&previousMonths<prog.durationMonths&&isUniversityLevel(prog)&&universityType(prog)==='INTERNATIONAL')state=addSkillXp(state,'skill.english',15);
       if(enroll.monthsCompleted>previousMonths&&ageYears>=12){const issue=assessTerm(enroll);if(issue){state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EDUCATION',title:'ผลการเรียนค้าง '+issue,detail:'ต้องแก้ผลการเรียนก่อนสำเร็จการศึกษา'});domainEvents.push({type:'EDUCATION',message:'ผลการเรียนค้าง '+issue});}}
-      // Outstanding results block graduation until resolved. Avoid repeated failed terms after completing the course duration.
-      if(enroll.monthsCompleted>prog.durationMonths)enroll.monthsCompleted=prog.durationMonths;
+      } // end paid study month
+      // Do not charge tuition or create more failed terms while waiting for existing retakes.
+      if(previousMonths<prog.durationMonths&&enroll.monthsCompleted>=prog.durationMonths&&openIssues(enroll).length>0){
+        state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EDUCATION',title:'เรียนครบหลักสูตรแล้ว แต่ยังมีผลการเรียนค้าง',detail:'เหลือ '+openIssues(enroll).length+' รายการ · ไปที่ การศึกษา > ผลการเรียนและทุน เพื่อแก้ผลการเรียน ไม่เก็บค่าเล่าเรียนรายเดือนเพิ่ม'});
+        domainEvents.push({type:'EDUCATION',message:'เรียนครบหลักสูตรแล้ว ต้องแก้ผลการเรียนค้างก่อนจบ'});
+      }
       if (enroll.monthsCompleted >= prog.durationMonths && openIssues(enroll).length===0) {
         state.player.education.transcripts.push({
           programId: prog.id,

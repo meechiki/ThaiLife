@@ -54,6 +54,8 @@ export function academicAction(s:GameState,action:string,targetId?:string){
  const score=getEffectiveStat(s,'intelligence')*.45+getEffectiveStat(s,'discipline')*.25+e.attendance*.2+chance*10;
  if(score>=43){i.resolved=true;e.gpa=Math.min(4,Math.max(2,e.gpa+.08));message='แก้ผลการเรียน '+i.kind+' สำเร็จ';}else{message='ยังแก้ผลการเรียนไม่ผ่าน';}
  s.player.stats.primary.stress.base=clampStat(s.player.stats.primary.stress.base+3);
+ }else if(action==='TUITION_SELF'){
+ if(age<18||e.fundingSource!=='FAMILY'||e.monthsCompleted>=p.durationMonths)return fail('ไม่สามารถเปลี่ยนแหล่งชำระค่าเทอมได้');e.fundingSource='SELF';e.usesStudentLoan=false;message='เปลี่ยนเป็นจ่ายค่าเล่าเรียนด้วยตนเองตั้งแต่เดือนถัดไป';
  }else if(action==='SCHOLARSHIP'){
  if(e.fundingSource==='SCHOLARSHIP')return fail('มีทุนแล้ว');if(e.gpa<3.25||getEffectiveStat(s,'intelligence')<55||e.attendance<85)return fail('ต้องมี GPA 3.25 ขึ้นไปและเข้าเรียนสม่ำเสมอ');
  const mark='scholarship:'+e.programId+':'+Math.floor(s.simulationMonth/12);if(s.triggeredUniqueEvents.includes(mark))return fail('ปีนี้สมัครทุนแล้ว');
