@@ -36,6 +36,7 @@ import { PRIVATE_CAREERS,specialCareer } from '../content/careers.ts';
 import {specialAction,specialOfferEvent} from '../domain/specialCareers.ts';
 import {entertainmentAction} from '../domain/entertainment.ts';
 import {queueCareerMilestone,nextCareerMilestone,openCareerMilestone} from '../domain/achievementEvents.ts';
+import {acceptSportScholarship} from '../domain/sportsPathway.ts';
 import { EDUCATION_PROGRAMS, hasEquivalentDegree, internationalCareerBonus } from '../content/education.ts';
 import { LIFE_EVENTS } from '../content/events.ts';
 import { GOV_EXAMS, GOV_RANK_TREES,governmentOffer,govExamQualified } from '../content/government.ts';
@@ -201,7 +202,10 @@ function handleResolveEventChoice(
   let state = structuredClone(currentState);
   const driving=resolveDrivingEvent(state,pending,choice.id);
   const eff = driving?{...choice.effects,logText:driving.message}:choice.effects;
-  if(eff.specialOfferAction){const a=eff.specialOfferAction;if(a.action==='REVIEW'){const evt=specialOfferEvent(state,a.offerId,pending.remainingYearTicksAfter??0,true);if(!evt)return fail('INVALID_STATE','ข้อเสนอไม่พร้อม');state.pendingEvents=[evt];state.phase='AWAITING_EVENT';state.revision++;return succeed(state,command.commandId,'ตรวจสอบสัญญา',[{type:'EVENT',message:'ตรวจสอบสัญญา'}]);}if(a.action==='SIGN'||a.action==='DECLINE'){const result=specialAction(state,a.action==='SIGN'?'SPECIAL_SIGN':'SPECIAL_DECLINE',a.offerId);if(!result.ok)return fail('INVALID_STATE',result.message);}}
+  if(eff.specialOfferAction){const a=eff.specialOfferAction;if(a.action==='NEGOTIATE'){const result=specialAction(state,'SPECIAL_NEGOTIATE',a.offerId);if(!result.ok)return fail('INVALID_STATE',result.message);const evt=specialOfferEvent(state,a.offerId,pending.remainingYearTicksAfter??0,true);if(!evt)return fail('INVALID_STATE','ข้อเสนอไม่พร้อม');evt.description=result.message+' · '+evt.description;state.pendingEvents=[evt];state.phase='AWAITING_EVENT';state.revision++;return succeed(state,command.commandId,result.message,[{type:'EVENT',message:result.message}]);}if(a.action==='REVIEW'){const evt=specialOfferEvent(state,a.offerId,pending.remainingYearTicksAfter??0,true);if(!evt)return fail('INVALID_STATE','ข้อเสนอไม่พร้อม');state.pendingEvents=[evt];state.phase='AWAITING_EVENT';state.revision++;return succeed(state,command.commandId,'ตรวจสอบสัญญา',[{type:'EVENT',message:'ตรวจสอบสัญญา'}]);}if(a.action==='SIGN'||a.action==='DECLINE'){const result=specialAction(state,a.action==='SIGN'?'SPECIAL_SIGN':'SPECIAL_DECLINE',a.offerId);if(!result.ok)return fail('INVALID_STATE',result.message);}}
+  if(eff.captainClub){const m=state.player.education.currentEnrollment?.clubs?.find(x=>x.name===eff.captainClub);if(!m)return fail('INVALID_STATE','ไม่พบชมรม');m.role='PRESIDENT';}
+  if(eff.sportScholarship&&!acceptSportScholarship(state,eff.sportScholarship.programId,eff.sportScholarship.skillId))return fail('INVALID_STATE','ไม่ผ่านเงื่อนไขทุน');
+  if(eff.sportDraft){const r=specialAction(state,'SPECIAL_DRAFT',eff.sportDraft);if(!r.ok)return fail('INVALID_STATE',r.message);}
   if(eff.clubAction){const result=joinSchoolClub(state,eff.clubAction.name,scheduleLoad(state).total,eff.clubAction.trial);if(!result.ok)return fail('INVALID_STATE',result.message);}
   if(eff.npcLoan&&!lendToNpc(state,eff.npcLoan.personId,eff.npcLoan.amountSatang))return fail('INVALID_STATE','ไม่สามารถให้ยืมเงินตามเงื่อนไขได้');
   if(eff.npcGift&&!giveNpcBirthdayGift(state,eff.npcGift.personId,eff.npcGift.amountSatang,eff.npcGift.fromHousehold))return fail('INVALID_STATE','เงินของผู้ให้ของขวัญไม่เพียงพอ');
@@ -309,7 +313,7 @@ function handleResolveEventChoice(
   state.phase = 'ACTIVE';
   state.revision += 1;
 
-  const milestone=nextCareerMilestone(state,remainingTicks);if(milestone){state.pendingEvents=[milestone];state.phase='AWAITING_EVENT';return succeed(state,command.commandId,eff.logText,[{type:'EVENT',message:eff.logText}]);}
+  const milestone=nextCareerMilestone(state,remainingTicks)??(pending.eventId==='evt.career-milestone-national'||eff.sportDraft?specialOfferEvent(state,undefined,remainingTicks):undefined);if(milestone){state.pendingEvents=[milestone];state.phase='AWAITING_EVENT';return succeed(state,command.commandId,eff.logText,[{type:'EVENT',message:eff.logText}]);}
   // Resume remaining year ticks if interrupted during ADVANCE_YEAR
   if (remainingTicks > 0) {
     for (let i = 0; i < remainingTicks; i++) {

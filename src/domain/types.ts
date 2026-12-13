@@ -131,6 +131,7 @@ export interface Person {
   nationalTeam?:Record<string,{selectedMonth:number;endMonth:number;appearances:number;medals:number}>;
   specialOffers?:SpecialCareerOffer[];
   clubExperience?:Record<string,number>;
+  universityClubExperience?:Record<string,number>;
   specialNextSigningMonth?:number;
   careerExtras?: CareerExtras;
   licenses?:string[];
@@ -464,7 +465,10 @@ export interface EventEffect {
   educationChoice?: string;
   routineOffer?: string;
   clubAction?:{name:string;trial?:boolean};
-  specialOfferAction?:{action:'SIGN'|'DECLINE'|'LATER'|'REVIEW';offerId:string};
+  captainClub?:string;
+  sportScholarship?:{programId:string;skillId:string};
+  sportDraft?:string;
+  specialOfferAction?:{action:'SIGN'|'DECLINE'|'LATER'|'REVIEW'|'NEGOTIATE';offerId:string};
   giftAssetId?: string;
   meetPerson?:RelationshipEdge;
   relationshipChange?: {personId:string;delta:number};

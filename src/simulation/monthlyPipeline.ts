@@ -1,3 +1,4 @@
+import {settleLeagueWorld} from '../domain/sportsLeagues.ts';
 import {advanceNpcSocialNetwork,recordNpcTransitions} from '../domain/npcSociety.ts';
 import {eventPriority} from '../domain/eventPacing.ts';
 import {advanceMacroEconomy,employerStatus,employerBonus} from '../domain/macroEconomy.ts';
@@ -31,12 +32,12 @@ import {advanceCore,applyCoreActivity,payRoutine,ensureCore,settleLifestyle} fro
 import { scheduleLoad } from '../domain/careerLoad.ts';
 import { settleCareerMonth } from './careerEconomy.ts';
 import {settleEntertainmentMonth} from '../domain/entertainment.ts';
-import {settleLeagueWorld} from '../domain/sportsLeagues.ts';
 import {scoutSpecialCareers,settleSpecialContract,specialOfferEvent} from '../domain/specialCareers.ts';
 import {queueCareerMilestone,nextCareerMilestone} from '../domain/achievementEvents.ts';
 import { MAX_SKILL_XP, XP_PER_LEVEL, talentMultiplier,discoveryText } from '../domain/skills.ts';
 import { advanceHousehold, householdSpend } from '../domain/family.ts';
 import { schoolMilestone } from './educationStage.ts';
+import {sportsPathwayEvent} from '../domain/sportsPathway.ts';
 import { PRIVATE_CAREERS } from '../content/careers.ts';
 import { EDUCATION_PROGRAMS, universityType, isUniversityLevel } from '../content/education.ts';
 import { LIFE_EVENTS } from '../content/events.ts';
@@ -594,7 +595,7 @@ export function advanceSingleMonth(
 
   // Step 5: Select & Queue Event (deterministic priority + id sort, seeded selection)
   ensureContextPeople(state);
-  const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??nextCareerMilestone(state,remainingYearTicksAfter)??specialOfferEvent(state,undefined,remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??dynamicLifeEvent(state,remainingYearTicksAfter)??clubInvitation(state,remainingYearTicksAfter)??npcFinancialRequest(state,remainingYearTicksAfter)??npcInvitation(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
+  const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??nextCareerMilestone(state,remainingYearTicksAfter)??sportsPathwayEvent(state,remainingYearTicksAfter)??specialOfferEvent(state,undefined,remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??dynamicLifeEvent(state,remainingYearTicksAfter)??clubInvitation(state,remainingYearTicksAfter)??npcFinancialRequest(state,remainingYearTicksAfter)??npcInvitation(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
   if(school&&eventPriority(school.eventId)==='JOURNAL'){state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EVENT',title:school.title,detail:school.description+' · บันทึกเหตุการณ์ทั่วไป (ไม่มีผลค่าใช้จ่ายหรือการตัดสินใจอัตโนมัติ)'});}
   else if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
   const eventRoll = nextRng(state.rngStates.event);

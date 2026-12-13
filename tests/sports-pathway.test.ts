@@ -1,0 +1,7 @@
+import {describe,it,expect} from 'vitest';
+import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
+import {THAI_PROVINCES} from '../src/content/provinces.ts';
+import {acceptSportScholarship,scholarshipPrograms} from '../src/domain/sportsPathway.ts';
+import {specialAction,activeSpecialOffers} from '../src/domain/specialCareers.ts';
+const make=()=>{const s=createNewHardcoreLife({seed:'sport-path',provinces:THAI_PROVINCES,startingAgeYears:18});s.player.education.completedDegreeIds=['edu.upper_sec'];s.player.skills['skill.basketball']={xp:10000,level:100};s.player.stats.primary.intelligence.base=90;s.player.clubExperience={'skill.basketball':36};return s;};
+describe('sports pathway',()=>{it('accepts a degree with scholarship and joins the sports club',()=>{const s=make(),p=scholarshipPrograms(s)[0];expect(p).toBeDefined();expect(acceptSportScholarship(s,p.id,'skill.basketball')).toBe(true);expect(s.player.education.currentEnrollment?.fundingSource).toBe('SCHOLARSHIP');expect(s.player.education.currentEnrollment?.clubs?.[0].name).toBe('บาสเกตบอล');});it('negotiates a contract once without paying before signature',()=>{const s=make();specialAction(s,'SPECIAL_AUDITION','career.athlete_basketball');const o=activeSpecialOffers(s)[0];expect(o).toBeDefined();const cash=s.finance.cashSatang;expect(specialAction(s,'SPECIAL_NEGOTIATE',o.id).ok).toBe(true);expect(specialAction(s,'SPECIAL_NEGOTIATE',o.id).ok).toBe(false);expect(s.finance.cashSatang).toBe(cash);});});

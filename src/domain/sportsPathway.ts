@@ -1,0 +1,22 @@
+import type {GameState,PendingEventInstance} from './types.ts';
+import {EDUCATION_PROGRAMS,hasEquivalentDegree,selectableUniversity,universityType,educationTermTuition} from '../content/education.ts';
+import {getAgeInYears} from './time.ts';
+import {getEffectiveStat} from './invariants.ts';
+import {hashSeed,nextRng} from './rng.ts';
+import {formatThb} from './money.ts';
+import {CLUBS} from './clubs.ts';
+import {SPECIAL_CAREERS,specialRating} from './specialCareers.ts';
+import {leaguesFor} from './sportsLeagues.ts';
+import {beginEducation} from '../simulation/educationStage.ts';
+const age=(s:GameState)=>getAgeInYears(s.simulationMonth,s.player.birthMonth);
+const draw=(s:GameState,k:string)=>nextRng(hashSeed(s.seed+':sports-path:'+k)).value;
+const athletic=(s:GameState,college=false)=>SPECIAL_CAREERS.filter(c=>c.id.startsWith('career.athlete_')&&(s.player.skills[c.primarySkillId]?.level??0)>=70&&((college?s.player.universityClubExperience:s.player.clubExperience)?.[c.primarySkillId]??0)>=(college?24:18)&&CLUBS.some(cl=>cl.skill===c.primarySkillId)).sort((a,b)=>specialRating(s,b)-specialRating(s,a));
+export function scholarshipPrograms(s:GameState){return EDUCATION_PROGRAMS.filter(p=>p.level==='BACHELOR'&&selectableUniversity(p)&&universityType(p)==='PUBLIC'&&age(s)>=p.minAgeYears&&age(s)<=p.maxAgeYears&&p.requiredDegreeIds.every(d=>hasEquivalentDegree(s.player.education.completedDegreeIds,d))&&getEffectiveStat(s,'intelligence')>=p.minIntelligence);}
+export function acceptSportScholarship(s:GameState,programId:string,skillId:string){const p=scholarshipPrograms(s).find(x=>x.id===programId),club=CLUBS.find(x=>x.skill===skillId);if(!p||!club||s.player.education.currentEnrollment||hasEquivalentDegree(s.player.education.completedDegreeIds,'edu.bachelor_gov')||!athletic(s).some(c=>c.primarySkillId===skillId))return false;beginEducation(s,p,'SCHOLARSHIP');const e=s.player.education.currentEnrollment!;e.clubs=[{name:club.name,joinedMonth:s.simulationMonth,role:'MEMBER',level:0}];e.club=club.name;return true;}
+export function sportsPathwayEvent(s:GameState,remainingYearTicksAfter=0):PendingEventInstance|undefined{
+ if(age(s)<18||s.player.education.currentEnrollment||s.player.govService||s.player.employment?.specialContract)return;
+ const recent=s.player.education.transcripts.find(t=>t.graduated&&s.simulationMonth-t.completedMonth<=2&&s.simulationMonth>=t.completedMonth);
+ if(!recent)return;const level=EDUCATION_PROGRAMS.find(p=>p.id===recent.programId)?.level;
+ if(level==='UPPER_SEC'&&!hasEquivalentDegree(s.player.education.completedDegreeIds,'edu.bachelor_gov')){const c=athletic(s)[0],programs=scholarshipPrograms(s),mark='sport-scholarship:'+recent.completedMonth;if(!c||!programs.length||s.triggeredUniqueEvents.includes(mark))return;s.triggeredUniqueEvents.push(mark);if(draw(s,mark)>.4+(s.player.skills[c.primarySkillId]?.level??0)*.006)return;return {eventId:'evt.career-milestone-athletic-scholarship',eventInstanceId:mark,triggeredMonth:s.simulationMonth,title:'ได้รับทุนนักกีฬา!',description:'มหาวิทยาลัยเสนอทุนค่าเล่าเรียนเต็มจำนวนและที่นั่งในทีมกีฬา '+c.nameTh+' เลือกสาขาที่ต้องการเรียนได้',milestonePreview:{kind:'scholarship',rows:[{label:'กีฬา',value:c.nameTh},{label:'ทุน',value:'ค่าเล่าเรียนเต็มจำนวน'}]},remainingYearTicksAfter,choices:[...programs.map(p=>({id:p.id,label:p.nameTh+' · ทุน '+formatThb(educationTermTuition(p))+'/เทอม',effects:{sportScholarship:{programId:p.id,skillId:c.primarySkillId},statDeltas:{happiness:5},logText:'รับทุนนักกีฬา '+p.nameTh}})),{id:'decline',label:'ปฏิเสธทุนและพักการเรียน',effects:{logText:'ปฏิเสธทุนนักกีฬา'}}]};}
+ if(level==='BACHELOR'){const c=athletic(s,true).find(c=>leaguesFor(c.id,s).length),mark='sport-draft:'+recent.completedMonth;if(!c||s.triggeredUniqueEvents.includes(mark))return;s.triggeredUniqueEvents.push(mark);return {eventId:'evt.career-milestone-pro-draft',eventInstanceId:mark,triggeredMonth:s.simulationMonth,title:'โอกาสเข้าสู่การดราฟต์อาชีพ!',description:'คุณสะสมผลงานในทีมมหาวิทยาลัยและมีสิทธิ์เข้าร่วมการคัดเลือกนักกีฬาอาชีพแบบจำลอง',milestonePreview:{kind:'national',rows:[{label:'กีฬา',value:c.nameTh},{label:'ความพร้อม',value:specialRating(s,c)+'/100'}]},remainingYearTicksAfter,choices:[{id:'draft',label:'สมัครเข้าร่วมการดราฟต์',effects:{sportDraft:c.id,logText:'เข้าร่วมการดราฟต์นักกีฬา'}},{id:'decline',label:'ยังไม่อยากเป็นนักกีฬาอาชีพ',effects:{logText:'ปฏิเสธการดราฟต์'}}]};}
+}

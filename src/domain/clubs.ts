@@ -6,6 +6,7 @@ import {thbToSatang,formatThb,recordLedgerTransaction} from './money.ts';
 import {householdCanFund,householdSpend} from './family.ts';
 import {randomEventAllowed} from './eventPacing.ts';
 import {scheduleLoad} from './careerLoad.ts';
+import {EDUCATION_PROGRAMS} from '../content/education.ts';
 type Club={name:string;skill:string;category:string;minAge:number;hours:number;fee:number;equipment:number;rarity:number};
 const c=(name:string,skill:string,category:string,minAge=6,hours=3,fee=0,equipment=0,rarity=.65):Club=>({name,skill:'skill.'+skill,category,minAge,hours,fee,equipment,rarity});
 export const CLUBS:readonly Club[]=[
@@ -56,8 +57,12 @@ export function settleSchoolClubs(s:GameState){
  const active:SchoolClubMembership[]=[];const xp:{skill:string;xp:number}[]=[];
  for(const m of memberships(s)){const c=CLUBS.find(c=>c.name===m.name);if(!c)continue;if(m.lastSettledMonth===s.simulationMonth){active.push(m);continue;}m.lastSettledMonth=s.simulationMonth;ensureClubPeople(s,m.name);if(!pay(s,clubFee(s,c),c.name)){s.timeline.unshift({id:'club-pause-'+s.simulationMonth+'-'+c.name,month:s.simulationMonth,ageYears:age(s),type:'LIFE',title:'พักชมรม'+c.name,detail:'ค่าใช้จ่ายไม่พอ'});continue;}
  const duration=s.simulationMonth-m.joinedMonth,skill=s.player.skills[c.skill]?.level??0;
- if(duration>=24&&skill>=45&&s.player.stats.primary.discipline.base>=60)m.role='PRESIDENT';else if(duration>=12&&skill>=25)m.role='VICE';else m.role='MEMBER';
- active.push(m);const experience=s.player.clubExperience??(s.player.clubExperience={});experience[c.skill]=(experience[c.skill]??0)+1;xp.push({skill:c.skill,xp:Math.round(20+c.hours*5)});
+ if(m.role!=='PRESIDENT'){if(duration>=12&&skill>=25)m.role='VICE';else m.role='MEMBER';
+ const mark='captain:'+schoolClubKey(s)+':'+c.name;
+ if(duration>=24&&skill>=45&&s.player.stats.primary.discipline.base>=60&&!s.triggeredUniqueEvents.includes(mark)){
+ s.triggeredUniqueEvents.push(mark);const title=c.category==='กีฬา'?'กัปตันทีม':'ประธานชมรม';
+ (s.player.careerMilestones??=[]).push({eventId:'evt.career-milestone-captain',eventInstanceId:mark,triggeredMonth:s.simulationMonth,title:'ได้รับเลือกให้เป็น'+title+'!',description:'อาจารย์ที่ปรึกษาชมรม'+c.name+' เห็นความตั้งใจของคุณและอยากให้รับหน้าที่'+title+' คุณจะรับหรือไม่?',milestonePreview:{kind:'award',rows:[{label:'ชมรม',value:c.name},{label:'ทักษะ',value:String(skill)+'/100'}]},choices:[{id:'accept',label:'ตกลงรับหน้าที่'+title,effects:{captainClub:c.name,statDeltas:{happiness:4},logText:'รับหน้าที่'+title+' '+c.name}},{id:'decline',label:'ขอเป็นสมาชิกต่อไป',effects:{logText:'ปฏิเสธตำแหน่ง'+title}}]});}}
+ active.push(m);const experience=s.player.clubExperience??(s.player.clubExperience={});experience[c.skill]=(experience[c.skill]??0)+1;if(EDUCATION_PROGRAMS.find(p=>p.id===e.programId)?.level==='BACHELOR'){const college=s.player.universityClubExperience??(s.player.universityClubExperience={});college[c.skill]=(college[c.skill]??0)+1;}xp.push({skill:c.skill,xp:Math.round(20+c.hours*5)});
  }
  e.clubs=active;e.club=active[0]?.name;return xp;
 }
