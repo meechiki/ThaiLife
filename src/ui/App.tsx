@@ -1,6 +1,6 @@
 import {StartLifePanel} from './components/StartLifePanel.tsx';
 import type {LifeCustomization} from '../domain/characterGen.ts';
-import { defaults, readAudio, setAudio, playCue, startMusic, stopMusic, setMusicAge } from './audio.ts';
+import { defaults, readAudio, setAudio, playCue, startMusic, stopMusic, setMusicAge, setMusicScene } from './audio.ts';
 import {lifeAge} from './ageUnlocks.ts';
 import {PixelIcon} from './components/PixelIcon.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -104,7 +104,7 @@ export function App() {
     document.addEventListener('visibilitychange',visibility);
     return ()=>{document.removeEventListener('click',unlock,true);document.removeEventListener('visibilitychange',visibility);stopMusic();};
   },[]);
-  useEffect(()=>{if(state)setMusicAge(lifeAge(state));},[state]);
+  useEffect(()=>{if(state)setMusicAge(lifeAge(state));setMusicScene(startMenu||!state?'menu':state.phase==='DECEASED'?'ending':state.phase==='AWAITING_EVENT'?'event':activeTab==='EDUCATION'||activeTab==='CAREER'&&!!state.player.education.currentEnrollment?'school':activeTab==='CAREER'?'work':'life');},[state,activeTab,startMenu]);
 
   const showToast = (msg: string) => {
     setToast(msg);
