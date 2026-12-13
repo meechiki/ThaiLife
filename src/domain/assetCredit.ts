@@ -21,8 +21,13 @@ export function creditQuote(s:GameState,id:string){
  if(!terms.months.includes(months)||!Number.isInteger(percent)||percent<terms.minDown||percent>90)return null;
  const rate=terms.rate,down=Math.ceil(a.priceSatang*percent/100),principal=a.priceSatang-down,r=rate/12,payment=Math.ceil(principal*r/(1-(1+r)**(-months)));
  const income=monthlyStableIncome(s),debt=s.finance.loans.filter(l=>l.principalRemainingSatang>0).reduce((n,l)=>n+l.monthlyPaymentSatang,0);
- const eligible=getAgeInYears(s.simulationMonth,s.player.birthMonth)>=Math.max(20,a.minAge)&&s.finance.cashSatang>=down&&income>0&&debt+payment<=income*.4&&!s.finance.loans.some(l=>l.missedPayments>=3&&l.principalRemainingSatang>0);
- return {offer:a,down,principal,payment,rate,months,eligible,percent,total:down+payment*months};
+ const reasons:string[]=[];
+ if(getAgeInYears(s.simulationMonth,s.player.birthMonth)<Math.max(20,a.minAge))reasons.push('ต้องมีอายุอย่างน้อย '+Math.max(20,a.minAge)+' ปี');
+ if(s.finance.cashSatang<down)reasons.push('เงินสดไม่พอสำหรับเงินดาวน์');
+ if(income<=0)reasons.push('ยังไม่มีรายได้ประจำที่ระบบใช้ประเมิน');
+ else if(debt+payment>income*.4)reasons.push('ยอดผ่อนรวมเกิน 40% ของรายได้ประจำ');
+ if(s.finance.loans.some(l=>l.missedPayments>=3&&l.principalRemainingSatang>0))reasons.push('มีสินเชื่อค้างชำระตั้งแต่ 3 งวด');
+ return {offer:a,down,principal,payment,rate,months,eligible:reasons.length===0,reasons,percent,total:down+payment*months};
 }
 export function financeAsset(s:GameState,id:string){
  const q=creditQuote(s,id);if(!q?.eligible)return null;

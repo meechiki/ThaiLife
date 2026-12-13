@@ -1,10 +1,10 @@
 import {useState} from 'react';
-import {assetOffers,PROPERTY,GENERAL,SPECIAL} from '../../domain/assetInventory.ts';
-import {creditQuote} from '../../domain/assetCredit.ts';
+import {assetOffers,PROPERTY} from '../../domain/assetInventory.ts';
+import {creditQuote,creditTerms} from '../../domain/assetCredit.ts';
 import {formatThb} from '../../domain/money.ts';
 import {getAgeInYears} from '../../domain/time.ts';
 import type {AssetOffer} from '../../domain/assetInventory.ts';
-import type {GameState} from '../../domain/types.ts';
+import type {AssetKind,GameState} from '../../domain/types.ts';
 import {CategoryGrid} from './CategoryGrid.tsx';
 import {PixelIcon} from './PixelIcon.tsx';
 
@@ -15,17 +15,44 @@ const shelves=[
  {id:'music',label:'อุปกรณ์ดนตรี',icon:'🎸'},
  {id:'other',label:'ทรัพย์สินอื่น',icon:'💍'},
 ] as const;
-function onShelf(a:AssetOffer,s:Shelf){
+const vehicles:readonly {kind:AssetKind;label:string;icon:string}[]=[
+ {kind:'BICYCLE',label:'จักรยาน',icon:'🚲'},
+ {kind:'MOTORCYCLE',label:'มอเตอร์ไซค์',icon:'🏍️'},
+ {kind:'CAR',label:'รถยนต์',icon:'🚗'},
+ {kind:'BOAT',label:'เรือ',icon:'🚤'},
+ {kind:'HELICOPTER',label:'เฮลิคอปเตอร์',icon:'🚁'},
+ {kind:'PLANE',label:'เครื่องบิน',icon:'✈️'},
+];
+export function shopCategory(a:AssetOffer,s:Shelf,vehicleKind:AssetKind|null){
  if(s==='home')return PROPERTY.includes(a.kind);
- if(s==='vehicle')return [...GENERAL,...SPECIAL].includes(a.kind);
+ if(s==='vehicle')return vehicleKind===a.kind;
  return s==='music'?a.id.startsWith('instrument-'):a.kind==='VALUABLE'&&!a.id.startsWith('instrument-');
 }
+export function vehicleGroups(offers:readonly AssetOffer[]){
+ return vehicles.map(v=>({...v,id:v.kind,startPriceSatang:offers.filter(a=>a.kind===v.kind).reduce((min,a)=>Math.min(min,a.priceSatang),Infinity)}))
+  .filter(v=>Number.isFinite(v.startPriceSatang)).sort((a,b)=>a.startPriceSatang-b.startPriceSatang);
+}
+export function estimatedMonthlyMaintenance(a:AssetOffer){
+ if([...vehicles.map(v=>v.kind)].includes(a.kind))return Math.max(1,Math.round(a.priceSatang*.0015));
+ if(a.kind==='HOUSE'||a.kind==='CONDO')return Math.max(1,Math.round(a.priceSatang*.0004));
+ return 0;
+}
 export function ShopPanel({state,busy,onBuy,onFinance}:{state:GameState;busy:boolean;onBuy:(id:string)=>void;onFinance?:(id:string)=>void}){
- const [shelf,setShelf]=useState<Shelf|null>(null),[query,setQuery]=useState('');
+ const [shelf,setShelf]=useState<Shelf|null>(null),[vehicleKind,setVehicleKind]=useState<AssetKind|null>(null);
+ const [query,setQuery]=useState(''),[brand,setBrand]=useState('ทั้งหมด');
+ const [creditId,setCreditId]=useState<string|null>(null),[down,setDown]=useState(20),[months,setMonths]=useState(60);
  const age=getAgeInYears(state.simulationMonth,state.player.birthMonth);
- const offers=assetOffers(state).filter(a=>shelf&&onShelf(a,shelf)&&(a.name+' '+a.detail).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).sort((a,b)=>a.priceSatang-b.priceSatang);
+ const all=assetOffers(state);
+ const groups=vehicleGroups(all);
+ const offers=all.filter(a=>shelf&&shopCategory(a,shelf,vehicleKind)&&(brand==='ทั้งหมด'||vehicleKind!=='CAR'||a.name.startsWith(brand+' '))&&(a.name+' '+a.detail).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).sort((a,b)=>a.priceSatang-b.priceSatang);
+ const back=()=>{setCreditId(null);setQuery('');setBrand('ทั้งหมด');if(shelf==='vehicle'&&vehicleKind){setVehicleKind(null);return;}setShelf(null);};
+ const openLoan=(a:AssetOffer)=>{const terms=creditTerms(a.kind);setDown(Math.max(20,terms.minDown));setMonths(terms.defaultMonths);setCreditId(a.id);};
  return <div className="space-y-3">
-  {shelf?<><button type="button" className="pixel-btn" onClick={()=>{setShelf(null);setQuery('')}}>‹ หมวดสินค้า</button><h3 className="font-bold">{shelves.find(x=>x.id===shelf)?.label}</h3><input className="w-full" aria-label="ค้นหาสินค้า" placeholder="ค้นหาชื่อ รุ่น หรือทำเล" value={query} onChange={e=>setQuery(e.target.value)}/>
-   {offers.map(a=>{const quote=age>=20?creditQuote(state,a.id):null;return <div key={a.id} className="menu-row border-b"><span className="menu-icon"><PixelIcon icon={a.icon} size={40}/></span><div className="flex-1 min-w-0"><strong>{a.name}</strong><p className="text-xs">{a.detail}</p><p>{formatThb(a.priceSatang)}</p>{a.sourceUrl?<p className="text-xs">ราคาอ้างอิง ณ {a.priceAsOf} · <a href={a.sourceUrl} target="_blank" rel="noopener noreferrer">ดูราคาจากผู้ขาย ↗</a></p>:<p className="text-xs">ราคาประเมินในเกม</p>}{quote&&<p className="text-xs">ผ่อน: ดาวน์ {formatThb(quote.down)} · {formatThb(quote.payment)}/เดือน ({quote.months} เดือน)</p>}</div><div className="flex flex-col gap-1"><button type="button" className="pixel-btn" disabled={busy||age<a.minAge||state.finance.cashSatang<a.priceSatang} onClick={()=>onBuy(a.id)}>ซื้อ</button>{quote&&onFinance&&<button type="button" className="pixel-btn" disabled={busy||!quote.eligible} onClick={()=>onFinance(a.id)}>ผ่อนซื้อ</button>}</div></div>})}{!offers.length&&<p>ไม่พบสินค้า</p>}</>:<><p className="text-sm">เลือกหมวดเพื่อซื้อของ เงินจะหักครั้งเดียวและของจะอยู่ในสินทรัพย์ ซื้อเครื่องดนตรีแล้วซ้อมเองได้ฟรี</p><CategoryGrid items={shelves} onSelect={id=>setShelf(id as Shelf)}/></>}
+  {shelf==='vehicle'&&!vehicleKind?<><button type="button" className="pixel-btn" onClick={back}>‹ หมวดสินค้า</button><h3 className="font-bold">ยานพาหนะ · เรียงตามราคาเริ่มต้น</h3><CategoryGrid items={groups.map(v=>({id:v.id,label:v.label+' · '+formatThb(v.startPriceSatang),icon:v.icon}))} onSelect={id=>setVehicleKind(id as AssetKind)}/></>:shelf?<><button type="button" className="pixel-btn" onClick={back}>‹ {shelf==='vehicle'?'ประเภทยานพาหนะ':'หมวดสินค้า'}</button><h3 className="font-bold">{shelf==='vehicle'?vehicles.find(v=>v.kind===vehicleKind)?.label:shelves.find(x=>x.id===shelf)?.label}</h3><input className="w-full" aria-label="ค้นหาสินค้า" placeholder="ค้นหาชื่อ รุ่น หรือทำเล" value={query} onChange={e=>setQuery(e.target.value)}/>
+   {vehicleKind==='CAR'&&<select aria-label="เลือกยี่ห้อรถ" value={brand} onChange={e=>setBrand(e.target.value)}><option value="ทั้งหมด">ทุกยี่ห้อ</option>{['Honda','Toyota','Mazda','Mercedes-Benz','BMW','GWM'].map(b=><option key={b} value={b}>{b}</option>)}</select>}
+   <p className="text-xs">เรียงจากราคาถูกไปแพง · สินเชื่อและดอกเบี้ยเป็นแบบจำลองในเกม</p>
+   {offers.map(a=>{const quote=age>=18?creditQuote(state,a.id):null;const terms=creditTerms(a.kind),plan=creditId===a.id?creditQuote(state,a.id+'|'+down+'|'+months):null,maintenance=estimatedMonthlyMaintenance(a);return <div key={a.id} className="menu-row border-b flex-wrap"><span className="menu-icon"><PixelIcon icon={a.icon} size={40}/></span><div className="flex-1 min-w-0"><strong>{a.name}</strong><p className="text-xs">{a.detail}</p><p>{formatThb(a.priceSatang)}</p>{maintenance>0&&<p className="text-xs">ค่าดูแลในเกมประมาณ {formatThb(maintenance)}/เดือน · ไม่รวมค่าเดินทาง/ประกัน</p>}{a.sourceUrl?<p className="text-xs">ราคาอ้างอิง ณ {a.priceAsOf} · <a href={a.sourceUrl} target="_blank" rel="noopener noreferrer">ดูราคาจากผู้ขาย ↗</a></p>:<p className="text-xs">ราคาประเมินในเกม</p>}{age<a.minAge&&<p className="text-xs">ซื้อได้เมื่ออายุ {a.minAge} ปี</p>}</div><div className="flex flex-col gap-1"><button type="button" className="pixel-btn" disabled={busy||age<a.minAge||state.finance.cashSatang<a.priceSatang} onClick={()=>onBuy(a.id)}>ซื้อสด</button>{quote&&onFinance&&<button type="button" className="pixel-btn" disabled={busy} onClick={()=>creditId===a.id?setCreditId(null):openLoan(a)}>{creditId===a.id?'ปิดแผน':'กู้ซื้อ'}</button>}</div>
+   {plan&&<section className="pixel-card p-3 w-full space-y-2"><h4 className="font-bold">แผนกู้ซื้อ {a.name}</h4><label className="block">เงินดาวน์ <select aria-label={'เงินดาวน์ '+a.name} value={down} onChange={e=>setDown(Number(e.target.value))}>{[10,20,30,40,50,60,70,80,90].filter(n=>n>=terms.minDown).map(n=><option key={n} value={n}>{n}%</option>)}</select></label><label className="block">ระยะเวลา <select aria-label={'ระยะเวลาผ่อน '+a.name} value={months} onChange={e=>setMonths(Number(e.target.value))}>{terms.months.map(n=><option key={n} value={n}>{n} เดือน</option>)}</select></label><p>ดาวน์ {formatThb(plan.down)} · กู้ {formatThb(plan.principal)}</p><p>ดอกเบี้ยจำลอง {(plan.rate*100).toFixed(1)}% ต่อปี</p><p className="font-bold">ผ่อน {formatThb(plan.payment)}/เดือน</p>{maintenance>0&&<p>ผ่อน + ค่าดูแลประมาณ {formatThb(plan.payment+maintenance)}/เดือน (ไม่รวมค่าเดินทาง/ประกัน)</p>}<p>จ่ายรวมประมาณ {formatThb(plan.total)} เฉพาะราคาซื้อและดอกเบี้ย</p>{plan.reasons.map(reason=><p key={reason} className="text-xs text-[var(--danger)]">• {reason}</p>)}<button type="button" className="pixel-btn" disabled={busy||!plan.eligible} onClick={()=>{onFinance?.(a.id+'|'+down+'|'+months);setCreditId(null)}}>ยืนยันกู้ซื้อ</button></section>}
+   </div>})}{!offers.length&&<p>ไม่พบสินค้า</p>}</>:<><p className="text-sm">เลือกหมวดเพื่อซื้อของ เงินดาวน์และค่างวดแสดงก่อนยืนยัน ซื้อเครื่องดนตรีแล้วซ้อมเองได้ฟรี</p><CategoryGrid items={shelves} onSelect={id=>setShelf(id as Shelf)}/></>}
  </div>;
 }
