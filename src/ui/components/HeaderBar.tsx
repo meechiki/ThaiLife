@@ -1,4 +1,3 @@
-import {useState} from 'react';
 import { getProvinceById } from '../../content/provinces.ts';
 import { EDUCATION_PROGRAMS } from '../../content/education.ts';
 import { PRIVATE_CAREERS } from '../../content/careers.ts';
@@ -9,7 +8,6 @@ import { PixelSprite } from './PixelSprite.tsx';
 
 interface HeaderBarProps {state:GameState;saveStatus:string;onOpenSettings:()=>void;onStat?:(key:CoreStatKey)=>void;}
 export function HeaderBar({state,saveStatus,onOpenSettings,onStat}:HeaderBarProps){
- const [expanded,setExpanded]=useState(false);
  const p=state.player;
  const age=getAgeInYears(state.simulationMonth,p.birthMonth);
  const province=getProvinceById(p.identity.currentProvinceId);
@@ -29,7 +27,7 @@ export function HeaderBar({state,saveStatus,onOpenSettings,onStat}:HeaderBarProp
   <Meter onClick={()=>onStat?.('intelligence')} kind="brain" label="ความฉลาด" value={getEffectiveStat(state,'intelligence')}/>
   <Meter onClick={()=>onStat?.('health')} kind="health" label="สุขภาพ" value={getEffectiveStat(state,'health')}/>
   <Meter onClick={()=>onStat?.('appearance')} kind="looks" label="รูปลักษณ์" value={getEffectiveStat(state,'appearance')}/>
- </div><button type="button" className="cozy-header-toggle" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'ย่อข้อมูล ▲':'รายละเอียดตัวละคร ▼'}</button>{expanded&&<div className="cozy-header-details"><p>ชื่อเล่น {p.identity.nickname} · {province.nameTh}</p><p>{status}</p><p>{saveStatus}</p></div>}</header>;
+ </div></header>;
 }
 function Meter({kind,label,value,onClick}:{kind:'happy'|'brain'|'health'|'looks';label:string;value:number;onClick:()=>void}){
  return <button type="button" className="life-stat stat-button" data-kind={kind} title={label} aria-label={"รายละเอียด"+label} onClick={onClick}>
