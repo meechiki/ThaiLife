@@ -1,3 +1,4 @@
+import {randomEventAllowed} from './eventPacing.ts';
 import {macroIndex} from './macroEconomy.ts';
 import {ensureNpcTrait,loanOutstanding} from './dynamicLife.ts';
 import type {GameState,RelationshipEdge,NpcPersonalFinance,PendingEventInstance,OwnedAsset} from './types.ts';
@@ -105,11 +106,11 @@ export function advanceNpcFinances(s:GameState){
  for(const r of s.social.relationships)settleNpcMonth(s,r,shares[r.personId]??0,getOffers);
 }
 export function npcFinancialRequest(s:GameState,remainingYearTicksAfter?:number):PendingEventInstance|undefined{
- if(age(s)<18||s.simulationMonth%3!==0||s.simulationMonth-(s.eventCooldowns['npc-financial-request']??-100)<12||draw(s,'help:'+s.simulationMonth)>.22)return;
+ if(age(s)<18||s.simulationMonth%3!==0||!randomEventAllowed(s)||s.simulationMonth-(s.eventCooldowns['npc-financial-request']??-100)<12||draw(s,'help:'+s.simulationMonth)>.22)return;
  const people=s.social.relationships.filter(r=>r.alive&&r.ageMonths>=216&&r.affinity>=65&&!parent(r)&&!r.caregiver&&r.personalFinance&&r.personalFinance.debtSatang>=thbToSatang(1500)&&s.simulationMonth-(r.personalFinance.lastHelpMonth??-100)>=24).sort((a,b)=>a.personId.localeCompare(b.personId));
  if(!people.length)return;const r=people[Math.floor(draw(s,'help-person:'+s.simulationMonth)*people.length)],f=r.personalFinance!;
  const amount=Math.min(thbToSatang(1500),f.debtSatang);if(s.finance.cashSatang<amount)return;
- f.lastHelpMonth=s.simulationMonth;s.eventCooldowns['npc-financial-request']=s.simulationMonth;
+ f.lastHelpMonth=s.simulationMonth;s.eventCooldowns['npc-financial-request']=s.simulationMonth;s.eventCooldowns['evt.npc.financial_request']=s.simulationMonth;
  return {eventId:'npc-finance.help',eventInstanceId:'npc-help-'+s.simulationMonth,triggeredMonth:s.simulationMonth,title:r.name+' ขอความช่วยเหลือ',description:'กำลังมีภาระค่าใช้จ่ายค้างชำระ ขอความช่วยเหลือ '+formatThb(amount)+' (ให้โดยไม่ต้องคืน)',remainingYearTicksAfter,choices:[{id:'help',label:'ช่วย '+formatThb(amount),minCashSatang:amount,effects:{cashDeltaSatang:-amount,npcAid:{personId:r.personId,amountSatang:amount},relationshipChange:{personId:r.personId,delta:5},logText:'ช่วยค่าใช้จ่ายของ '+r.name}},{id:'decline',label:'ยังไม่สะดวกช่วย',effects:{logText:'ปฏิเสธคำขอของ '+r.name+' อย่างสุภาพ'}}]};
 }
 export function receiveNpcAid(s:GameState,personId:string,amountSatang:number){const r=s.social.relationships.find(x=>x.alive&&x.personId===personId);if(!r||!Number.isSafeInteger(amountSatang)||amountSatang<=0)return false;const f=ensureNpcFinance(s,r),paid=Math.min(f.debtSatang,amountSatang);f.debtSatang-=paid;r.savingsSatang=cash(r)+amountSatang-paid;return true;}
