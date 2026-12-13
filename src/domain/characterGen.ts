@@ -15,9 +15,9 @@ import type {
 } from './types.ts';
 
 const TRAITS = ['ขยันอดทน', 'หัวไว', 'รักสงบ', 'กล้าได้กล้าเสีย', 'มีน้ำใจ', 'ช่างสังเกต', 'รักครอบครัว', 'มุ่งมั่น'];
-const SKIN_TONES = ['#F5D0B5', '#E8B896', '#D49E7A', '#B87D58'];
-const HAIR_STYLES = ['short_neat', 'side_part', 'bob_cut', 'long_straight', 'curly'];
-const HAIR_COLORS = ['#1F1B18', '#3B2820', '#4A3525'];
+export const SKIN_TONES = ['#F5D0B5', '#E8B896', '#D49E7A', '#B87D58'];
+export const HAIR_STYLES = ['short_neat', 'side_part', 'bob_cut', 'long_straight', 'curly'];
+export const HAIR_COLORS = ['#1F1B18', '#3B2820', '#4A3525'];
 
 const WEALTH_WEIGHTS: Array<{ tier: WealthTier; weight: number; initialCashThb: number; parentJob: string }> = [
   { tier:'VERY_POOR', weight:10, initialCashThb:200, parentJob:'รับจ้างไม่ประจำ' },
@@ -28,21 +28,37 @@ const WEALTH_WEIGHTS: Array<{ tier: WealthTier; weight: number; initialCashThb: 
   { tier: 'TYCOON', weight: 1, initialCashThb: 1_500_000, parentJob: 'ผู้บริหารระดับสูง / นักลงทุน' },
 ];
 
+export interface LifeCustomization {
+ firstName?:string;lastName?:string;nickname?:string;gender?:Gender;provinceId?:string;skinTone?:string;hairStyle?:string;hairColor?:string;
+}
+export function validateLifeCustomization(input:LifeCustomization,provinces:readonly ProvinceDefinition[]):LifeCustomization{
+ const out:LifeCustomization={};
+ for(const key of ['firstName','lastName','nickname'] as const){
+  const value=input[key];if(value===undefined||value.trim()==='')continue;
+  const trimmed=value.trim().normalize('NFC');if(trimmed.length>(key==='nickname'?24:60)||! /^[\p{L}\p{M}][\p{L}\p{M}\s'-]*$/u.test(trimmed)||/[\r\n\t]/.test(trimmed))throw Error('ชื่อไม่ถูกต้อง กรุณาใช้ตัวอักษรและเว้นวรรคตามปกติ');out[key]=trimmed.replace(/ +/g,' ');
+ }
+ if(input.gender!==undefined){if(!['MALE','FEMALE','NON_BINARY'].includes(input.gender))throw Error('เพศไม่ถูกต้อง');out.gender=input.gender;}
+ if(input.provinceId!==undefined){if(!provinces.some(p=>p.id===input.provinceId))throw Error('จังหวัดไม่ถูกต้อง');out.provinceId=input.provinceId;}
+ for(const [key,values] of [['skinTone',SKIN_TONES],['hairStyle',HAIR_STYLES],['hairColor',HAIR_COLORS]] as const){const v=input[key];if(v!==undefined){if(!values.includes(v))throw Error('รูปลักษณ์ไม่ถูกต้อง');out[key]=v;}}
+ return out;
+}
 export interface CreateLifeOptions {
   seed: string;
   provinces: readonly ProvinceDefinition[];
+  customization?: LifeCustomization;
   startingAgeYears?: number; // Default 0 (birth), or 18 for Vertical Slice
 }
 
 export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
   const startAge = options.startingAgeYears ?? 0;
+  const custom=validateLifeCustomization(options.customization??{},options.provinces);
   let rngWorld = hashSeed(`${options.seed}:world`);
   let rngEvent = hashSeed(`${options.seed}:event`);
   let rngNpc = hashSeed(`${options.seed}:npc`);
 
   const genderPick = pickOne(rngNpc, ['MALE', 'FEMALE', 'NON_BINARY'] as const);
   rngNpc = genderPick.nextState;
-  const gender: Gender = genderPick.item;
+  const gender: Gender = custom.gender??genderPick.item;
 
   const firstPool = givenNames(gender);
   const fnPick = pickOne(rngNpc, firstPool);
@@ -55,6 +71,8 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
   const provPick = pickOne(rngWorld, options.provinces);
   rngWorld = provPick.nextState;
 
+  const province=options.provinces.find(p=>p.id===custom.provinceId)??provPick.item;
+  const firstName=custom.firstName??fnPick.item,lastName=custom.lastName??lnPick.item,nickname=custom.nickname??nnPick.item;
   const wealthPick = pickWeighted(rngWorld, WEALTH_WEIGHTS, (w) => w.weight);
   rngWorld = wealthPick.nextState;
   const wealth = wealthPick.item ?? WEALTH_WEIGHTS[2];
@@ -134,18 +152,18 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
       id: 'player-1',
       birthMonth: 0,
       identity: {
-        firstName: fnPick.item,
-        lastName: lnPick.item,
-        nickname: nnPick.item,
+        firstName,
+        lastName,
+        nickname,
         gender,
-        birthProvinceId: provPick.item.id,
-        currentProvinceId: provPick.item.id,
+        birthProvinceId: province.id,
+        currentProvinceId: province.id,
         wealthTier: wealth.tier,
       },
       appearance: {
-        skinTone: skinPick.item,
-        hairStyle: hairPick.item,
-        hairColor: hairColorPick.item,
+        skinTone: custom.skinTone??skinPick.item,
+        hairStyle: custom.hairStyle??hairPick.item,
+        hairColor: custom.hairColor??hairColorPick.item,
         eyeStyle: 'normal',
         outfitId: startAge >= 18 ? 'casual_adult' : 'casual_kid',
       },
@@ -207,7 +225,7 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
       relationships: [
         {
           personId: 'npc-father',
-          name: `${fatherNamePick.item} ${lnPick.item}`,
+          name: `${fatherNamePick.item} ${lastName}`,
           relation: 'FATHER',
           ageMonths: (startAge + 28) * 12,
           affinity: 75,
@@ -216,7 +234,7 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
         },
         {
           personId: 'npc-mother',
-          name: `${motherNamePick.item} ${lnPick.item}`,
+          name: `${motherNamePick.item} ${lastName}`,
           relation: 'MOTHER',
           ageMonths: (startAge + 26) * 12,
           affinity: 80,
@@ -232,7 +250,7 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
         ageYears: startAge,
         type: 'LIFE',
         title: startAge === 0 ? 'ลืมตาดูโลก!' : 'เริ่มต้นชีวิตวัยผู้ใหญ่',
-        detail: `${fnPick.item} ${lnPick.item} (${nnPick.item}) เกิดที่จังหวัด${provPick.item.nameTh} ฐานะครอบครัวระดับ ${wealth.tier} (Realistic)`,
+        detail: `${firstName} ${lastName} (${nickname}) เกิดที่จังหวัด${province.nameTh} ฐานะครอบครัวระดับ ${wealth.tier} (Realistic)`,
       },
     ],
   };
