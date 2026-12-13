@@ -15,7 +15,7 @@ export function advanceMacroEconomy(s:GameState){
  if(!old){const base=s.world.costOfLivingIndex;const first:Macro={year,fuelIndex:100,utilityIndex:100,goodsIndex:base,serviceIndex:base,demandIndex:100,history:[],employers:{},regionalShock:null};first.history=[{year,inflation:e?.inflation??1.45,fuelIndex:100,utilityIndex:100,goodsIndex:base,demandIndex:100}];s.world.macroEconomy=first;return;}
  if(old.year===year)return;
  const r=e?.regime??'NORMAL',inflation=e?.inflation??1.45,shock=draw(s,year+':energy')<.12?10:0;
- const idx=(v:number,p:number)=>round(clamp(v*(1+p/100),55,500));
+ const idx=(v:number,p:number)=>round(clamp(v*(1+p/100),55,5000));
  const fuelIndex=idx(old.fuelIndex,inflation+(draw(s,year+':fuel')-.5)*18+shock);
  const utilityIndex=idx(old.utilityIndex,inflation+(fuelIndex/old.fuelIndex-1)*25);
  const goodsIndex=idx(old.goodsIndex,inflation+(fuelIndex/old.fuelIndex-1)*15);
