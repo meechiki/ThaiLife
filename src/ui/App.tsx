@@ -50,6 +50,8 @@ export function App() {
   const [busy, setBusy] = useState(false);
   const [lastPage,setLastPage]=useState<MainTabKey|null>(null);
   const [pageKey,setPageKey]=useState(0);
+  const [menuKeys,setMenuKeys]=useState<Partial<Record<MainTabKey,number>>>({});
+  const menuKey=(tab:MainTabKey)=>pageKey+'-'+(menuKeys[tab]??0);
   const pageScroll=useRef<Partial<Record<MainTabKey,number>>>({});
   const scrollRef=useRef<HTMLElement>(null);
   const tabRef=useRef<MainTabKey>('LIFE');
@@ -57,6 +59,12 @@ export function App() {
     const from=tabRef.current;if(from===tab)return;
     if(from!=='LIFE'){pageScroll.current[from]=scrollRef.current?.scrollTop??0;setLastPage(from);}
     tabRef.current=tab;setActiveTab(tab);
+  };
+  const openMainMenu=(tab:MainTabKey)=>{
+    navigate(tab);
+    pageScroll.current[tab]=0;
+    setMenuKeys(keys=>({...keys,[tab]:(keys[tab]??0)+1}));
+    scrollRef.current?.scrollTo(0,0);
   };
   const resetNavigation=()=>{pageScroll.current={};setLastPage(null);setPageKey(k=>k+1);tabRef.current='LIFE';setActiveTab('LIFE');};
   const [stat,setStat]=useState<CoreStatKey|null>(null);
@@ -164,11 +172,11 @@ export function App() {
           <h2 className="text-lg font-bold">{current?.label ?? 'ตั้งค่า'}</h2>
         </div>}
         {activeTab === 'LIFE' && <TimelineView state={state} onNavigateTab={navigate} />}
-        <div hidden={activeTab!=='ACTIVITIES'}><ActivitiesPanel onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} onFavorite={targetId=>runCommand({type:'LIFE_ACTION',...commandBase(),action:'FAVORITE',targetId})} key={pageKey} state={state} busy={busy || readOnlyTab}
+        <div hidden={activeTab!=='ACTIVITIES'}><ActivitiesPanel onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} onFavorite={targetId=>runCommand({type:'LIFE_ACTION',...commandBase(),action:'FAVORITE',targetId})} key={menuKey('ACTIVITIES')} state={state} busy={busy || readOnlyTab}
           onApplyActivity={(activityId) => runCommand({type:'APPLY_ACTIVITY', ...commandBase(), activityId})} onRoutine={(activityId,days,minutes)=>runCommand({type:'SET_ROUTINE',...commandBase(),activityId,days,minutes})} onDiet={diet=>runCommand({type:'SET_DIET',...commandBase(),diet})} /></div>
         {activeTab!=='LIFE' && activeTab!=='SETTINGS' && !current && <button type="button" className="journal-back" onClick={()=>navigate('LIFE')}>‹ บันทึกชีวิต</button>}
-        <div hidden={activeTab!=='MENU'} key={'assets-'+pageKey}><AssetsHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} state={state} onPersonal={navigate} busy={blocked} onBank={(direction,amountSatang)=>runCommand({type:'BANK_TRANSFER',...commandBase(),direction,amountSatang})} onLifestyle={lifestyle=>runCommand({type:'SET_LIFESTYLE',...commandBase(),lifestyle})} onFinanceAsset={targetId=>runCommand({type:'FINANCE_ASSET',...commandBase(),targetId})} onTrade={(action,targetId)=>runCommand({type:'ASSET_TRADE',...commandBase(),action,targetId})} onMarket={(action,targetId,units)=>runCommand({type:'MARKET_TRADE',...commandBase(),action,targetId,units})}/></div>
-        {(['CAREER','EDUCATION'] as const).map(tab=><div key={tab+'-'+pageKey} hidden={activeTab!==tab}><CareerHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} onRelation={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} state={state} initialSection={tab==='EDUCATION'?'education':undefined} busy={blocked}
+        <div hidden={activeTab!=='MENU'} key={'assets-'+menuKey('MENU')}><AssetsHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} state={state} onPersonal={navigate} busy={blocked} onBank={(direction,amountSatang)=>runCommand({type:'BANK_TRANSFER',...commandBase(),direction,amountSatang})} onLifestyle={lifestyle=>runCommand({type:'SET_LIFESTYLE',...commandBase(),lifestyle})} onFinanceAsset={targetId=>runCommand({type:'FINANCE_ASSET',...commandBase(),targetId})} onTrade={(action,targetId)=>runCommand({type:'ASSET_TRADE',...commandBase(),action,targetId})} onMarket={(action,targetId,units)=>runCommand({type:'MARKET_TRADE',...commandBase(),action,targetId,units})}/></div>
+        {(['CAREER','EDUCATION'] as const).map(tab=><div key={tab+'-'+menuKey(tab)} hidden={activeTab!==tab}><CareerHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} onRelation={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} state={state} initialSection={tab==='EDUCATION'?'education':undefined} busy={blocked}
           onEnroll={(programId,useStudentLoan,fundingSource)=>runCommand({type:'ENROLL_EDUCATION',...commandBase(),programId,useStudentLoan,fundingSource})}
           onApplyJob={careerId=>runCommand({type:'APPLY_JOB',...commandBase(),careerId})}
           onTakeGovExam={examId=>runCommand({type:'TAKE_GOV_EXAM',...commandBase(),examId})}
@@ -178,7 +186,7 @@ export function App() {
         {activeTab === 'SKILLS' && <SkillsPanel state={state}/>}
         {activeTab === 'FINANCE' && <FinancePanel state={state} />}
         {activeTab === 'HEALTH' && <FamilyHealthPanel state={state} section="health" />}
-        <div key={'people-'+pageKey} hidden={activeTab!=='RELATIONSHIPS'}><PeopleHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} state={state} busy={busy||readOnlyTab} onCreator={(platform,action,topic)=>runCommand({type:'CREATOR_ACTION',...commandBase(),platform,action,topic})} onSocial={(action,targetId)=>runCommand({type:'SOCIAL_ACTION',...commandBase(),action,targetId})} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} /></div>
+        <div key={'people-'+menuKey('RELATIONSHIPS')} hidden={activeTab!=='RELATIONSHIPS'}><PeopleHub onLife={(action,targetId)=>runCommand({type:'LIFE_ACTION',...commandBase(),action,targetId})} state={state} busy={busy||readOnlyTab} onCreator={(platform,action,topic)=>runCommand({type:'CREATOR_ACTION',...commandBase(),platform,action,topic})} onSocial={(action,targetId)=>runCommand({type:'SOCIAL_ACTION',...commandBase(),action,targetId})} onAction={(personId,action,amountSatang)=>runCommand({type:'INTERACT_RELATIONSHIP',...commandBase(),personId,action,amountSatang})} /></div>
         {activeTab === 'SETTINGS' && <section data-audio-settings className="space-y-3 mb-4 p-3 border rounded"><h3 className="font-bold">เสียงเอฟเฟกต์</h3><label className="block"><input type="checkbox" checked={audio.muted} onChange={e=>changeAudio({...audio,muted:e.target.checked})}/> ปิดเสียง</label>{(['master','sfx'] as const).map(k=><label key={k} className="block">{k==='master'?'เสียงทั้งหมด':'เสียงเอฟเฟกต์'} {audio[k]}%<input className="block w-full" type="range" min={0} max={100} step={5} value={audio[k]} disabled={audio.muted} onChange={e=>changeAudio({...audio,[k]:Number(e.target.value)})}/></label>)}<button className="pixel-btn" onClick={()=>void playCue('success')}>ทดลองเสียง</button> <button className="pixel-btn" onClick={()=>changeAudio({...defaults})}>คืนค่าเริ่มต้น</button></section>}
         {activeTab === 'SETTINGS' && <SaveManagerPanel state={state} saveStatus={saveStatus} readOnly={readOnlyTab || busy}
           onExport={() => exportCurrentSaveJson(state)}
@@ -193,11 +201,11 @@ export function App() {
       {activeTab==='LIFE'&&lastPage&&state.phase!=='DECEASED'&&<div className="recent-page-strip" style={{flexShrink:0,position:'relative',zIndex:10,padding:'6px 12px'}}><button type="button" className="pixel-btn recent-page-button w-full" style={{minHeight:44}} aria-label="กลับหน้าล่าสุด" disabled={busy} onClick={()=>navigate(lastPage)}><span aria-hidden="true">↶</span> กลับหน้าล่าสุด</button></div>}
       <footer className="game-footer life-footer">
         <nav className="life-nav" aria-label="เมนูหลัก">
-          <button type="button" aria-current={selected==='CAREER'?'page':undefined} onClick={()=>navigate('CAREER')} aria-label={lifeAge(state)<15?'การศึกษา':'อาชีพ'}><PixelIcon icon={lifeAge(state)<15?'🎓':'💼'} size={22}/>{lifeAge(state)<15?'การศึกษา':'อาชีพ'}</button>
-          <button type="button" aria-current={selected==='RELATIONSHIPS'?'page':undefined} onClick={()=>navigate('RELATIONSHIPS')} aria-label="ผู้คน"><PixelIcon icon="👥" size={22}/>ผู้คน</button>
+          <button type="button" aria-current={selected==='CAREER'?'page':undefined} onClick={()=>openMainMenu('CAREER')} aria-label={lifeAge(state)<15?'การศึกษา':'อาชีพ'}><PixelIcon icon={lifeAge(state)<15?'🎓':'💼'} size={22}/>{lifeAge(state)<15?'การศึกษา':'อาชีพ'}</button>
+          <button type="button" aria-current={selected==='RELATIONSHIPS'?'page':undefined} onClick={()=>openMainMenu('RELATIONSHIPS')} aria-label="ผู้คน"><PixelIcon icon="👥" size={22}/>ผู้คน</button>
           <div className="age-stack"><button type="button" className="age-button" disabled={blocked} onClick={()=>runCommand({type:'ADVANCE_TIME',...commandBase(),months:period})}>เพิ่มอายุ {period===12?'1 ปี':period+' เดือน'}</button><select aria-label="ช่วงเวลา" value={period} disabled={blocked} onChange={e=>setPeriod(Number(e.target.value) as 1|3|6|12)}><option value={12}>1 ปี</option><option value={6}>6 เดือน</option><option value={3}>3 เดือน</option><option value={1}>1 เดือน</option></select></div>
-          <button type="button" aria-current={selected==='ACTIVITIES'?'page':undefined} onClick={()=>navigate('ACTIVITIES')} aria-label="กิจกรรม"><PixelIcon icon="🎮" size={22}/>กิจกรรม</button>
-          <button type="button" aria-current={selected==='MENU'?'page':undefined} onClick={()=>navigate('MENU')} aria-label="สินทรัพย์"><PixelIcon icon="💵" size={22}/>สินทรัพย์</button>
+          <button type="button" aria-current={selected==='ACTIVITIES'?'page':undefined} onClick={()=>openMainMenu('ACTIVITIES')} aria-label="กิจกรรม"><PixelIcon icon="🎮" size={22}/>กิจกรรม</button>
+          <button type="button" aria-current={selected==='MENU'?'page':undefined} onClick={()=>openMainMenu('MENU')} aria-label="สินทรัพย์"><PixelIcon icon="💵" size={22}/>สินทรัพย์</button>
         </nav>
       </footer>
       {stat&&!skillResult&&state.phase==='ACTIVE'&&<CoreStatPopup state={state} stat={stat} onClose={()=>setStat(null)} onActivity={()=>{setStat(null);navigate('ACTIVITIES')}}/>}
