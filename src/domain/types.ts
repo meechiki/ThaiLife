@@ -348,6 +348,7 @@ export interface RelationshipEdge {
   savingsSatang?:number;
   personalFinance?:NpcPersonalFinance;
   lifeTrait?:NpcTrait;
+  lifeGoal?:'BUILD_SAVINGS'|'BUY_VEHICLE'|'BUY_HOME'|'RETIREMENT';
   trust?:number;
   lifeMemories?:NpcMemory[];
   monthlyIncomeSatang?: number;
