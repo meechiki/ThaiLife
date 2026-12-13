@@ -198,7 +198,7 @@ export function App() {
           }}
           onResetNewLife={handleStartNewLife} />}
       </main>
-      {activeTab==='LIFE'&&lastPage&&state.phase!=='DECEASED'&&<div className="recent-page-strip" style={{flexShrink:0,position:'relative',zIndex:10,padding:'6px 12px'}}><button type="button" className="pixel-btn recent-page-button w-full" style={{minHeight:44}} aria-label="กลับหน้าล่าสุด" disabled={busy} onClick={()=>navigate(lastPage)}><span aria-hidden="true">↶</span> กลับหน้าล่าสุด</button></div>}
+      {activeTab==='LIFE'&&lastPage&&state.phase!=='DECEASED'&&<div className="recent-page-strip" style={{flexShrink:0,position:'relative',zIndex:10,padding:'6px 12px',display:'flex',justifyContent:'flex-end'}}><button type="button" className="pixel-btn recent-page-button" style={{minHeight:44,width:"auto",padding:"0 12px"}} aria-label="กลับหน้าล่าสุด" disabled={busy} onClick={()=>navigate(lastPage)}><span aria-hidden="true">↶</span> กลับหน้าล่าสุด</button></div>}
       <footer className="game-footer life-footer">
         <nav className="life-nav" aria-label="เมนูหลัก">
           <button type="button" aria-current={selected==='CAREER'?'page':undefined} onClick={()=>openMainMenu('CAREER')} aria-label={lifeAge(state)<15?'การศึกษา':'อาชีพ'}><PixelIcon icon={lifeAge(state)<15?'🎓':'💼'} size={22}/>{lifeAge(state)<15?'การศึกษา':'อาชีพ'}</button>
