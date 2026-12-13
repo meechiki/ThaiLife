@@ -80,7 +80,7 @@ export function advanceHousehold(state:GameState):void {
  h.monthlyIncomeSatang=familyIncome(state);
  h.cashSatang+=h.monthlyIncomeSatang;
  // Essential costs never generate negative child cash. Household shortfalls accrue as household debt.
- h.baseExpensesSatang??=Math.round(h.monthlyExpensesSatang/Math.max(.01,state.world.costOfLivingIndex/100));
+ h.baseExpensesSatang??=Math.round(h.monthlyExpensesSatang/Math.max(.01,(state.world.costOfLivingIndex*.75+(state.world.macroEconomy?.utilityIndex??100)*.15+(state.world.macroEconomy?.fuelIndex??100)*.1)/100));
  h.monthlyExpensesSatang=householdExpenseQuote(state);
  const expense=h.monthlyExpensesSatang;
  if(!householdSpend(state,expense)){h.debtSatang+=expense-h.cashSatang;h.cashSatang=0;}
