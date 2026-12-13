@@ -1,3 +1,5 @@
+import {settleNpcMonth} from './npcFinance.ts';
+import {advanceAutonomousNpc} from './autonomousNpc.ts';
 import type {GameState,RelationshipEdge,Gender} from './types.ts';import {getAgeInYears} from './time.ts';import {hashSeed,nextRng} from './rng.ts';import {recordLedgerTransaction,thbToSatang} from './money.ts';import {clampStat} from './invariants.ts';
 const names=['อิงดาว','นับหนึ่ง','ณดา','ภาคิน','ขวัญข้าว','ต้นน้ำ','ธารา','ไออุ่น','ปันปัน','พอดี'];
 const rng=(s:GameState,key:string)=>nextRng(hashSeed(s.seed+':family-life:'+key)).value;
@@ -56,13 +58,13 @@ export function familyLifeAction(s:GameState,action:string,id?:string):{ok:boole
 export function advanceFamilyLife(s:GameState){
  const p=partner(s),preg=s.player.pregnancy,a=age(s);let seq=98200;
  const book=(amount:number,sourceId:string,description:string)=>{s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'LIVING',amountSatang:amount,sourceId,description,txSeq:seq++});};
- if(p?.cohabiting&&a>=18){p.monthlyIncomeSatang??=thbToSatang(12000+Math.round(rng(s,p.personId+':salary')*10000));if(p.ageMonths<720){const income=p.monthlyIncomeSatang;p.savingsSatang=(p.savingsSatang??0)+Math.round(income*.35);const contribution=Math.min(p.savingsSatang,Math.round(income*.2));p.savingsSatang-=contribution;if(contribution>0)book(contribution,p.personId,'เงินสมทบค่าใช้จ่ายจากคู่รัก');}}
+ if(p?.cohabiting&&a>=18){p.monthlyIncomeSatang??=thbToSatang(12000+Math.round(rng(s,p.personId+':salary')*10000));settleNpcMonth(s,p);}
  if(preg){book(-50000,'prenatal','ค่าฝากครรภ์และการดูแลระหว่างตั้งครรภ์ (จำลอง)');if(preg.carrier==='PLAYER')s.player.stats.primary.health.base=clampStat(s.player.stats.primary.health.base-.5);
  if(s.simulationMonth>=preg.dueMonth){const id='birth-'+s.simulationMonth;const child:RelationshipEdge={personId:id,name:names[Math.floor(rng(s,id)*names.length)],relation:'CHILD',ageMonths:0,affinity:80,memories:[],alive:true,health:90,gender:rng(s,id+':gender')<.5?'MALE':'FEMALE',parentId:preg.partnerId,custody:'PLAYER'};s.social.relationships.push(child);book(-800000,id,'ค่าคลอดและเตรียมของใช้เด็ก (จำลอง)');s.player.pregnancy=undefined;log(s,'ลูก '+child.name+' เกิดแล้ว');}}
  const children=s.social.relationships.filter(r=>r.alive&&r.relation==='CHILD');
  for(const r of children){
  if(r.ageMonths>=216&&!r.childPath){const x=rng(s,r.personId+':path'),score=(r.smarts??Math.round(rng(s,r.personId+':talent')*100))+(r.childSupport?15:0);r.childPath=score>=65&&x>.2?'UNIVERSITY':x<.45?'VOCATIONAL':'WORK';r.memories.unshift('เลือกเส้นทางชีวิตด้วยตัวเอง');log(s,r.name+' เลือก'+(r.childPath==='UNIVERSITY'?'เรียนมหาวิทยาลัย':r.childPath==='VOCATIONAL'?'เรียนสายอาชีพ':'เริ่มทำงาน'));}
- if(r.childPath){const years=r.ageMonths/12,working=r.childPath==='WORK'||years>=(r.childPath==='VOCATIONAL'?20:22);if(working){r.childCareer??=['พนักงานบริษัท','ช่างเทคนิค','ค้าขาย','นักพัฒนาซอฟต์แวร์'][Math.floor(rng(s,r.personId+':career')*4)];r.occupation=r.childCareer;r.monthlyIncomeSatang??=thbToSatang(12000+Math.round(rng(s,r.personId+':salary')*18000));}else{r.occupation=r.childPath==='UNIVERSITY'?'นักศึกษามหาวิทยาลัย':'นักเรียนสายอาชีพ';r.monthlyIncomeSatang=0;}}
+ if(r.childPath){const years=r.ageMonths/12,working=r.childPath==='WORK'||years>=(r.childPath==='VOCATIONAL'?20:22);if(working){r.childCareer??=['พนักงานบริษัท','ช่างเทคนิค','ค้าขาย','นักพัฒนาซอฟต์แวร์'][Math.floor(rng(s,r.personId+':career')*4)];if(!r.autonomousLife?.employment){r.occupation=r.childCareer;r.monthlyIncomeSatang??=thbToSatang(12000+Math.round(rng(s,r.personId+':salary')*18000));}advanceAutonomousNpc(s,r);}else{r.occupation=r.childPath==='UNIVERSITY'?'นักศึกษามหาวิทยาลัย':'นักเรียนสายอาชีพ';r.monthlyIncomeSatang=0;}}
  if(r.ageMonths>=300&&r.ageMonths<480&&r.ageMonths%12===0&&!s.social.relationships.some(x=>x.relation==='GRANDCHILD'&&x.parentId===r.personId)&&rng(s,r.personId+':grandchild:'+r.ageMonths)<.12){const id='grandchild-'+r.personId;const n:RelationshipEdge={personId:id,name:names[Math.floor(rng(s,id)*names.length)],relation:'GRANDCHILD',ageMonths:0,affinity:65,memories:[],alive:true,health:90,parentId:r.personId,gender:rng(s,id+':gender')<.5?'MALE':'FEMALE'};s.social.relationships.push(n);log(s,'มีหลานชื่อ '+n.name);}
  }
 }
