@@ -33,7 +33,8 @@ export function lendToNpc(s:GameState,id:string,amount:number){
 }
 export function settleNpcPlayerLoans(s:GameState){
  for(const [i,r] of s.social.relationships.entries()){
-  const l=r.personalFinance?.playerLoan;if(!l||l.principalSatang<=0||!r.alive||s.simulationMonth<l.dueMonth)continue;
+  const l=r.personalFinance?.playerLoan;if(!l||l.principalSatang<=0||!r.alive||s.simulationMonth<l.dueMonth||l.lastPaymentMonth===s.simulationMonth)continue;
+  l.lastPaymentMonth=s.simulationMonth;
   const f=r.personalFinance!,trait=ensureNpcTrait(s,r),reserve=Math.max(thbToSatang(1000),Math.round(f.monthlyExpensesSatang*(trait==='CAUTIOUS'?1:.5)));
   const amount=Math.min(l.principalSatang,Math.max(0,cash(r)-reserve));
   if(amount>0){r.savingsSatang=cash(r)-amount;l.principalSatang-=amount;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'EVENT',amountSatang:amount,sourceId:r.personId,description:r.name+' คืนเงินยืม',txSeq:111000+i});log(s,r,'repay',r.name+' คืนเงินยืม',formatThb(amount));}
@@ -91,6 +92,12 @@ export function dynamicLifeEvent(s:GameState,remainingYearTicksAfter?:number):Pe
  if(sick&&draw(s,'visit:'+m)<.25)return event(s,'evt.dynamic.visit','ไปเยี่ยม '+sick.name,sick.name+' กำลังเจ็บป่วยตามข้อมูลสุขภาพในเซฟ',[{id:'visit',label:'ไปเยี่ยมและให้กำลังใจ',effects:bond(sick,'VISIT','ไปเยี่ยมตอนเจ็บป่วย',5)},skip],remainingYearTicksAfter);
  const birthdays=npcBirthdays(close).filter(r=>r.affinity>=60);
  if(birthdays.length&&draw(s,'npc-birthday:'+m)<.30){const r=birthdays[0];const cost=thbToSatang(a>=18?300:0);const choices:EventChoice[]=[{id:'wish',label:'อวยพรวันเกิด (ฟรี)',effects:bond(r,'CELEBRATION','อวยพรวันเกิด '+r.name)}];if(cost&&s.finance.cashSatang>=cost)choices.push({id:'gift',label:'ให้เงินเป็นของขวัญ '+formatThb(cost),minCashSatang:cost,effects:{...bond(r,'CELEBRATION','ให้ของขวัญวันเกิด '+r.name,6),cashDeltaSatang:-cost,npcAid:{personId:r.personId,amountSatang:cost}}});return event(s,'evt.dynamic.npc-birthday','วันเกิด '+r.name,'อายุครบ '+Math.floor(r.ageMonths/12)+' ปี',[...choices,skip],remainingYearTicksAfter);}
+ const relative=close.find(r=>['SIBLING','RELATIVE','CHILD'].includes(r.relation)&&r.ageMonths>=216);
+ if(relative&&m%12===5&&draw(s,'reunion:'+year)<.4)return event(s,'evt.dynamic.reunion','งานรวมญาติ',relative.name+' ชวนมาพบครอบครัว',[{id:'join',label:'ไปร่วมงาน',effects:bond(relative,'VISIT','ไปร่วมงานรวมญาติ',5)},skip],remainingYearTicksAfter);
+ const novice=close.find(r=>r.ageMonths>=240&&r.ageMonths<480&&['SIBLING','RELATIVE','FRIEND'].includes(r.relation)&&!s.triggeredUniqueEvents.includes('npc-ordination:'+r.personId)&&draw(s,r.personId+':ordination-interest')<.15);
+ if(novice&&m%12===6&&draw(s,'ordination:'+year)<.3){s.triggeredUniqueEvents.push('npc-ordination:'+novice.personId);return event(s,'evt.dynamic.ordination','งานบวชของ '+novice.name,novice.name+' ตัดสินใจบวชด้วยตนเองและชวนไปร่วมงาน (เหตุการณ์จำลอง)',[{id:'attend',label:'ไปร่วมแสดงความยินดี',effects:bond(novice,'CELEBRATION','ร่วมงานบวชของ '+novice.name)},skip],remainingYearTicksAfter);}
+ const friend=close.find(r=>r.relation==='FRIEND'&&r.lifeTrait==='SOCIABLE'&&Math.abs(r.ageMonths-(m-s.player.birthMonth))<120);
+ if(friend&&a>=6&&draw(s,'sport:'+m)<.1)return event(s,'evt.dynamic.sport',friend.name+' ชวนออกกำลังกาย','ชวนทำกิจกรรมเบา ๆ ด้วยกัน',[{id:'join',label:'ไปด้วย (ฟรี)',effects:{...bond(friend,'VISIT','ออกกำลังกายกับ '+friend.name),statDeltas:{happiness:3,fitness:1}}},skip],remainingYearTicksAfter);
  const festivals:Record<number,string>={0:'ปีใหม่',1:'วาเลนไทน์',3:'สงกรานต์',7:'วันแม่',10:'ลอยกระทง (เดือนจำลอง)',11:'วันพ่อ'};
  const festival=festivals[cal.monthIndex];if(!festival||draw(s,'festival:'+m)>.55)return;
  const r=close.find(x=>cal.monthIndex===1?['PARTNER','SPOUSE'].includes(x.relation):cal.monthIndex===7?x.relation==='MOTHER':cal.monthIndex===11?x.relation==='FATHER':parent(x)||x.relation==='SIBLING'||x.relation==='RELATIVE');
