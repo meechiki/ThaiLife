@@ -35,6 +35,7 @@ function resolve(s:GameState):GameState{
 }
 // JSON omits optional undefined fields by design; compare the canonical shape, not JS property presence.
 function stripUndefined(value:unknown):unknown{
+ if(typeof value==='number'&&Object.is(value,-0))return 0;
  if(Array.isArray(value))return value.map(stripUndefined);
  if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).filter(([,v])=>v!==undefined).map(([k,v])=>[k,stripUndefined(v)]));
  return value;
