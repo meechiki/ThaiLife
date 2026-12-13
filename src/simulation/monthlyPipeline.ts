@@ -1,3 +1,5 @@
+import {advanceNpcSocialNetwork,recordNpcTransitions} from '../domain/npcSociety.ts';
+import {eventPriority} from '../domain/eventPacing.ts';
 import {advanceMacroEconomy,employerStatus,employerBonus} from '../domain/macroEconomy.ts';
 import {dynamicLifeEvent,settleNpcPlayerLoans} from '../domain/dynamicLife.ts';
 import {advanceNpcFinances,npcFinancialRequest} from '../domain/npcFinance.ts';
@@ -172,6 +174,7 @@ export function advanceSingleMonth(
   advanceFamilyLife(state);
   advanceNpcFinances(state);
   settleNpcPlayerLoans(state);
+  advanceNpcSocialNetwork(state);
   settleLegal(state);
   advanceAssets(state);
   const club=clubSkill(state.player.education.currentEnrollment?.club);if(club)state=addSkillXp(state,club,35);
@@ -487,7 +490,7 @@ export function advanceSingleMonth(
     });
   }
 
-  if(ageYears>=18&&state.finance.cashSatang<0){state=applyStatDelta(state,'stress',3);state=applyStatDelta(state,'happiness',-1);if(state.finance.cashSatang< -thbToSatang(50000))state=applyStatDelta(state,'health',-1);}
+  if(ageYears>=18&&state.finance.cashSatang<0){state=applyStatDelta(state,'stress',3);state=applyStatDelta(state,'happiness',-1);if(state.finance.cashSatang< -thbToSatang(50000)&&nextMonth%3===0&&getEffectiveStat(state,'health')>25)state=applyStatDelta(state,'health',-1);}
   // Repay active loans
   for (const loan of state.finance.loans) {
     if (!loan.inGracePeriod && loan.principalRemainingSatang > 0) {
@@ -518,7 +521,7 @@ export function advanceSingleMonth(
   state.player.stats.primary.energy.base = 100;
 
   updateHealthRisks(state);
-  if(state.finance.housing?.mode==='SHELTER'){state=applyStatDelta(state,'health',-1);state=applyStatDelta(state,'happiness',-2);}
+  if(state.finance.housing?.mode==='SHELTER'){if(nextMonth%3===0&&getEffectiveStat(state,'health')>25)state=applyStatDelta(state,'health',-1);state=applyStatDelta(state,'happiness',-2);}
   // Recover health conditions
   const remainingConds = [];
   for (const cond of state.player.health.conditions) {
@@ -543,6 +546,10 @@ export function advanceSingleMonth(
   }
   state.player.health.conditions = remainingConds;
 
+  // Ordinary recovery for manageable schedules; sustained overload is not a free income multiplier.
+  const load=scheduleLoad(state),stress=getEffectiveStat(state,'stress');
+  if(load.total<=55&&state.finance.cashSatang>=0){state=applyStatDelta(state,'stress',-2);if(nextMonth%3===0&&stress<65&&getEffectiveStat(state,'health')<75&&!state.player.health.conditions.some(c=>c.chronic))state=applyStatDelta(state,'health',1);}
+  else if(load.total>70){state=applyStatDelta(state,'stress',2);if(stress>=85&&nextMonth%3===0&&getEffectiveStat(state,'health')>25)state=applyStatDelta(state,'health',-1);}
   // Age-related health & mortality
   if (ageYears >= 55 && cal.monthIndex === 0) {
     state = applyStatDelta(state, 'health', -2);
@@ -574,6 +581,7 @@ export function advanceSingleMonth(
         title: `เสียชีวิตอย่างสงบในวัย ${ageYears} ปี`,
         detail: `สาเหตุ: ${state.player.causeOfDeathKey}`,
       });
+      recordNpcTransitions(state,inputState);
       state.revision += 1;
       return { state, domainEvents };
     }
@@ -582,7 +590,8 @@ export function advanceSingleMonth(
   // Step 5: Select & Queue Event (deterministic priority + id sort, seeded selection)
   ensureContextPeople(state);
   const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??dynamicLifeEvent(state,remainingYearTicksAfter)??npcFinancialRequest(state,remainingYearTicksAfter)??npcInvitation(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
-  if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
+  if(school&&eventPriority(school.eventId)==='JOURNAL'){state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EVENT',title:school.title,detail:school.description+' · บันทึกเหตุการณ์ทั่วไป (ไม่มีผลค่าใช้จ่ายหรือการตัดสินใจอัตโนมัติ)'});}
+  else if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
   const eventRoll = nextRng(state.rngStates.event);
   state.rngStates.event = eventRoll.nextState;
   const triggerThreshold = ageYears < 6 ? 0.08 : 0.24;
@@ -615,6 +624,7 @@ export function advanceSingleMonth(
     }
   }
 
+  recordNpcTransitions(state,inputState);
   // Step 6: Verify Invariants
   const invErrors = verifyStateInvariants(state);
   if (invErrors.length > 0) {

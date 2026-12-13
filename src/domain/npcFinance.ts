@@ -1,3 +1,5 @@
+import {ensureNpcDimensions,prepareIndependentHouseholds,settleIndependentHouseholds} from './npcSociety.ts';
+import {randomEventAllowed} from './eventPacing.ts';
 import {macroIndex} from './macroEconomy.ts';
 import {ensureNpcTrait,loanOutstanding} from './dynamicLife.ts';
 import type {GameState,RelationshipEdge,NpcPersonalFinance,PendingEventInstance,OwnedAsset} from './types.ts';
@@ -72,10 +74,19 @@ function healthMonth(s:GameState,r:RelationshipEdge,f:NpcPersonalFinance,pooled=
   r.health=clamp((r.health??80)+(canPay?2:-3));f.illness.remainingMonths--;if(f.illness.remainingMonths<=0){if(canPay||draw(s,key+':recovery')<.6){delete f.illness;notice(s,r,'recover','อาการดีขึ้น','สิ้นสุดช่วงเจ็บป่วยจำลอง');}else f.illness.remainingMonths=1;}
  }else r.health=clamp((r.health??80)+(years<60?.4:-.3)+(draw(s,key+':health')-.5)*2);
 }
+export function updateNpcGoal(s:GameState,r:RelationshipEdge){
+ const f=ensureNpcFinance(s,r),trait=ensureNpcTrait(s,r),years=r.ageMonths/12;
+ if(years>=55){r.lifeGoal='RETIREMENT';return r.lifeGoal;}
+ if(f.debtSatang>0||loanOutstanding(r)>0||cash(r)<Math.max(thbToSatang(10000),f.monthlyExpensesSatang*3)){r.lifeGoal='BUILD_SAVINGS';return r.lifeGoal;}
+ if(f.assets.some(vehicle)&&f.assets.some(property)){r.lifeGoal='BUILD_SAVINGS';return r.lifeGoal;}
+ if(!f.assets.some(property)&&(f.assets.some(vehicle)||(years>=30&&(trait==='AMBITIOUS'||trait==='CAUTIOUS')))){r.lifeGoal='BUY_HOME';return r.lifeGoal;}
+ if(!f.assets.some(vehicle)){r.lifeGoal='BUY_VEHICLE';return r.lifeGoal;}
+ r.lifeGoal='BUILD_SAVINGS';return r.lifeGoal;
+}
 export function settleNpcMonth(s:GameState,r:RelationshipEdge,householdContribution=0,getOffers:()=>AssetOffer[]=()=>assetOffers(s)){
  if(!r.alive||r.relation==='PET'||r.ageMonths<216)return;
  const f=ensureNpcFinance(s,r);if(f.lastSettledMonth===s.simulationMonth)return;f.lastSettledMonth=s.simulationMonth;
- const trait=ensureNpcTrait(s,r),salary=income(r);f.householdContributionSatang=Math.min(salary,round(householdContribution));f.playerContributionSatang=0;f.monthlyExpensesSatang=0;
+ ensureNpcTrait(s,r);const dimensions=ensureNpcDimensions(s,r),salary=income(r);f.householdContributionSatang=Math.min(salary,round(householdContribution));f.playerContributionSatang=0;f.monthlyExpensesSatang=0;
  const available=salary-f.householdContributionSatang;r.savingsSatang=cash(r)+available;
  const pooled=parent(r)&&f.householdContributionSatang===salary;
  const student=!r.autonomousLife?.employment&&salary===0&&r.ageMonths<264;
@@ -83,8 +94,8 @@ export function settleNpcMonth(s:GameState,r:RelationshipEdge,householdContribut
  const independent=!(pooled||student);
  if(independent){
   if(f.housing==='FAMILY'&&r.ageMonths>=264&&!parent(r)&&!r.caregiver)f.housing='RENT';
-  const base=f.housing==='OWN'?6500:f.housing==='FAMILY'?4500:8500;
-  const cost=round(thbToSatang(base+Math.min(3,children)*1500)*(s.world.costOfLivingIndex*.8+macroIndex(s,'utility')*.2)/100*(trait==='SAVER'?.85:trait==='SPENDER'?1.2:1));
+  const base=r.independentHouseholdId?3500:f.housing==='OWN'?6500:f.housing==='FAMILY'?4500:8500;
+  const cost=round(thbToSatang(base+(r.independentHouseholdId?0:Math.min(3,children)*1500))*(s.world.costOfLivingIndex*.8+macroIndex(s,'utility')*.2)/100*(1.2-dimensions.frugality*.004));
   pay(r,f,cost);f.monthlyExpensesSatang+=cost;
  }
  for(const a of f.assets){const maintenance=round(a.valueSatang*(vehicle(a)?.0012:.00035));const paid=Math.min(cash(r),maintenance);r.savingsSatang=cash(r)-paid;f.monthlyExpensesSatang+=paid;a.condition=Math.max(0,(a.condition??100)-(paid===maintenance?.15:1));if(vehicle(a)){a.valueSatang=round(a.valueSatang*.994);a.mileage=(a.mileage??0)+(a.kind==='CAR'?600:300);}else a.valueSatang=round(a.valueSatang*Math.pow(1+(s.world.annualEconomy?.inflation??1.45)/100,1/12));}
@@ -93,23 +104,25 @@ export function settleNpcMonth(s:GameState,r:RelationshipEdge,householdContribut
  healthMonth(s,r,f,pooled);
  if(partner(r)&&r.cohabiting&&age(s)>=18){const contribution=Math.min(cash(r),round(salary*.2),Math.max(0,available-f.monthlyExpensesSatang));if(contribution>0){r.savingsSatang=cash(r)-contribution;f.playerContributionSatang=contribution;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'LIVING',amountSatang:contribution,sourceId:r.personId,description:'เงินสมทบค่าใช้จ่ายจากคู่รัก',txSeq:98050+s.social.relationships.indexOf(r)});}}
  f.happiness=clamp(f.happiness+(f.debtSatang>0?-2:available>f.monthlyExpensesSatang?1:0)+(f.illness?-1:0));
- if(!independent||r.ageMonths<240||r.ageMonths>=780||r.ageMonths%12!==0||draw(s,r.personId+':buy:'+s.simulationMonth)>(trait==='AMBITIOUS'?.5:trait==='CAUTIOUS'?.2:.35)||f.debtSatang>0)return;
- const hasVehicle=f.assets.some(vehicle),hasHome=f.assets.some(property);
- const target=hasVehicle&&!hasHome?'property':!hasVehicle?'vehicle':undefined;if(!target)return;
+ const goal=updateNpcGoal(s,r);
+ if(!independent||r.ageMonths<240||r.ageMonths>=780||r.ageMonths%12!==0||draw(s,r.personId+':buy:'+s.simulationMonth)>(.12+dimensions.ambition*.003+dimensions.risk*.001)||f.debtSatang>0)return;
+ const target=goal==='BUY_HOME'?'property':goal==='BUY_VEHICLE'?'vehicle':undefined;if(!target)return;
  const candidates=getOffers().filter(a=>target==='property'?property(a):vehicle(a)).sort((a,b)=>a.priceSatang-b.priceSatang||a.id.localeCompare(b.id));
  const affordable=candidates.filter(a=>a.priceSatang<=Math.max(cash(r),salary*(target==='property'?45:10))).slice(0,8);
  if(affordable.length){const index=Math.floor(draw(s,r.personId+':model:'+s.simulationMonth)*affordable.length);for(const a of [...affordable.slice(index),...affordable.slice(0,index)])if(npcPurchase(s,r,a))break;}
 }
 export function advanceNpcFinances(s:GameState){
+ prepareIndependentHouseholds(s);
  const shares=householdContributions(s);let catalog:AssetOffer[]|undefined;const getOffers=()=>catalog??=assetOffers(s);
  for(const r of s.social.relationships)settleNpcMonth(s,r,shares[r.personId]??0,getOffers);
+ settleIndependentHouseholds(s);
 }
 export function npcFinancialRequest(s:GameState,remainingYearTicksAfter?:number):PendingEventInstance|undefined{
- if(age(s)<18||s.simulationMonth%3!==0||s.simulationMonth-(s.eventCooldowns['npc-financial-request']??-100)<12||draw(s,'help:'+s.simulationMonth)>.22)return;
+ if(age(s)<18||s.simulationMonth%3!==0||!randomEventAllowed(s)||s.simulationMonth-(s.eventCooldowns['npc-financial-request']??-100)<12||draw(s,'help:'+s.simulationMonth)>.22)return;
  const people=s.social.relationships.filter(r=>r.alive&&r.ageMonths>=216&&r.affinity>=65&&!parent(r)&&!r.caregiver&&r.personalFinance&&r.personalFinance.debtSatang>=thbToSatang(1500)&&s.simulationMonth-(r.personalFinance.lastHelpMonth??-100)>=24).sort((a,b)=>a.personId.localeCompare(b.personId));
  if(!people.length)return;const r=people[Math.floor(draw(s,'help-person:'+s.simulationMonth)*people.length)],f=r.personalFinance!;
  const amount=Math.min(thbToSatang(1500),f.debtSatang);if(s.finance.cashSatang<amount)return;
- f.lastHelpMonth=s.simulationMonth;s.eventCooldowns['npc-financial-request']=s.simulationMonth;
+ f.lastHelpMonth=s.simulationMonth;s.eventCooldowns['npc-financial-request']=s.simulationMonth;s.eventCooldowns['evt.npc.financial_request']=s.simulationMonth;
  return {eventId:'npc-finance.help',eventInstanceId:'npc-help-'+s.simulationMonth,triggeredMonth:s.simulationMonth,title:r.name+' ขอความช่วยเหลือ',description:'กำลังมีภาระค่าใช้จ่ายค้างชำระ ขอความช่วยเหลือ '+formatThb(amount)+' (ให้โดยไม่ต้องคืน)',remainingYearTicksAfter,choices:[{id:'help',label:'ช่วย '+formatThb(amount),minCashSatang:amount,effects:{cashDeltaSatang:-amount,npcAid:{personId:r.personId,amountSatang:amount},relationshipChange:{personId:r.personId,delta:5},logText:'ช่วยค่าใช้จ่ายของ '+r.name}},{id:'decline',label:'ยังไม่สะดวกช่วย',effects:{logText:'ปฏิเสธคำขอของ '+r.name+' อย่างสุภาพ'}}]};
 }
 export function receiveNpcAid(s:GameState,personId:string,amountSatang:number){const r=s.social.relationships.find(x=>x.alive&&x.personId===personId);if(!r||!Number.isSafeInteger(amountSatang)||amountSatang<=0)return false;const f=ensureNpcFinance(s,r),paid=Math.min(f.debtSatang,amountSatang);f.debtSatang-=paid;r.savingsSatang=cash(r)+amountSatang-paid;return true;}

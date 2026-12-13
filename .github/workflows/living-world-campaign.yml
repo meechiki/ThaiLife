@@ -1,0 +1,75 @@
+name: Living World 10000-life campaign
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/living-world-campaign.yml'
+concurrency:
+  group: living-world-campaign-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  life-shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run 500 unique life scenarios
+        env:
+          TL_FULL_LIVES: '500'
+          SHARD: ${{ matrix.shard }}
+        shell: bash
+        run: |
+          set -o pipefail
+          export TL_LIFE_OFFSET=$((SHARD * 500))
+          npx vitest run tests/living-world-phase16.test.ts -t 'plays actual monthly engine' 2>&1 | tee life-shard.log
+          grep 'QA_LIVES' life-shard.log >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: life-shard-${{ matrix.shard }}
+          path: life-shard.log
+          retention-days: 7
+  aggregate:
+    runs-on: ubuntu-latest
+    needs: life-shard
+    if: always()
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: life-shard-*
+          path: qa-results
+      - name: Validate 10000 nonoverlapping full-life results
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const rows=[];
+          for(const dir of fs.readdirSync('qa-results')){
+            const file='qa-results/'+dir+'/life-shard.log';
+            if(!fs.existsSync(file))continue;
+            const raw=fs.readFileSync(file,'utf8').replace(/\x1b\[[0-9;]*m/g,'');
+            const match=raw.match(/^.*QA_LIVES (\{.*\})/m);
+            if(match){try{rows.push(JSON.parse(match[1]));}catch{}}
+          }
+          rows.sort((a,b)=>a.offset-b.offset);
+          const totals=rows.reduce((a,b)=>({lives:a.lives+b.lives,months:a.months+b.months,events:a.events+b.events,deaths:a.deaths+b.deaths,reached100:a.reached100+b.reached100}),{lives:0,months:0,events:0,deaths:0,reached100:0});
+          const policies={};
+          for(const r of rows)for(const [key,value] of Object.entries(r.policies??{})){const p=policies[key]??={lives:0,months:0,deaths:0,ageTotal:0,events:0};for(const k of Object.keys(p))p[k]+=value[k]??0;}
+          const summary={shards:rows.length,...totals,policies,offsets:rows.map(r=>r.offset)};
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'### Full-life campaign result\n\x60\x60\x60json\n'+JSON.stringify(summary,null,2)+'\n\x60\x60\x60\n');
+          console.log('QA_TOTAL '+JSON.stringify(summary));
+          if(rows.length!==20||rows.some((r,i)=>r.offset!==i*500||r.lives!==500||r.deaths+r.reached100!==500)||totals.lives!==10000)throw Error('Incomplete or overlapping life campaign');
+          JS

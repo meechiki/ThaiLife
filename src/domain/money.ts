@@ -26,10 +26,13 @@ export function recordLedgerTransaction(
     txSeq: number;
   }
 ): FinanceState {
-  const delta = Math.trunc(params.amountSatang);
+  const delta = Math.trunc(params.amountSatang)||0;
   const newCash = finance.cashSatang + delta;
+  if(!Number.isFinite(params.amountSatang)||!Number.isSafeInteger(delta)||!Number.isSafeInteger(newCash))throw Error('Invalid currency transaction');
+  const baseId=`tx-${params.month}-${params.txSeq}`;let transactionId=baseId,suffix=1;
+  while(finance.ledger.some(e=>e.transactionId===transactionId))transactionId=baseId+'-'+suffix++;
   const entry: LedgerEntry = {
-    transactionId: `tx-${params.month}-${params.txSeq}`,
+    transactionId,
     month: params.month,
     category: params.category,
     amountSatang: delta,
@@ -100,4 +103,14 @@ export function calculateMonthlySsoOrGpfSatang(
   }
   const cappedBaseSatang = Math.min(monthlySalarySatang, thbToSatang(15_000));
   return Math.floor(cappedBaseSatang * 0.05); // ประกันสังคม 5% สูงสุด 750 บาท
+}
+
+/** Ledger window is retained for 300 transactions; verify only the available consecutive records. */
+export function auditLedger(finance:FinanceState):string[]{
+ const errors:string[]=[],seen=new Set<string>();let previous:number|undefined;
+ for(const entry of finance.ledger){if(seen.has(entry.transactionId))errors.push('duplicate ledger id '+entry.transactionId);seen.add(entry.transactionId);
+ if(!Number.isSafeInteger(entry.amountSatang)||!Number.isSafeInteger(entry.balanceAfterSatang))errors.push('invalid ledger currency');
+ if(previous!==undefined&&previous+entry.amountSatang!==entry.balanceAfterSatang)errors.push('ledger continuity '+entry.transactionId);
+ previous=entry.balanceAfterSatang;}
+ if(previous!==undefined&&previous!==finance.cashSatang)errors.push('ledger closing balance');return errors;
 }

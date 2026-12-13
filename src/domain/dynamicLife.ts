@@ -1,3 +1,5 @@
+import {eventCalendarDay} from './dailyCalendar.ts';
+import {ensureNpcDimensions,addNpcHistory} from './npcSociety.ts';
 import type {GameState,RelationshipEdge,NpcTrait,NpcMemory,PendingEventInstance,EventChoice} from './types.ts';
 import {hashSeed,nextRng} from './rng.ts';
 import {getAgeInYears,lifeCalendar,npcBirthdays} from './time.ts';
@@ -18,6 +20,7 @@ export function rememberNpc(s:GameState,r:RelationshipEdge,kind:NpcMemory['kind'
  r.trust=clamp((r.trust??60)+delta);
  r.lifeMemories=[{month:s.simulationMonth,kind,text},...(r.lifeMemories??[])].slice(0,24);
  r.memories=[text,...r.memories].slice(0,20);
+ addNpcHistory(s,r,['HELP','LOAN','REPAY','DEFAULT'].includes(kind)?'FINANCE':'SOCIAL',text);
 }
 const log=(s:GameState,r:RelationshipEdge,key:string,title:string,detail:string)=>s.timeline.unshift({id:'dynamic-'+s.simulationMonth+'-'+r.personId+'-'+key,month:s.simulationMonth,ageYears:age(s),type:'LIFE',title,detail});
 export function loanOutstanding(r:RelationshipEdge){return r.personalFinance?.playerLoan?.principalSatang??0;}
@@ -61,13 +64,13 @@ export function giveNpcBirthdayGift(s:GameState,id:string,amount:number,fromHous
 export function npcLoanRequest(s:GameState,remainingYearTicksAfter?:number):PendingEventInstance|undefined{
  if(age(s)<18||s.simulationMonth%3!==0||!randomEventAllowed(s)||s.simulationMonth-(s.eventCooldowns['evt.dynamic.loan']??-100)<12||draw(s,'loan:'+s.simulationMonth)>.35)return;
  const candidates=s.social.relationships.filter(r=>r.alive&&r.ageMonths>=216&&r.affinity>=65&&(r.trust??60)>=40&&!parent(r)&&r.personalFinance&&r.personalFinance.debtSatang>=thbToSatang(1000)&&cash(r)<thbToSatang(1000)&&!loanOutstanding(r)&&s.simulationMonth-(r.personalFinance.lastHelpMonth??-100)>=24).sort((a,b)=>a.personId.localeCompare(b.personId));
- const r=candidates.find(x=>draw(s,x.personId+':ask:'+s.simulationMonth)<(ensureNpcTrait(s,x)==='CAUTIOUS'?.35:.8));if(!r)return;
+ const r=candidates.find(x=>draw(s,x.personId+':ask:'+s.simulationMonth)<((ensureNpcTrait(s,x)==='CAUTIOUS'?.35:.8)*(.75+ensureNpcDimensions(s,x).honesty/200)));if(!r)return;
  const amount=Math.min(thbToSatang(5000),r.personalFinance!.debtSatang);if(s.finance.cashSatang<amount)return;
  const key='evt.dynamic.loan';s.eventCooldowns[key]=s.simulationMonth;r.personalFinance!.lastHelpMonth=s.simulationMonth;
  return {eventId:key,eventInstanceId:key+'-'+s.simulationMonth,triggeredMonth:s.simulationMonth,title:r.name+' ขอยืมเงิน',description:'มีค่าใช้จ่ายค้าง '+formatThb(r.personalFinance!.debtSatang)+' และขอยืม '+formatThb(amount)+' · กำหนดคืนใน 3 เดือน ไม่คิดดอกเบี้ย',remainingYearTicksAfter,choices:[{id:'lend',label:'ให้ยืม '+formatThb(amount),minCashSatang:amount,effects:{npcLoan:{personId:r.personId,amountSatang:amount},relationshipChange:{personId:r.personId,delta:3},logText:'ให้ '+r.name+' ยืมเงิน'}},{id:'gift',label:'ให้โดยไม่ต้องคืน',minCashSatang:amount,effects:{cashDeltaSatang:-amount,npcAid:{personId:r.personId,amountSatang:amount},relationshipChange:{personId:r.personId,delta:5},npcMemory:{personId:r.personId,kind:'HELP',text:'คุณช่วยเงินโดยไม่ขอคืน',trustDelta:7},logText:'ช่วยเหลือ '+r.name}},{id:'decline',label:'ยังไม่สะดวก',effects:{npcMemory:{personId:r.personId,kind:'DECLINE',text:'คุณไม่สะดวกให้ยืมเงิน'},logText:'ปฏิเสธอย่างสุภาพ'}}]};
 }
 function event(s:GameState,key:string,title:string,description:string,choices:EventChoice[],remainingYearTicksAfter?:number):PendingEventInstance{
- s.eventCooldowns[key]=s.simulationMonth;return {eventId:key,eventInstanceId:key+'-'+s.simulationMonth,triggeredMonth:s.simulationMonth,title,description,choices,remainingYearTicksAfter};
+ s.eventCooldowns[key]=s.simulationMonth;const person=s.social.relationships.find(r=>r.personId===choices[0]?.effects.relationshipChange?.personId);const calendarDay=eventCalendarDay(s,key,person);return {eventId:key,eventInstanceId:key+'-'+s.simulationMonth,triggeredMonth:s.simulationMonth,title,description:calendarDay?description+' · วันที่ '+calendarDay+' ของเดือน':description,calendarDay,choices,remainingYearTicksAfter};
 }
 export function dynamicLifeEvent(s:GameState,remainingYearTicksAfter?:number):PendingEventInstance|undefined{
  if(age(s)<3||!randomEventAllowed(s))return;

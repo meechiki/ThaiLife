@@ -19,6 +19,9 @@ export function clampStat(val: number): number {
 export function verifyStateInvariants(state: GameState): string[] {
   const errors: string[] = [];
 
+  const ids=state.social.relationships.map(r=>r.personId);
+  if(new Set(ids).size!==ids.length)errors.push('Duplicate NPC ID');
+  if(state.social.relationships.some(r=>!Number.isSafeInteger(r.ageMonths)||r.ageMonths<0))errors.push('Invalid NPC age');
   const household = state.social.household;
   if (household && [household.cashSatang,household.debtSatang,household.monthlyIncomeSatang,household.monthlyExpensesSatang].some(v => !Number.isSafeInteger(v) || v < 0)) errors.push('Invalid household finances');
 
@@ -27,6 +30,10 @@ export function verifyStateInvariants(state: GameState): string[] {
     if(f.playerLoan&&(!Number.isSafeInteger(f.playerLoan.principalSatang)||f.playerLoan.principalSatang<0||f.playerLoan.principalSatang>f.playerLoan.originalSatang))errors.push('Invalid NPC social loan: '+r.personId);
     if(f.loans.some(l=>!f.assets.some(a=>a.id===l.assetId)))errors.push('Invalid NPC loan collateral: '+r.personId);
   }
+  const members=new Set<string>();
+  for(const h of Object.values(state.social.independentHouseholds??{})){if([h.cashSatang,h.debtSatang,h.incomeSatang,h.expenseSatang].some(v=>!Number.isSafeInteger(v)||v<0))errors.push('Invalid independent household balance: '+h.id);if(h.active)for(const id of h.adultIds){if(members.has(id)||!ids.includes(id))errors.push('Invalid independent household member: '+id);members.add(id);}}
+  for(const r of state.social.relationships){if(r.lifeHistory&&r.lifeHistory.length>96)errors.push('NPC history overflow');if(r.dimensions&&Object.values(r.dimensions).some(v=>!Number.isInteger(v)||v<0||v>100))errors.push('Invalid NPC dimensions: '+r.personId);}
+  for(const b of Object.values(state.social.npcSocialBonds??{}))if(b.a===b.b||!ids.includes(b.a)||!ids.includes(b.b)||b.affinity < -100||b.affinity>100)errors.push('Invalid NPC social bond');
   if((state.finance.assets??[]).some(a=>!Number.isSafeInteger(a.valueSatang)||a.valueSatang<0))errors.push('Invalid asset value');
   if(Object.values(state.finance.holdings??{}).some(n=>!Number.isSafeInteger(n)||n<0))errors.push('Invalid holdings');
   if (!Number.isInteger(state.finance.cashSatang)) {
@@ -64,12 +71,15 @@ export function verifyStateInvariants(state: GameState): string[] {
 export function computeSimpleStateHash(state: GameState): string {
   const canonical = JSON.stringify({
     worldId: state.worldId,
+    world:state.world,
+    social:state.social,
     simulationMonth: state.simulationMonth,
     phase: state.phase,
     rngStates: state.rngStates,
     cashSatang: state.finance.cashSatang,
     bankDepositSatang: state.finance.bankDepositSatang,
     ancestors:state.ancestors,creator:state.player.creator,pregnancy:state.player.pregnancy,datingPreference:state.player.datingPreference,housing:state.finance.housing,favorites:state.player.favoriteActivities,achievements:state.player.achievements,
+    loans:state.finance.loans,pendingEvents:state.pendingEvents,
     assets:state.finance.assets,holdings:state.finance.holdings,market:state.finance.market,
     primaryStats: state.player.stats.primary,
     skills: state.player.skills,

@@ -1,3 +1,5 @@
+import {ensureNpcDimensions} from './npcSociety.ts';
+import {randomEventAllowed} from './eventPacing.ts';
 import {householdContributions} from './npcFinance.ts';
 import type {GameState,RelationshipEdge,PendingEventInstance,WealthTier} from './types.ts';
 import {hashSeed,nextRng} from './rng.ts';
@@ -27,16 +29,16 @@ function work(s:GameState,r:RelationshipEdge,years:number){
  const life=r.autonomousLife??={};const income=r.monthlyIncomeSatang??0;
  if(years>=60){if(life.employment!=='RETIRED'){const crossed=r.ageMonths===720;life.employment='RETIRED';life.jobChangedMonth=s.simulationMonth;if(crossed)r.monthlyIncomeSatang=Math.round(income*.35);r.occupation='เกษียณ';if(crossed)careerEvent(s,r,'เกษียณจากการทำงาน','รายได้หลังเกษียณ '+formatThb(r.monthlyIncomeSatang??0)+'/เดือน (จำลอง)');}return;}
  if(!life.employment){life.employment=income>0?'EMPLOYED':'UNEMPLOYED';life.jobChangedMonth=s.simulationMonth;}
- const k=r.personId+':'+s.simulationMonth;
+ const k=r.personId+':'+s.simulationMonth,dimensions=ensureNpcDimensions(s,r);
  if(life.employment==='UNEMPLOYED'){
-  const wait=s.simulationMonth-(life.jobChangedMonth??s.simulationMonth);if(wait>=3&&draw(s,k+':hire')<Math.max(.05,.24-s.world.unemploymentRate*2))enterWork(s,r);
+  const wait=s.simulationMonth-(life.jobChangedMonth??s.simulationMonth);if(wait>=3&&draw(s,k+':hire')<Math.max(.05,.24-s.world.unemploymentRate*2+(dimensions.diligence-50)*.001))enterWork(s,r);
   return;
  }
  if(life.employment!=='EMPLOYED'||r.ageMonths%12!==0)return;
- const risk=Math.min(.28,.025+s.world.unemploymentRate*1.3+(s.world.annualEconomy?.regime==='RECESSION'?.06:0));
+ const risk=Math.max(.01,Math.min(.28,.025+s.world.unemploymentRate*1.3+(s.world.annualEconomy?.regime==='RECESSION'?.06:0)-(dimensions.responsibility-50)*.0005));
  const x=draw(s,k+':career');
  if(x<risk){life.previousIncomeSatang=income;life.employment='UNEMPLOYED';life.jobChangedMonth=s.simulationMonth;r.monthlyIncomeSatang=0;r.occupation='ว่างงาน';careerEvent(s,r,'ตกงาน','รายได้หยุดลงและกำลังหางานใหม่');return;}
- if(x> .86){r.monthlyIncomeSatang=Math.round(income*(1.05+draw(s,k+':promotion')*.12)/100)*100;careerEvent(s,r,'ได้รับการขึ้นเงินเดือน',formatThb(r.monthlyIncomeSatang)+'/เดือน');}
+ const raise=Math.max(0,(s.world.annualEconomy?.inflation??0)*.8/100);if(x> .9-dimensions.diligence*.0008){r.monthlyIncomeSatang=Math.round(income*(1+raise+.05+draw(s,k+':promotion')*.12)/100)*100;careerEvent(s,r,'ได้รับการขึ้นเงินเดือน',formatThb(r.monthlyIncomeSatang)+'/เดือน');}else if(raise>0)r.monthlyIncomeSatang=Math.round(income*(1+raise)/100)*100;
 }
 export function advanceAutonomousNpc(s:GameState,r:RelationshipEdge){
  if(!r.alive||r.relation==='PET')return;
@@ -74,12 +76,12 @@ export function annualFamilyGift(s:GameState){
  h.cashSatang-=amount;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'ALLOWANCE',amountSatang:amount,sourceId:p.personId,description:'ของขวัญปีใหม่จากครอบครัว',txSeq:9060});memory(p,'ให้เงินของขวัญปีใหม่');log(s,'newyear-gift',p.name+' ให้ของขวัญปีใหม่',formatThb(amount));
 }
 export function npcInvitation(s:GameState,remainingYearTicksAfter?:number):PendingEventInstance|undefined{
- const a=age(s);if(a<6||s.simulationMonth%3!==0)return undefined;
+ const a=age(s);if(a<6||s.simulationMonth%3!==0||!randomEventAllowed(s))return undefined;
  const year=Math.floor(s.simulationMonth/12),key='npc-invite:'+year;
  if(s.triggeredUniqueEvents.includes(key)||draw(s,'invite:'+s.simulationMonth)>.16)return undefined;
  const friends=s.social.relationships.filter(r=>r.alive&&r.relation==='FRIEND'&&r.affinity>=50&&Math.abs(r.ageMonths-(s.simulationMonth-s.player.birthMonth))<120).sort((x,y)=>x.personId.localeCompare(y.personId));
  if(!friends.length)return undefined;
  const friend=friends[Math.floor(draw(s,'friend:'+s.simulationMonth)*friends.length)];const cost=a<13?0:thbToSatang(a<18?80:250);
  if(s.finance.cashSatang<cost)return undefined;
- s.triggeredUniqueEvents.push(key);return {eventId:'npc-life.friend_invite',eventInstanceId:key,triggeredMonth:s.simulationMonth,title:friend.name+' ชวนไปเที่ยว',description:(a<13?'ชวนไปเล่นด้วยกัน':'ชวนออกไปกินข้าวและใช้เวลาร่วมกัน')+(cost?' · ค่าใช้จ่าย '+formatThb(cost):' · ฟรี'),remainingYearTicksAfter,choices:[{id:'join',label:'ไปด้วย',minCashSatang:cost,effects:{cashDeltaSatang:-cost,statDeltas:{happiness:3},relationshipChange:{personId:friend.personId,delta:4},logText:'ไปเที่ยวกับ '+friend.name}},{id:'decline',label:'ไม่สะดวกครั้งนี้',effects:{logText:'ปฏิเสธคำชวนของ '+friend.name+' อย่างสุภาพ'}}]};
+ s.triggeredUniqueEvents.push(key);s.eventCooldowns['evt.npc.friend_invite']=s.simulationMonth;return {eventId:'npc-life.friend_invite',eventInstanceId:key,triggeredMonth:s.simulationMonth,title:friend.name+' ชวนไปเที่ยว',description:(a<13?'ชวนไปเล่นด้วยกัน':'ชวนออกไปกินข้าวและใช้เวลาร่วมกัน')+(cost?' · ค่าใช้จ่าย '+formatThb(cost):' · ฟรี'),remainingYearTicksAfter,choices:[{id:'join',label:'ไปด้วย',minCashSatang:cost,effects:{cashDeltaSatang:cost?-cost:0,statDeltas:{happiness:3},relationshipChange:{personId:friend.personId,delta:4},logText:'ไปเที่ยวกับ '+friend.name}},{id:'decline',label:'ไม่สะดวกครั้งนี้',effects:{logText:'ปฏิเสธคำชวนของ '+friend.name+' อย่างสุภาพ'}}]};
 }

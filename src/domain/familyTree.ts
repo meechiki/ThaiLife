@@ -111,7 +111,19 @@ export function advanceFamilyTree(s:GameState){
  }
 }
 export function settleRelativeInheritance(s:GameState,r:RelationshipEdge){
- if(r.relation!=='RELATIVE'||!r.kinship||!grandparents.includes(r.kinship))return;
+ if(r.alive||r.relation==='PET'||r.estateSettledMonth!==undefined)return;
+ r.estateSettledMonth=s.simulationMonth;
+ const isGrandparent=r.relation==='RELATIVE'&&!!r.kinship&&grandparents.includes(r.kinship);
+ if(!isGrandparent){
+  let heirs=s.social.relationships.filter(x=>x.alive&&x.personId!==r.personId&&(x.familyParentIds?.includes(r.personId)||x.personId===r.familyPartnerId));
+  let player=biological(r)||r.relation==='SPOUSE';
+  if(!heirs.length&&!player){heirs=s.social.relationships.filter(x=>x.alive&&r.familyParentIds?.includes(x.personId));player=r.relation==='CHILD';}
+  if(!heirs.length&&!player)return; // no identified heir: retain the estate as archived, not accessible cash
+  const estate=liquidateNpcEstate(r);r.savingsSatang=0;const count=heirs.length+Number(player),each=Math.floor(estate/count),remainder=estate%count;
+  for(const [i,h] of heirs.sort((a,b)=>a.personId.localeCompare(b.personId)).entries())h.savingsSatang=(h.savingsSatang??0)+each+(i<remainder?1:0);
+  if(player){const part=each+(heirs.length<remainder?1:0);if(part){s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'EVENT',amountSatang:part,sourceId:r.personId,description:'ส่วนแบ่งมรดกสุทธิจาก '+r.name+' (จำลอง)',txSeq:96000+s.social.relationships.indexOf(r)});log(s,r.personId+'-inherit','ได้รับมรดกจาก '+r.name,formatThb(part)+' · แบ่งทรัพย์สินส่วนตัว ไม่รวมกองกลางครัวเรือน');}}
+  return;
+ }
  const estate=liquidateNpcEstate(r);r.savingsSatang=0;if(!estate)return;
  const children=s.social.relationships.filter(x=>x.familyParentIds?.includes(r.personId));
  const branches=children.filter(x=>x.alive||s.social.relationships.some(g=>g.alive&&g.familyParentIds?.includes(x.personId))||biological(x));
