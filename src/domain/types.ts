@@ -294,7 +294,7 @@ export interface LoanContract {
 export type AssetKind='VALUABLE'|'HOUSE'|'CONDO'|'LAND'|'CAR'|'MOTORCYCLE'|'BICYCLE'|'BOAT'|'PLANE'|'HELICOPTER';
 export interface OwnedAsset {id:string;offerId:string;kind:AssetKind;name:string;detail:string;icon:string;valueSatang:number;acquiredMonth:number;provinceId?:string;rentedOut?:boolean;condition?:number;mileage?:number;modelYear?:number;source:'PURCHASE'|'GIFT'}
 export interface FinanceState {
-  housing?:{mode:'FAMILY'|'RENT'|'OWN'|'SHELTER';assetId?:string;rentType?:'ROOM'|'CONDO'|'HOUSE'};
+  housing?:{mode:'FAMILY'|'RENT'|'OWN'|'SHELTER';assetId?:string;rentType?:'DORM'|'ROOM'|'APARTMENT'|'CONDO'|'TOWNHOME'|'HOUSE'|'LUXURY_CONDO'|'VILLA'};
   insurance?:{health?:boolean;vehicleIds?:string[];propertyIds?:string[]};
   assets?: OwnedAsset[];
   holdings?: Record<string,number>;
