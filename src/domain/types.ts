@@ -184,6 +184,8 @@ export interface TranscriptRecord {
 }
 
 export interface EmploymentContract {
+  employerId?:string;
+  lastBonusYear?:number;
   careerId: string;
   levelIndex: number;
   companyName: string;
@@ -241,6 +243,7 @@ export interface WorldState {
   depositInterestRate: number;// annual rate e.g. 0.015
   loanInterestRate: number;   // annual rate e.g. 0.06
   npcCohortSize: number;
+  macroEconomy?: {year:number;fuelIndex:number;utilityIndex:number;goodsIndex:number;serviceIndex:number;demandIndex:number;history:{year:number;inflation:number;fuelIndex:number;utilityIndex:number;goodsIndex:number;demandIndex:number}[];employers:Record<string,{active:boolean;year:number;profitMargin:number}>;regionalShock:{provinceId:string;kind:'FLOOD'|'SLOWDOWN';year:number}|null};
   annualEconomy?: {year:number; regime:'NORMAL'|'BOOM'|'RECESSION'|'RECOVERY'; inflation:number; wageIndex:number; vehicleIndex:number; propertyIndex:number};
 }
 
@@ -369,6 +372,7 @@ export interface HouseholdState {
   cashSatang: number;
   monthlyIncomeSatang: number;
   monthlyExpensesSatang: number;
+  baseExpensesSatang?:number;
   debtSatang: number;
   requestCounts: Record<string, number>;
 }
