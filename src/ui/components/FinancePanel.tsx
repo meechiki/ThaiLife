@@ -16,6 +16,9 @@ interface FinancePanelProps {
 export function FinancePanel({ state }: FinancePanelProps) {
   const { finance } = state;
   const [period,setPeriod]=useState(1);
+  const [advanced,setAdvanced]=useState(false);
+  const bars=Array.from({length:6},(_,i)=>{const month=state.simulationMonth-5+i,rows=finance.ledger.filter(e=>e.month===month);return {month,inc:rows.reduce((n,e)=>n+Math.max(0,e.amountSatang),0),out:rows.reduce((n,e)=>n+Math.max(0,-e.amountSatang),0)};}).filter(b=>b.month>=0);
+  const maxBar=Math.max(1,...bars.flatMap(b=>[b.inc,b.out]));
   const entries=finance.ledger.filter(e=>e.month<=state.simulationMonth&&e.month>state.simulationMonth-period);
   const income=entries.reduce((n,e)=>n+Math.max(0,e.amountSatang),0);
   const expense=entries.reduce((n,e)=>n+Math.max(0,-e.amountSatang),0);
@@ -27,7 +30,7 @@ export function FinancePanel({ state }: FinancePanelProps) {
   const livingQuote = age>=18 ? monthlyLivingCosts(state) : undefined;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3"><section className="pixel-card p-3 space-y-3"><h2 className="font-bold">ภาพรวมการเงิน</h2><div className="cozy-finance-total"><p>เงินสดคงเหลือ</p><strong>{formatThb(finance.cashSatang)}</strong></div><div className="grid grid-cols-2 gap-2"><div className="pixel-card p-2"><p className="text-xs">เงินเข้าเดือนนี้</p><strong className="text-[var(--accent-green)]">{formatThb(bars.at(-1)?.inc??0)}</strong></div><div className="pixel-card p-2"><p className="text-xs">เงินออกเดือนนี้</p><strong className="text-[var(--danger)]">{formatThb(bars.at(-1)?.out??0)}</strong></div></div><p className="text-xs">กระแสเงินสดจากสมุดบัญชี · เขียว = เงินเข้า แดง = เงินออก</p><div className="cozy-chart" role="img" aria-label="กระแสเงินสดย้อนหลังไม่เกินหกเดือน">{bars.map(b=><div key={b.month} className="cozy-chart-col" title={formatThaiDate(b.month)+' · เข้า '+formatThb(b.inc)+' · ออก '+formatThb(b.out)}><div className="cozy-chart-bars"><span style={{height:(b.inc/maxBar*100)+'%',background:'#69ad59'}}/><span style={{height:(b.out/maxBar*100)+'%',background:'#d97670'}}/></div><span className="text-xs">{(b.month%12)+1}</span></div>)}</div><button type="button" className="pixel-btn w-full" aria-expanded={advanced} onClick={()=>setAdvanced(v=>!v)}>{advanced?'ย่อรายละเอียด':'ดู Dashboard และรายละเอียดทั้งหมด'}</button></section><div hidden={!advanced} className="space-y-3">
       <section className="pixel-card p-3 sm:p-4">
         <h2 className="text-base font-bold mb-3">{age>=15?'การเงินส่วนบุคคลและภาษี':'เงินส่วนตัว'} (พ.ศ. {finance.taxYearSummary.buddhistYear})</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
@@ -103,6 +106,6 @@ export function FinancePanel({ state }: FinancePanelProps) {
           ))}
         </div>
       </details>
-    </div>
+    </div></div>
   );
 }
