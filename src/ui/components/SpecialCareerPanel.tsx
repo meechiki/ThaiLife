@@ -63,8 +63,7 @@ export function SpecialCurrentCareer({state,busy,onLife,view,onView,onResign,stu
  <MenuRow icon="🏃" title="ฝึกซ้อม" detail={'ความพร้อม '+rating+'/100'} onClick={()=>setPractice(true)} disabled={busy}/>
  <MenuRow icon="🏆" title={sport?'ลงแข่งขัน':'ออกงานแสดงผลงาน'} detail={injured?'ต้องพักรักษาตัว':performed?'ทำผลงานแล้วเดือนนี้':'สร้างผลงานและชื่อเสียง · เดือนละครั้ง'} onClick={()=>onLife('SPECIAL_PERFORM',c.id)} disabled={busy||performed||injured} action/>
  <MenuRow icon="🛏️" title={sport?'พักฟื้น':'พักผ่อน'} detail={restDetail} disabled={restDisabled} onClick={onRest??(()=>onView('manage'))}/>
- <MenuRow icon="👥" title={sport?'เพื่อนร่วมทีม':'คนในต้นสังกัด'} onClick={()=>onView('people')}/>
- <MenuRow icon="👤" title={sport?'ผู้ฝึกสอน':'ผู้จัดการ / หัวหน้างาน'} onClick={()=>onView('staff')}/>
+ {sport?<MenuRow icon="👥" title="คนในสโมสร" detail="ผู้ฝึกสอนและเพื่อนร่วมทีม" onClick={()=>onView('club-roster')}/>:<><MenuRow icon="👥" title="คนในต้นสังกัด" onClick={()=>onView('people')}/><MenuRow icon="👤" title="ผู้จัดการ / หัวหน้างาน" onClick={()=>onView('staff')}/></>}
  {!!leaguesFor(c.id,state).length&&<MenuRow icon="🏆" title="ลีกและย้ายทีม" detail={found?'ดูตารางคะแนนและสโมสรอื่น':'ดูลีกและสโมสร'} onClick={()=>onView('league')}/>}
  {athlete&&<MenuRow icon="🏅" title="ทีมชาติไทย" detail={nationalTeamActive(state,c.id)?'เป็นตัวแทนประเทศแล้ว':nationalEligibility(state,c.id)?'มีสิทธิ์สมัครคัดตัว':'ดูเงื่อนไขการคัดตัว'} onClick={()=>onView('national')}/>}
  {entertainmentCareer(c.id)&&<MenuRow icon="🎬" title="ต้นสังกัดและผลงาน" detail="งานแสดง เพลง วงดนตรี และสปอนเซอร์" onClick={()=>onView('entertainment')}/>}
