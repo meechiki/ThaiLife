@@ -1,6 +1,5 @@
-import {housingCost} from '../../domain/housing.ts';
+import {monthlyLivingCosts} from '../../domain/livingCosts.ts';
 import {provinceEconomy,childPocket} from '../../domain/economyBalance.ts';
-import {LIFESTYLES} from '../../domain/coreStats.ts';
 import {assetTotal} from '../../domain/assetInventory.ts';
 import {useState} from 'react';
 import { formatThb } from '../../domain/money.ts';
@@ -22,6 +21,7 @@ export function FinancePanel({ state }: FinancePanelProps) {
   const costs=[...groups].sort((a,b)=>b[1]-a[1]);
   const province=provinceEconomy(state.player.identity.currentProvinceId),age=Math.floor((state.simulationMonth-state.player.birthMonth)/12);
   const totalDebt = finance.loans.reduce((sum, l) => sum + l.principalRemainingSatang, 0);
+  const livingQuote = age>=18 ? monthlyLivingCosts(state) : undefined;
 
   return (
     <div className="space-y-3">
@@ -67,7 +67,7 @@ export function FinancePanel({ state }: FinancePanelProps) {
         {costs.length?costs.map(([name,value])=><div key={name} className="text-sm"><div className="flex justify-between gap-2"><span>{name}</span><strong>{formatThb(value)}</strong></div><div className="h-2 bg-[var(--bg-surface-alt)]"><div className="h-2 bg-[var(--danger)]" style={{width:(value/expense*100)+'%'}}/></div></div>):<p className="text-sm">ไม่มีรายการเงินออกที่บันทึกไว้</p>}
         <p className="text-xs">อิงสมุดบัญชีล่าสุดสูงสุด 300 รายการ รวมการโอนเงินและซื้อทรัพย์สิน ไม่ใช่กำไรสุทธิ และประวัติช่วงเก่าอาจไม่ครบ</p>
       </section>
-      <details className="pixel-card p-3 sm:p-4"><summary className="font-bold">เศรษฐกิจจังหวัด · {province.name}</summary>{age>=15&&<p className="text-sm">ค่าจ้างเอกชน {Math.round(province.wage*100)}% · ค่าครองชีพ {Math.round(province.cost*100)}% · ตำแหน่งงาน {province.jobs.toFixed(2)} เท่า</p>}<p className="text-sm">{age<18?'ค่าขนมต่อเดือนโดยประมาณ '+formatThb(childPocket(state))+' · ใช้จ่ายปกติ 90%':'ค่าครองชีพเต็มต่อเดือน '+formatThb(housingCost(state,Math.round(LIFESTYLES[state.player.lifestyle??'BASIC'].cost*100*province.cost*state.world.costOfLivingIndex/100)))}</p><p className="text-xs">ตัวคูณเทียบฐานสมมุติของเกม ไม่ใช่สถิติจริง</p></details>
+      <details className="pixel-card p-3 sm:p-4"><summary className="font-bold">เศรษฐกิจจังหวัด · {province.name}</summary>{age>=15&&<p className="text-sm">ค่าจ้างเอกชน {Math.round(province.wage*100)}% · ค่าครองชีพ {Math.round(province.cost*100)}% · ตำแหน่งงาน {province.jobs.toFixed(2)} เท่า</p>}<p className="text-sm">{livingQuote?'ค่าครองชีพก่อนครอบครัวช่วย '+formatThb(livingQuote.totalSatang)+' (ค่าใช้จ่ายพื้นฐาน/ที่พัก '+formatThb(livingQuote.housingAndDailySatang)+' + เดินทาง '+formatThb(livingQuote.transportSatang)+')':'ค่าขนมต่อเดือนโดยประมาณ '+formatThb(childPocket(state))+' · ใช้จ่ายปกติ 90%'}</p><p className="text-xs">ตัวคูณเทียบฐานสมมุติของเกม ไม่ใช่สถิติจริง</p></details>
       <details className="pixel-card p-3 sm:p-4">
         <summary className="text-base font-bold mb-2">สมุดบัญชีรายรับ-รายจ่าย (Ledger ล่าสุด)</summary>
         <div className="space-y-1.5 max-h-[340px] overflow-y-auto pr-1">
