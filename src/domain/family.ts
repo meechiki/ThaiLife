@@ -82,6 +82,7 @@ export function advanceHousehold(state:GameState):void {
  // Essential costs never generate negative child cash. Household shortfalls accrue as household debt.
  h.baseExpensesSatang??=Math.round(h.monthlyExpensesSatang/Math.max(.01,(state.world.costOfLivingIndex*.75+(state.world.macroEconomy?.utilityIndex??100)*.15+(state.world.macroEconomy?.fuelIndex??100)*.1)/100));
  h.monthlyExpensesSatang=householdExpenseQuote(state);
+ if(age>=18&&!state.social.relationships.some(isGuardian))h.monthlyExpensesSatang=0;
  const expense=h.monthlyExpensesSatang;
  if(!householdSpend(state,expense)){h.debtSatang+=expense-h.cashSatang;h.cashSatang=0;}
  const livingPets=state.social.relationships.filter(r=>r.alive&&r.relation==='PET');const petCost=livingPets.reduce((sum,r)=>sum+petSpec(r).monthly,0);
