@@ -26,10 +26,13 @@ export function recordLedgerTransaction(
     txSeq: number;
   }
 ): FinanceState {
-  const delta = Math.trunc(params.amountSatang);
+  const delta = Math.trunc(params.amountSatang)||0;
   const newCash = finance.cashSatang + delta;
+  if(!Number.isFinite(params.amountSatang)||!Number.isSafeInteger(delta)||!Number.isSafeInteger(newCash))throw Error('Invalid currency transaction');
+  const baseId=`tx-${params.month}-${params.txSeq}`;let transactionId=baseId,suffix=1;
+  while(finance.ledger.some(e=>e.transactionId===transactionId))transactionId=baseId+'-'+suffix++;
   const entry: LedgerEntry = {
-    transactionId: `tx-${params.month}-${params.txSeq}`,
+    transactionId,
     month: params.month,
     category: params.category,
     amountSatang: delta,
