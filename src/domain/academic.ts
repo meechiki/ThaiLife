@@ -34,6 +34,9 @@ export function admissionAction(s:GameState,route:string,id:string|undefined){
  return {ok:true,message};
 }
 export function openIssues(e:EnrollmentRecord){return (e.academicIssues??[]).filter(i=>!i.resolved);}
+export function academicReminderKey(e:EnrollmentRecord,month:number){return 'academic-reminder:'+e.programId+':'+e.enrolledMonth+':'+Math.floor(month/6);}
+export function academicIssueSummary(e:EnrollmentRecord){return openIssues(e).map(i=>'เทอม '+i.term+' ('+i.kind+')').join(' · ');}
+export function academicIssueReason(kind:'0'|'ร'|'มส.'){return kind==='0'?'GPA ต่ำกว่า 2.00':kind==='มส.'?'เข้าเรียนต่ำกว่า 70%':'เข้าเรียนต่ำกว่า 80%';}
 export function assessTerm(e:EnrollmentRecord){
  if(e.monthsCompleted<6||e.monthsCompleted%6!==0)return undefined;
  const term=e.monthsCompleted/6;if(e.termResults?.some(t=>t.term===term))return undefined;
@@ -52,7 +55,7 @@ export function academicAction(s:GameState,action:string,targetId?:string){
  s.triggeredUniqueEvents.push(mark);e.attendance=clampStat(e.attendance+8);
  const chance=nextRng(hashSeed(s.seed+':'+mark)).value;
  const score=getEffectiveStat(s,'intelligence')*.45+getEffectiveStat(s,'discipline')*.25+e.attendance*.2+chance*10;
- if(score>=43){i.resolved=true;e.gpa=Math.min(4,Math.max(2,e.gpa+.08));message='แก้ผลการเรียน '+i.kind+' สำเร็จ';}else{message='ยังแก้ผลการเรียนไม่ผ่าน';}
+ if(score>=43){i.resolved=true;e.gpa=Math.min(4,Math.max(2,e.gpa+.08));message='แก้ผลการเรียน '+i.kind+' เทอม '+i.term+' สำเร็จ · '+(openIssues(e).length?'เหลือ '+openIssues(e).length+' รายการ':'แก้ครบแล้ว');}else{message='ยังแก้ผลการเรียนไม่ผ่าน';}
  s.player.stats.primary.stress.base=clampStat(s.player.stats.primary.stress.base+3);
  }else if(action==='TUITION_SELF'){
  if(age<18||e.fundingSource!=='FAMILY'||e.monthsCompleted>=p.durationMonths)return fail('ไม่สามารถเปลี่ยนแหล่งชำระค่าเทอมได้');e.fundingSource='SELF';e.usesStudentLoan=false;message='เปลี่ยนเป็นจ่ายค่าเล่าเรียนด้วยตนเองตั้งแต่เดือนถัดไป';

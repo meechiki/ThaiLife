@@ -15,7 +15,7 @@ import {settleLegal,confined,transportMode} from '../domain/worldLife.ts';
 import {settleInsurance,updateHealthRisks} from '../domain/lifeServices.ts';
 import {advanceFamilyLife} from '../domain/familyLife.ts';
 import {randomEventAllowed,eventWeight,meaningfulChoice} from '../domain/eventPacing.ts';
-import {assessTerm,openIssues} from '../domain/academic.ts';
+import {assessTerm,openIssues,academicReminderKey,academicIssueSummary,academicIssueReason} from '../domain/academic.ts';
 import {settleSchoolClubs,clubInvitation,clubSkill} from '../domain/clubs.ts';
 import {settleRent} from '../domain/housing.ts';
 import {monthlyLivingCosts} from '../domain/livingCosts.ts';
@@ -270,13 +270,14 @@ export function advanceSingleMonth(
 
       if(enroll.monthsCompleted===previousMonths){enroll.gpa=previousGpa;const marker='tuition-paused:'+enroll.programId+':'+enroll.enrolledMonth+':'+Math.floor(nextMonth/6);if(!state.triggeredUniqueEvents.includes(marker)){state.triggeredUniqueEvents.push(marker);state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EDUCATION',title:'การเรียนหยุดชั่วคราวเพราะค่าเทอม',detail:'นับเวลาเรียนแล้ว '+enroll.monthsCompleted+'/'+prog.durationMonths+' เดือน · ตรวจสอบเงินและแหล่งชำระค่าเทอม'});}}
       if(enroll.monthsCompleted>previousMonths&&previousMonths<prog.durationMonths&&isUniversityLevel(prog)&&universityType(prog)==='INTERNATIONAL')state=addSkillXp(state,'skill.english',15);
-      if(enroll.monthsCompleted>previousMonths&&ageYears>=12){const issue=assessTerm(enroll);if(issue){state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EDUCATION',title:'ผลการเรียนค้าง '+issue,detail:'ต้องแก้ผลการเรียนก่อนสำเร็จการศึกษา'});domainEvents.push({type:'EDUCATION',message:'ผลการเรียนค้าง '+issue});}}
+      if(enroll.monthsCompleted>previousMonths&&ageYears>=12){const issue=assessTerm(enroll);if(issue){const marker=academicReminderKey(enroll,nextMonth);if(!state.triggeredUniqueEvents.includes(marker))state.triggeredUniqueEvents.push(marker);state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EDUCATION',title:'⚠️ ผลการเรียนค้าง '+issue+' · เทอม '+enroll.monthsCompleted/6,detail:academicIssueReason(issue)+' · ขณะนี้ค้าง '+openIssues(enroll).length+' รายการ: '+academicIssueSummary(enroll)+' · ไปที่ การศึกษา > ผลการเรียนและทุน เพื่อแก้ก่อนจบ'});domainEvents.push({type:'EDUCATION',message:'ผลการเรียนค้าง '+issue});}}
       } // end paid study month
       // Do not charge tuition or create more failed terms while waiting for existing retakes.
       if(previousMonths<prog.durationMonths&&enroll.monthsCompleted>=prog.durationMonths&&openIssues(enroll).length>0){
         state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EDUCATION',title:'เรียนครบหลักสูตรแล้ว แต่ยังมีผลการเรียนค้าง',detail:'เหลือ '+openIssues(enroll).length+' รายการ · ไปที่ การศึกษา > ผลการเรียนและทุน เพื่อแก้ผลการเรียน ไม่เก็บค่าเล่าเรียนรายเดือนเพิ่ม'});
         domainEvents.push({type:'EDUCATION',message:'เรียนครบหลักสูตรแล้ว ต้องแก้ผลการเรียนค้างก่อนจบ'});
       }
+      if(openIssues(enroll).length>0){const marker=academicReminderKey(enroll,nextMonth);if(!state.triggeredUniqueEvents.includes(marker)){state.triggeredUniqueEvents.push(marker);state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EDUCATION',title:'⚠️ เตือนผลการเรียนค้าง '+openIssues(enroll).length+' รายการ',detail:academicIssueSummary(enroll)+' · '+(enroll.monthsCompleted>=prog.durationMonths?'เรียนครบแล้ว แต่ยังจบไม่ได้':'ต้องแก้ก่อนสำเร็จการศึกษา')+' · การศึกษา > ผลการเรียนและทุน'});}}
       if (enroll.monthsCompleted >= prog.durationMonths && openIssues(enroll).length===0) {
         state.player.education.transcripts.push({
           programId: prog.id,

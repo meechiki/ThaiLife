@@ -1,3 +1,5 @@
+import {openIssues,academicIssueSummary} from '../../domain/academic.ts';
+import {EDUCATION_PROGRAMS} from '../../content/education.ts';
 import {localizeJournalDetail} from '../journalText.ts';
 import {useState} from 'react';
 import { getEffectiveStat } from '../../domain/invariants.ts';
@@ -66,6 +68,7 @@ export function TimelineView({
   const pending = state.pendingEvents[0];
   const advice = getNextStepAdvice(state);
   const years=journalYears(state);const load=scheduleLoad(state);
+  const enrollment=state.player.education.currentEnrollment,issues=enrollment?openIssues(enrollment):[],program=EDUCATION_PROGRAMS.find(p=>p.id===enrollment?.programId);
 
   return (
     <div className="space-y-3">
@@ -95,6 +98,7 @@ export function TimelineView({
               {m.entries.length>15&&<details className="journal-older"><summary>ดู {m.entries.length-15} รายการก่อนหน้า</summary>{m.entries.slice(0,-15).map((item,i)=><div className="journal-entry" key={item.id+'-older-'+i}><p className="journal-title">{item.title}</p>{item.detail&&<p>{localizeJournalDetail(item.detail)}</p>}</div>)}</details>}
               {m.entries.slice(-15).map((item,i)=><div className="journal-entry" key={item.id+'-'+i}><p className="journal-title">{item.title}</p>{item.detail&&<p>{localizeJournalDetail(item.detail)}</p>}</div>)}
             </>}
+            {m.current&&enrollment&&issues.length>0&&state.phase!=='DECEASED'&&<section className="pixel-card p-3 mt-2 space-y-2" role="status" aria-label="แจ้งเตือนผลการเรียนค้าง" style={{border:'2px solid #b87527'}}><strong>⚠️ มีผลการเรียนค้าง {issues.length} รายการ</strong><p className="text-sm">{academicIssueSummary(enrollment)}</p><p className="text-xs">{program&&enrollment.monthsCompleted>=program.durationMonths?'เรียนครบแล้ว แต่ยังสำเร็จการศึกษาไม่ได้':'ต้องแก้ผลการเรียนก่อนจบหลักสูตร'} · การศึกษา › ผลการเรียนและทุน</p><button type="button" className="pixel-btn w-full" disabled={!!pending} onClick={()=>onNavigateTab('EDUCATION')}>ไปแก้ผลการเรียน ›</button></section>}
           </div>)}
         </article>)}
         <details className="pixel-card p-2"><summary className="font-bold">ตารางชีวิตและเวลาว่าง</summary><p className="text-sm">ภาระประจำ {load.total} ชม./สัปดาห์ · เวลาว่างประมาณ {load.freeHours.toFixed(1)} ชม./สัปดาห์</p><p className="text-xs">หักเวลานอน {load.sleep} และกิจวัตรส่วนตัว {load.personal} ชม./สัปดาห์แล้ว (ประมาณการ)</p></details><p className="journal-quiet journal-current-age">อายุปัจจุบัน {exactAge(state.simulationMonth,state.player.birthMonth)}</p>
