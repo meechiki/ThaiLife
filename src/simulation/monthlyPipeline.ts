@@ -1,13 +1,14 @@
 import {applyContextEffect} from '../domain/worldLife.ts';
 import {eventTarget,materializeEvent} from '../domain/eventTargets.ts';
 import {contextEvents} from './contextEvents.ts';
-import {settleLegal,confined,transportCost,transportMode} from '../domain/worldLife.ts';
+import {settleLegal,confined,transportMode} from '../domain/worldLife.ts';
 import {settleInsurance,updateHealthRisks} from '../domain/lifeServices.ts';
 import {advanceFamilyLife} from '../domain/familyLife.ts';
 import {randomEventAllowed,eventWeight,meaningfulChoice} from '../domain/eventPacing.ts';
 import {assessTerm,openIssues} from '../domain/academic.ts';
 import {clubSkill} from '../domain/clubs.ts';
-import {housingCost,settleRent} from '../domain/housing.ts';
+import {settleRent} from '../domain/housing.ts';
+import {monthlyLivingCosts} from '../domain/livingCosts.ts';
 import {routineMonthlyCost,routineMinutes,careRoutine,localSalary} from '../domain/economyBalance.ts';
 import {ensureContextPeople,socialEncounter} from '../domain/lifeContext.ts';
 import {maintainAssets} from '../domain/assetCredit.ts';
@@ -16,7 +17,7 @@ import {ASSET_OFFERS,acquireAsset} from '../domain/assetInventory.ts';
 import {advanceAssets} from '../domain/assetInventory.ts';
 import {coreLifeEvent} from './coreEvents.ts';
 import {ACTIVITIES} from '../content/activities.ts';
-import {advanceCore,applyCoreActivity,payRoutine,LIFESTYLES,ensureCore} from '../domain/coreStats.ts';
+import {advanceCore,applyCoreActivity,payRoutine,ensureCore} from '../domain/coreStats.ts';
 import { scheduleLoad } from '../domain/careerLoad.ts';
 import { settleCareerMonth } from './careerEconomy.ts';
 import { MAX_SKILL_XP, XP_PER_LEVEL, talentMultiplier,discoveryText } from '../domain/skills.ts';
@@ -454,11 +455,7 @@ export function advanceSingleMonth(
   if (ageYears >= 18) {
     const prov = getProvinceById(state.player.identity.currentProvinceId);
     const isYoungStudent = ageYears <= 22 && Boolean(state.player.education.currentEnrollment);
-    const baseLivingThb = LIFESTYLES[state.player.lifestyle??'BASIC'].cost;
-    const baseLivingSatang = Math.round(
-      thbToSatang(baseLivingThb) * prov.costMultiplier * (state.world.costOfLivingIndex / 100)
-    );
-    const fullLivingSatang=confined(state)?thbToSatang(500):housingCost(state,Math.round(baseLivingSatang*.9))+transportCost(state);
+    const fullLivingSatang=monthlyLivingCosts(state).totalSatang;
     const support=isYoungStudent&&state.social.relationships.some(r=>r.alive&&(r.relation==='FATHER'||r.relation==='MOTHER'))&&householdSpend(state,Math.floor(fullLivingSatang/2))?Math.floor(fullLivingSatang/2):0;
     const livingSatang=fullLivingSatang-support;
     state.finance = recordLedgerTransaction(state.finance, {

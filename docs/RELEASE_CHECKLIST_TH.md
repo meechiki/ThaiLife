@@ -19,6 +19,11 @@ V13 verified deploy. V14 changes: regional property price, used car/motorcycle, 
 - Quality: security audit, save migration, performance, long-run scenario tests, mobile accessibility. 
 - Explicitly deferred: paid customization, achievements as optional objectives (competition records distinct), politics/crime career, dynamic body sprites, cloud save. Revisit only after main game.
 
+## P0 body/finance regression — 13 ธ.ค. 2569
+- แก้การเติบโตของน้ำหนักจากเด็กแรกเกิด: สูตรส่วนสูงกำลังสองอย่างเดียวทำให้ตัวละครสูง 166 ซม. โตไปเหลือประมาณ 36 กก.; เพิ่มเป้าหมายตามวัยแบบค่อยเป็นค่อยไป และให้เซฟผู้ใหญ่ที่น้ำหนักต่ำมากค่อย ๆ ฟื้นเมื่อเดินเวลา โดยไม่เขียนทับค่าตอนโหลดเซฟ.
+- รวมสูตรค่าครองชีพที่หักจริงกับยอดที่หน้าการเงินแสดง และแจกแจงส่วนค่าใช้จ่ายพื้นฐาน/ที่พักกับค่าเดินทาง; ค่าเลี้ยงดู/ค่าเรียน/กิจวัตรยังอยู่คนละรายการใน ledger.
+- Regression: 166 ซม. 0–19 ปี, เซฟเดิม 19 ปี 36.9 กก., ค่าครองชีพและกิจวัตรหนึ่งครั้งต่อเดือน พร้อมตรวจหน้าต่างย้อนหลัง 1/3/6/12 เดือน. Local `npm test`: 78/78; `npm run build` และ `npm audit --audit-level=moderate` ผ่าน. ยังต้องรอ CI/Deploy ของ PR และตรวจเว็บบนมือถือจริง; ยังไม่ใช่ release.
+
 ## V15 — education
 เพิ่มรอบรับสมัครมหาวิทยาลัย 4 รอบ (ปฏิทินและคะแนนจำลอง ไม่ใช่เกณฑ์ TCAS จริง), ผลเรียนค้าง 0/ร/มส. แบบรายภาคเรียนและแก้ผลก่อนจบ, สมัครทุนหลักสูตรปัจจุบัน, ย้ายหลักสูตรระดับพื้นฐานที่เทียบกันได้, Portfolio จากการแข่งขัน. ยังไม่ใช่ระบบรายวิชา/หน่วยกิตเต็ม, ไม่ใช่ปฏิทิน TCAS จริง, ไม่รองรับโอนหน่วยกิตอุดมศึกษาโดยละเอียด. ต้องตรวจ CI และ UX จริง.
 
