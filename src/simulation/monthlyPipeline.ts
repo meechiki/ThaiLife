@@ -487,7 +487,7 @@ export function advanceSingleMonth(
     });
   }
 
-  if(ageYears>=18&&state.finance.cashSatang<0){state=applyStatDelta(state,'stress',3);state=applyStatDelta(state,'happiness',-1);if(state.finance.cashSatang< -thbToSatang(50000))state=applyStatDelta(state,'health',-1);}
+  if(ageYears>=18&&state.finance.cashSatang<0){state=applyStatDelta(state,'stress',3);state=applyStatDelta(state,'happiness',-1);if(state.finance.cashSatang< -thbToSatang(50000)&&nextMonth%3===0&&getEffectiveStat(state,'health')>25)state=applyStatDelta(state,'health',-1);}
   // Repay active loans
   for (const loan of state.finance.loans) {
     if (!loan.inGracePeriod && loan.principalRemainingSatang > 0) {
@@ -518,7 +518,7 @@ export function advanceSingleMonth(
   state.player.stats.primary.energy.base = 100;
 
   updateHealthRisks(state);
-  if(state.finance.housing?.mode==='SHELTER'){state=applyStatDelta(state,'health',-1);state=applyStatDelta(state,'happiness',-2);}
+  if(state.finance.housing?.mode==='SHELTER'){if(nextMonth%3===0&&getEffectiveStat(state,'health')>25)state=applyStatDelta(state,'health',-1);state=applyStatDelta(state,'happiness',-2);}
   // Recover health conditions
   const remainingConds = [];
   for (const cond of state.player.health.conditions) {
