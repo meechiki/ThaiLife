@@ -1,3 +1,4 @@
+import {npcFullName} from './thaiNames.ts';
 import type {GameState,PendingEventInstance,SchoolClubMembership} from './types.ts';
 import {hashSeed,nextRng} from './rng.ts';
 import {getAgeInYears} from './time.ts';
@@ -33,10 +34,9 @@ export function offeredClubs(s:GameState){
 export function clubPeople(s:GameState,name:string){const key='club:'+schoolClubKey(s)+':'+name;return s.social.relationships.filter(r=>r.contextId===key&&r.alive);}
 function ensureClubPeople(s:GameState,name:string){
  const key='club:'+schoolClubKey(s)+':'+name,months=s.simulationMonth-s.player.birthMonth;
- const names=['นที','ธันวา','ปุณณ์','กานต์','มีนา','นภา','พลอย','ข้าวฟ่าง'];
  for(let i=0;i<3;i++){const personId=key+':'+i;if(s.social.relationships.some(r=>r.personId===personId))continue;
  const teacher=i===2,senior=i===1;
- s.social.relationships.push({personId,name:names[Math.floor(draw(s,personId+':name')*names.length)],relation:teacher?'COLLEAGUE':'FRIEND',ageMonths:teacher?Math.max(300,months+120):months+(senior?12:0),alive:true,affinity:teacher?45:55,memories:['รู้จักกันในชมรม'+name],health:80,contextId:key,contextRole:teacher?'TEACHER':'CLASSMATE',gender:draw(s,personId+':gender')<.5?'MALE':'FEMALE',occupation:teacher?'อาจารย์ที่ปรึกษาชมรม':senior?'รุ่นพี่ชมรม':'สมาชิกชมรม'});
+ s.social.relationships.push({personId,name:npcFullName(s,personId,draw(s,personId+':gender')<.5?'MALE':'FEMALE'),relation:teacher?'COLLEAGUE':'FRIEND',ageMonths:teacher?Math.max(300,months+120):months+(senior?12:0),alive:true,affinity:teacher?45:55,memories:['รู้จักกันในชมรม'+name],health:80,contextId:key,contextRole:teacher?'TEACHER':'CLASSMATE',gender:draw(s,personId+':gender')<.5?'MALE':'FEMALE',occupation:teacher?'อาจารย์ที่ปรึกษาชมรม':senior?'รุ่นพี่ชมรม':'สมาชิกชมรม'});
  }
 }
 export function clubHours(s:GameState){return memberships(s).reduce((n,m)=>n+(CLUBS.find(c=>c.name===m.name)?.hours??3),0);}

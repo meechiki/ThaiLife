@@ -1,3 +1,4 @@
+import {npcFullName} from './thaiNames.ts';
 import {householdExpenseQuote} from './macroEconomy.ts';
 import {closeDeceasedNpcLoan} from './dynamicLife.ts';
 import {ensureFamilyTree,advanceFamilyTree,settleRelativeInheritance} from './familyTree.ts';
@@ -39,7 +40,7 @@ export function ensureHousehold(state: GameState): HouseholdState {
      const male=roll(0,1)===1;
      const older=age<3||roll(0,1)===1;
      const siblingAge=older?age+roll(1,7):Math.max(0,age-roll(1,5));
-     state.social.relationships.push({personId:'npc-sibling-'+i,name:(male?['ต้น','นนท์','ปอนด์']:['พลอย','ฟ้า','ออม'])[i],relation:'SIBLING',gender:male?'MALE':'FEMALE',ageMonths:siblingAge*12,affinity:roll(55,95),memories:[],alive:true,health:roll(70,100)});
+     state.social.relationships.push({personId:'npc-sibling-'+i,name:npcFullName(state,'npc-sibling-'+i,male?'MALE':'FEMALE',state.player.identity.lastName),relation:'SIBLING',gender:male?'MALE':'FEMALE',ageMonths:siblingAge*12,affinity:roll(55,95),memories:[],alive:true,health:roll(70,100)});
    }
  }
  if(!state.social.relationships.some(r=>r.relation==='PET') && roll(1,100)<=55){

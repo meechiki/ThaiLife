@@ -1,3 +1,4 @@
+import {npcFullName} from './thaiNames.ts';
 import {receiveNpcAid} from './npcFinance.ts';
 import {canDate} from './familyLife.ts';
 import {clubSkill,joinSchoolClub,leaveSchoolClub,memberships} from './clubs.ts';
@@ -10,11 +11,11 @@ import {hashSeed,nextRng} from './rng.ts';
 import {recordLedgerTransaction} from './money.ts';
 import {ASSET_OFFERS,acquireAsset} from './assetInventory.ts';
 import {householdSpend,isGuardian} from './family.ts';
-const names=['ปุณณ์','นที','ข้าวฟ่าง','พิมพ์ชนก','กานต์','มีนา','ธันวา','อิงฟ้า','ภาคิน','พลอยใส','นภา','ตะวัน'];
 export function contextKey(s:GameState,school:boolean){const e=s.player.education.currentEnrollment,j=s.player.employment,g=s.player.govService;return school?(e?'school:'+e.programId+':'+e.enrolledMonth:undefined):j?'work:'+j.careerId+':'+j.startedMonth:g?'gov:'+g.agencyId+':'+g.joinedMonth:undefined;}
 function makePerson(s:GameState,id:string,role:RelationshipEdge['contextRole'],context:string,months:number):RelationshipEdge{
  const rnd=(key:string)=>nextRng(hashSeed(s.seed+':'+id+':'+key)).value;
- return {personId:id,name:names[Math.floor(rnd('name')*names.length)]+' '+['ศรีสุข','ใจดี','วัฒนา','บุญมี'][Math.floor(rnd('surname')*4)],relation:role==='CLASSMATE'?'FRIEND':'COLLEAGUE',ageMonths:months,alive:true,affinity:35+Math.round(rnd('affinity')*20),memories:[],gender:rnd('gender')<.5?'FEMALE':'MALE',health:80,contextId:context,contextRole:role,looks:20+Math.round(rnd('looks')*80),smarts:25+Math.round(rnd('smarts')*75),compatibility:Math.round(rnd('compatibility')*100),occupation:role==='TEACHER'?'ครู / อาจารย์':role==='BOSS'?'หัวหน้างาน':role==='CLASSMATE'?'นักเรียน / นักศึกษา':'พนักงาน',savingsSatang:role==='CLASSMATE'?0:Math.round(rnd('savings')*5000000)};
+ const gender=rnd('gender')<.5?'FEMALE':'MALE';
+ return {personId:id,name:npcFullName(s,id,gender),relation:role==='CLASSMATE'?'FRIEND':'COLLEAGUE',ageMonths:months,alive:true,affinity:35+Math.round(rnd('affinity')*20),memories:[],gender,health:80,contextId:context,contextRole:role,looks:20+Math.round(rnd('looks')*80),smarts:25+Math.round(rnd('smarts')*75),compatibility:Math.round(rnd('compatibility')*100),occupation:role==='TEACHER'?'ครู / อาจารย์':role==='BOSS'?'หัวหน้างาน':role==='CLASSMATE'?'นักเรียน / นักศึกษา':'พนักงาน',savingsSatang:role==='CLASSMATE'?0:Math.round(rnd('savings')*5000000)};
 }
 export function ensureContextPeople(s:GameState){
  const age=s.simulationMonth-s.player.birthMonth;
