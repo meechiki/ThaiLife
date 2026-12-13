@@ -305,7 +305,7 @@ export interface FinanceState {
 }
 
 export interface NpcLoan {assetId:string;principalSatang:number;annualRate:number;paymentSatang:number;missed:number}
-export interface NpcPlayerLoan {principalSatang:number;originalSatang:number;issuedMonth:number;dueMonth:number;status:'ACTIVE'|'OVERDUE'|'PAID'|'WRITTEN_OFF'}
+export interface NpcPlayerLoan {principalSatang:number;originalSatang:number;issuedMonth:number;dueMonth:number;lastPaymentMonth?:number;status:'ACTIVE'|'OVERDUE'|'PAID'|'WRITTEN_OFF'}
 export type NpcTrait='SAVER'|'SPENDER'|'AMBITIOUS'|'SOCIABLE'|'CAUTIOUS';
 export interface NpcMemory {month:number;kind:'HELP'|'LOAN'|'REPAY'|'DEFAULT'|'CELEBRATION'|'VISIT'|'DECLINE';text:string}
 export interface NpcPersonalFinance {
