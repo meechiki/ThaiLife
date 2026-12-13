@@ -10,6 +10,7 @@ import {clubSkill} from '../domain/clubs.ts';
 import {settleRent} from '../domain/housing.ts';
 import {monthlyLivingCosts} from '../domain/livingCosts.ts';
 import {routineMonthlyCost,routineMinutes,careRoutine,localSalary} from '../domain/economyBalance.ts';
+import {ownsInstrumentFor,takeHomePracticeXp} from '../domain/instrumentPractice.ts';
 import {ensureContextPeople,socialEncounter} from '../domain/lifeContext.ts';
 import {maintainAssets} from '../domain/assetCredit.ts';
 import {advanceCreator} from '../domain/creator.ts';
@@ -182,14 +183,18 @@ export function advanceSingleMonth(
       continue;
     }
     const intensity=(careRoutine(a.id)?Math.min(1.5,r.days/5):Math.min(1.5,r.days*routineMinutes(a.id,r.minutes)/180))*Math.max(.3,1-scheduleLoad(state).overload/80);
+    let practiceFraction=1;
     if(a.skillXp){
-      const id=a.skillXp.skillId;state=addSkillXp(state,id,Math.round(a.skillXp.xp*intensity));
+      const id=a.skillXp.skillId,requestedXp=Math.round(a.skillXp.xp*intensity);
+      const gainedXp=ownsInstrumentFor(state,a.id)?takeHomePracticeXp(state,a.id,requestedXp):requestedXp;
+      practiceFraction=requestedXp>0?gainedXp/requestedXp:0;
+      if(gainedXp>0)state=addSkillXp(state,id,gainedXp);
       const marker='skill.discovered:'+id;
-      if(!state.triggeredUniqueEvents.includes(marker)){state.triggeredUniqueEvents.push(marker);state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'LIFE',title:'ลอง '+a.nameTh+' ครั้งแรก',detail:discoveryText(state,id,a.nameTh)});}
+      if(gainedXp>0&&!state.triggeredUniqueEvents.includes(marker)){state.triggeredUniqueEvents.push(marker);state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'LIFE',title:'ลอง '+a.nameTh+' ครั้งแรก',detail:discoveryText(state,id,a.nameTh)});}
     }
-    for(const [key,d] of Object.entries(a.statDeltas))if(d!==undefined)state=applyStatDelta(state,key as PrimaryStatKey|SecondaryStatKey,Math.round(d*intensity*.35));
-    if(a.fitnessDelta)state.player.health.fitness=clampStat(state.player.health.fitness+Math.round(a.fitnessDelta*intensity*.35));
-    applyCoreActivity(state,a,intensity*.35);
+    for(const [key,d] of Object.entries(a.statDeltas))if(d!==undefined)state=applyStatDelta(state,key as PrimaryStatKey|SecondaryStatKey,Math.round(d*intensity*.35*practiceFraction));
+    if(a.fitnessDelta)state.player.health.fitness=clampStat(state.player.health.fitness+Math.round(a.fitnessDelta*intensity*.35*practiceFraction));
+    applyCoreActivity(state,a,intensity*.35*practiceFraction);
   }
   if(state.finance.bankDepositSatang>0){const interest=Math.max(0,Math.round(state.finance.bankDepositSatang*state.world.depositInterestRate/12));state.finance.bankDepositSatang+=interest;}
 

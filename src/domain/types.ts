@@ -110,6 +110,7 @@ export interface Person {
   skills: Record<string, { xp: number; level: number; peakXp?:number; lastPracticeMonth?:number }>;
   core?: CoreStats;
   annualActivityCounts?: {year:number;counts:Record<string,number>};
+  annualHomePractice?: {year:number;usedXp:Record<string,number>};
   routines?: Record<string,TrainingRoutine>;
   favoriteActivities?:string[];
   sportsRecord?:Record<string,{rank:number;medals:number[];matches:number}>;

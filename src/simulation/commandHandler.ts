@@ -23,6 +23,7 @@ import { SKILL_DEFINITIONS } from '../content/education.ts';
 import { ensureHousehold, householdCanFund, householdSpend, isGuardian } from '../domain/family.ts';
 import { beginEducation, canTransferPrep, resolveSchoolChoice } from './educationStage.ts';
 import { ACTIVITIES, activityEffectMultiplier, isActivityHardLimited, scaleActivityDelta } from '../content/activities.ts';
+import {activitySessionCost,ownsInstrumentFor,homePracticeRemaining,takeHomePracticeXp} from '../domain/instrumentPractice.ts';
 import { PRIVATE_CAREERS } from '../content/careers.ts';
 import { EDUCATION_PROGRAMS, hasEquivalentDegree } from '../content/education.ts';
 import { LIFE_EVENTS } from '../content/events.ts';
@@ -316,7 +317,9 @@ function handleApplyActivity(
   }
 
   const usedCount = activityCount(currentState,act);
-  const multiplier = activityEffectMultiplier(act, usedCount);
+  const homePractice=ownsInstrumentFor(currentState,act.id);
+  let multiplier = activityEffectMultiplier(act, usedCount);
+  if(homePractice&&act.skillXp)multiplier=Math.min(multiplier,homePracticeRemaining(currentState,act.id)/annualSkillGain(act));
   if (multiplier === 0 && isActivityHardLimited(act)) {
     return fail('MONTHLY_LIMIT_REACHED', `ทำกิจกรรม "${act.nameTh}" ครบโควตา ${act.maxPerMonth} ครั้ง/เดือนแล้ว`);
   }
@@ -336,18 +339,19 @@ function handleApplyActivity(
 
   let state = structuredClone(currentState);
   ensureCore(state);
+  const sessionCost=activitySessionCost(state,act);
   let familyPaid=false;
-  if(act.costSatang>0&&state.finance.cashSatang<act.costSatang){
-    if(ageYears<18&&parentSupports(state,act.costSatang)&&householdSpend(state,act.costSatang))familyPaid=true;
+  if(sessionCost>0&&state.finance.cashSatang<sessionCost){
+    if(ageYears<18&&parentSupports(state,sessionCost)&&householdSpend(state,sessionCost))familyPaid=true;
     else if(ageYears<18){countActivity(state,act);logActivity(state,command.commandId,'ขอทำกิจกรรม '+act.nameTh,'ผู้ปกครองยังไม่อนุญาตหรือจ่ายไม่ไหว');state.revision++;return succeed(state,command.commandId,'ผู้ปกครองยังไม่อนุญาตหรือจ่ายไม่ไหว',[{type:'ACTIVITY',message:'ผู้ปกครองยังไม่อนุญาตหรือจ่ายไม่ไหว'}]);}
-    else return fail('INSUFFICIENT_FUNDS',`เงินสดไม่พอ (ต้องการ ${formatThb(act.costSatang)})`);
+    else return fail('INSUFFICIENT_FUNDS',`เงินสดไม่พอ (ต้องการ ${formatThb(sessionCost)})`);
   }
   countActivity(state,act);
-  if (act.costSatang > 0&&!familyPaid) {
+  if (sessionCost > 0&&!familyPaid) {
     state.finance = recordLedgerTransaction(state.finance, {
       month: state.simulationMonth,
       category: 'ACTIVITY',
-      amountSatang: -act.costSatang,
+      amountSatang: -sessionCost,
       sourceId: act.id,
       description: `ค่ากิจกรรม: ${act.nameTh}`,
       txSeq: 30000+state.revision*2,
@@ -373,7 +377,9 @@ function handleApplyActivity(
 
   if (act.skillXp) {
     const id=act.skillXp.skillId;
-    state = addSkillXp(state, id, scaleActivityDelta(annualSkillGain(act), multiplier));
+    const requestedXp=scaleActivityDelta(annualSkillGain(act),multiplier);
+    const earnedXp=homePractice?takeHomePracticeXp(state,act.id,requestedXp):requestedXp;
+    state = addSkillXp(state, id, earnedXp);
     const marker='skill.discovered:'+id;
     if(!state.triggeredUniqueEvents.includes(marker)){
       state.triggeredUniqueEvents.push(marker);
@@ -398,7 +404,8 @@ function handleApplyActivity(
   const message = act.nameTh + ' สำเร็จ' + (changes.length ? ' · ' + changes.join(' · ') : ' · ค่าสถานะหลักไม่เปลี่ยน') + (multiplier < 1 ? ' (ผลลดลงจากการทำซ้ำ)' : '');
   const detail=[...changes];
   if(act.skillXp&&(state.player.skills[act.skillXp.skillId]?.xp??0)>(currentState.player.skills[act.skillXp.skillId]?.xp??0))detail.push('พัฒนาทักษะ '+(SKILL_DEFINITIONS.find(s=>s.id===act.skillXp!.skillId)?.nameTh??act.nameTh));
-  if(act.costSatang>0)detail.push((familyPaid?'ผู้ปกครองออกค่าใช้จ่าย ':'จ่าย ')+formatThb(act.costSatang));
+  if(sessionCost>0)detail.push((familyPaid?'ผู้ปกครองออกค่าใช้จ่าย ':'จ่าย ')+formatThb(sessionCost));
+  else if(ownsInstrumentFor(state,act.id))detail.push('ซ้อมเองด้วยเครื่องดนตรีที่มี · ไม่เสียค่าเรียน');
   if(act.cashRewardSatang&&act.cashRewardSatang>0)detail.push('ได้รับ '+formatThb(act.cashRewardSatang));
   if(multiplier<1)detail.push('ผลลดลงจากการทำซ้ำ');
   logActivity(state,command.commandId,act.nameTh,detail.join(' · ')||'ทำกิจกรรมเรียบร้อยแล้ว');
@@ -833,7 +840,7 @@ function handleCoreCommand(current:GameState,cmd:Extract<GameCommand,{type:'SET_
    if(!familyPaid&&s.finance.cashSatang<cost)return fail('INSUFFICIENT_FUNDS','เงินไม่พอสำหรับค่าเรียนเดือนแรก');
    routines[a.id]={activityId:a.id,days:cmd.days,minutes:routineMinutes(a.id,cmd.minutes),familyPaid,startedMonth:s.simulationMonth};
    if(scheduleLoad(s).total>112)return fail('INVALID_STATE','ตารางชีวิตแน่นเกินไป');
-   message='สมัครกิจกรรมประจำ '+a.nameTh;
+   message=(ownsInstrumentFor(s,a.id)?'ตั้งซ้อมเองประจำ ':'สมัครกิจกรรมประจำ ')+a.nameTh;
   }
  }
  if(!message)return fail('INVALID_STATE','คำสั่งไม่ถูกต้อง');

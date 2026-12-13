@@ -71,7 +71,7 @@ export function computeSimpleStateHash(state: GameState): string {
     completedDegrees: state.player.education.completedDegreeIds,
     employment: state.player.employment,
     careerExtras: state.player.careerExtras,
-    core:state.player.core,routines:state.player.routines,annualActivityCounts:state.player.annualActivityCounts,lifestyle:state.player.lifestyle,
+    core:state.player.core,routines:state.player.routines,annualActivityCounts:state.player.annualActivityCounts,annualHomePractice:state.player.annualHomePractice,lifestyle:state.player.lifestyle,
     govService: state.player.govService,
     pendingEventIds: state.pendingEvents.map((e) => e.eventId),
   });
