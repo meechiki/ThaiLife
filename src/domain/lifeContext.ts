@@ -1,6 +1,7 @@
 import {receiveNpcAid} from './npcFinance.ts';
 import {canDate} from './familyLife.ts';
-import {CLUBS,clubSkill} from './clubs.ts';
+import {clubSkill,joinSchoolClub,leaveSchoolClub,memberships} from './clubs.ts';
+import {scheduleLoad} from './careerLoad.ts';
 import {ACTIVITIES} from '../content/activities.ts';
 import type {GameState,RelationshipEdge,PendingEventInstance} from './types.ts';
 import {getEffectiveStat,clampStat} from './invariants.ts';
@@ -44,9 +45,9 @@ export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boole
  case 'SCHOOL_PEOPLE':case 'WORK_PEOPLE':if(action==='SCHOOL_PEOPLE'?!e:!job)return bad('ไม่มีสถานศึกษา/งาน');ensureContextPeople(s);msg='ทำความรู้จักคนในสถานที่ปัจจุบัน';break;
  case 'STUDY':if(!e)return bad('ไม่ได้เรียน');e.gpa=Math.min(4,e.gpa+.15);e.attendance=clampStat(e.attendance+4);delta('stress',4);msg='ตั้งใจเรียน ผลการเรียนดีขึ้น';break;
  case 'SKIP':if(!e)return bad('ไม่ได้เรียน');e.attendance=clampStat(e.attendance-10);e.gpa=Math.max(0,e.gpa-.15);delta('stress',-3);msg='ขาดเรียน ผลการเรียนลดลง';break;
- case 'CLUB':if(!e||age<6||!CLUBS.some(c=>c.name===targetId))return bad('ไม่สามารถเข้าชมรม');e.club=targetId;delta('happiness',4);msg='เข้าชมรม'+targetId;break;
- case 'LEAVE_CLUB':if(!e?.club)return bad('ไม่ได้อยู่ชมรม');e.club=undefined;msg='ออกจากชมรม';break;
- case 'COMPETE':if(!e?.club)return bad('ต้องเข้าชมรมก่อน');{const chance=nextRng(hashSeed(s.seed+':competition:'+year)).value;const skillId=clubSkill(e.club)??'skill.science';const score=(s.player.skills[skillId]?.level??0)*.75+getEffectiveStat(s,'health')*.1+chance*15;const result=score>=70?'ชนะเลิศ':score>=50?'ได้รับรางวัล':'เข้าร่วม';(s.player.achievements??=[]).push({month:s.simulationMonth,name:'การแข่งขันชมรม'+e.club,skillId,result});delta('stress',4);delta('happiness',score>=65?8:2);msg=score>=50?'ได้รับรางวัลการแข่งขันชมรม':'เข้าร่วมการแข่งขันชมรม';}break;
+ case 'CLUB':case 'CLUB_TRIAL':{const result=joinSchoolClub(s,targetId??'',scheduleLoad(s).total,action==='CLUB_TRIAL');if(!result.ok)return result;delta('happiness',action==='CLUB'?4:1);msg=result.message;break;}
+ case 'LEAVE_CLUB':if(!leaveSchoolClub(s,targetId))return bad('ไม่ได้อยู่ชมรม');msg='ออกจากชมรม '+(targetId??'');break;
+ case 'COMPETE':{const membership=memberships(s).find(m=>m.name===(targetId??e?.club));if(!e||!membership)return bad('ต้องเข้าชมรมก่อน');e.clubs=memberships(s);const m=e.clubs.find(x=>x.name===membership.name)!;const tier=Math.min(3,m.level),skillId=clubSkill(m.name)??'skill.science',skill=s.player.skills[skillId]?.level??0;const levels=['โรงเรียน','จังหวัด','ประเทศ','นานาชาติ'];if(skill<10+tier*20)return bad('ทักษะยังไม่ถึงเกณฑ์แข่งขันระดับ'+levels[tier]);const chance=nextRng(hashSeed(s.seed+':competition:'+m.name+':'+year)).value;const score=skill*.75+getEffectiveStat(s,'health')*.1+chance*15-tier*5;const result=score>=65?'ชนะเลิศ':score>=45?'ได้รับรางวัล':'เข้าร่วม';if(score>=65)m.level=Math.min(3,tier+1);(s.player.achievements??=[]).push({month:s.simulationMonth,name:'การแข่งขันชมรม'+m.name+' ระดับ'+levels[tier],skillId,result});delta('stress',4);delta('happiness',score>=65?8:2);msg=result+' การแข่งขันชมรม'+m.name+' ระดับ'+levels[tier];break;}
  case 'NURSE':if(!e)return bad('ไม่ได้เรียน');delta('health',3);msg='เข้าห้องพยาบาล';break;
  case 'DROPOUT':if(!e||age<15)return bad('ยังไม่สามารถลาออกจากการศึกษาภาคบังคับ');s.player.education.transcripts.push({programId:e.programId,completedMonth:s.simulationMonth,finalGpa:e.gpa,graduated:false});s.player.education.currentEnrollment=undefined;msg='ลาออกจากสถานศึกษา';break;
  case 'HOURS':{const hours=Number(targetId);if(!j||![32,40,48].includes(hours))return bad('ปรับชั่วโมงงานเอกชนได้เท่านั้น');j.hoursPerWeek=hours;msg='ปรับเวลาทำงาน '+hours+' ชั่วโมงต่อสัปดาห์';break;}
