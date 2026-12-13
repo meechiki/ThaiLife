@@ -8,3 +8,10 @@ export function eventWeight(s:GameState,e:EventDefinition){
  const last=s.eventCooldowns[e.id];return Math.max(0,e.weight)*(last===undefined?1.8:Math.min(1.3,.35+(s.simulationMonth-last)/180));
 }
 export function meaningfulChoice(e:EventDefinition){return e.choices.some(c=>Object.keys(c.effects).some(k=>k!=='logText'&&c.effects[k as keyof typeof c.effects]!==undefined));}
+
+export type EventPriority='IMPORTANT'|'DECISION'|'JOURNAL';
+export function eventPriority(id:string):EventPriority{
+ if(['evt.dynamic.npc-birthday','evt.dynamic.reunion','evt.dynamic.sport'].includes(id))return 'JOURNAL';
+ if(id==='evt.dynamic.funeral'||id==='evt.dynamic.wedding'||id.includes('milestone')||id.startsWith('school.')||id.startsWith('driving'))return 'IMPORTANT';
+ return 'DECISION';
+}
