@@ -1,0 +1,17 @@
+import {describe,it,expect} from 'vitest';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
+import {THAI_PROVINCES} from '../src/content/provinces.ts';
+import {socialAction} from '../src/domain/socialLife.ts';
+import {isPersonalContact,mayAskDate} from '../src/domain/friendship.ts';
+import type {GameState,GameCommand,RelationshipEdge} from '../src/domain/types.ts';
+import {RelationshipsPanel} from '../src/ui/components/RelationshipsPanel.tsx';
+const make=(seed='peer-test')=>{const s=createNewHardcoreLife({seed,provinces:THAI_PROVINCES});s.simulationMonth=s.player.birthMonth+240;const p:RelationshipEdge={personId:'test-peer',name:'คนรู้จักทดสอบ',relation:'COLLEAGUE',contextRole:'COWORKER',contextId:'test-work',ageMonths:240,alive:true,gender:'FEMALE',affinity:35,memories:[],health:80};s.social.relationships.push(p);return {s,p}};
+const run=(s:GameState,p:RelationshipEdge,action:Extract<GameCommand,{type:'SOCIAL_ACTION'}>['action'])=>socialAction(s,{type:'SOCIAL_ACTION',action,commandId:'test-'+action+'-'+s.simulationMonth,actorId:s.playerId,expectedRevision:s.revision,targetId:p.personId});
+describe('context friendship and dating',()=>{
+ it('hides unconfirmed peers from personal relationships but shows them in their context',()=>{const {s,p}=make();expect(isPersonalContact(p)).toBe(false);const render=(personIds?:string[])=>renderToStaticMarkup(<RelationshipsPanel state={s} busy={false} onAction={()=>{}} personIds={personIds}/>);expect(render()).not.toContain(p.name);expect(render([p.personId])).toContain(p.name);p.friendshipConfirmed=true;p.relation='FRIEND';expect(render()).toContain(p.name);});
+ it('keeps pets in family and deceased contacts last',()=>{const {s,p}=make();p.alive=false;const pet:RelationshipEdge={personId:'pet-test',name:'มะลิทดสอบ',relation:'PET',species:'CAT',ageMonths:12,alive:true,affinity:50,memories:[],health:80};s.social.relationships.push(pet);const html=renderToStaticMarkup(<RelationshipsPanel state={s} busy={false} onAction={()=>{}}/>);expect(html.indexOf(pet.name)).toBeGreaterThan(html.indexOf('ครอบครัว'));expect(html.indexOf(pet.name)).toBeLessThan(html.indexOf('คนที่เสียชีวิตแล้ว'));expect(html.indexOf(p.name)).toBeGreaterThan(html.indexOf('คนที่เสียชีวิตแล้ว'));});
+ it('processes the friendship request and adds accepted peers without losing context',()=>{let accepted=false;for(let i=0;i<32;i++){const {s,p}=make('friend-'+i);p.affinity=95;const result=run(s,p,'BEFRIEND');expect(result.ok).toBe(true);expect(s.timeline[0].title).toBe(result.message);expect(p.lifeMemories?.[0].text).toBe(result.message);expect(run(s,p,'BEFRIEND').ok).toBe(false);if(p.friendshipConfirmed){expect(p.relation).toBe('FRIEND');expect(p.contextId).toBe('test-work');expect(isPersonalContact(p)).toBe(true);accepted=true;break;}}expect(accepted).toBe(true);});
+ it('records a low-affinity incompatible date as rejection rather than an invalid command',()=>{const {s,p}=make();s.player.datingPreference='MALE';expect(mayAskDate(s,p)).toBe(true);const result=run(s,p,'DATE');expect(result.ok).toBe(true);expect(result.message).toContain('ปฏิเสธ');expect(s.timeline[0].title).toBe(result.message);expect(p.relation).toBe('COLLEAGUE');expect(run(s,p,'DATE').ok).toBe(false);});
+ it('prevents adult-minor and teacher invitations',()=>{const {s,p}=make();p.ageMonths=180;expect(run(s,p,'DATE').ok).toBe(false);p.ageMonths=240;p.contextRole='TEACHER';expect(run(s,p,'DATE').ok).toBe(false);expect(run(s,p,'BEFRIEND').ok).toBe(false);});
+});

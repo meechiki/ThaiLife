@@ -346,6 +346,7 @@ export interface RelationshipEdge {
   gifts?:OwnedAsset[];
   occupation?: string;
   contextId?:string;
+  friendshipConfirmed?:boolean;
   contextRole?:'CLASSMATE'|'TEACHER'|'COWORKER'|'BOSS';
   looks?:number;
   smarts?:number;
@@ -586,7 +587,7 @@ export type GameCommand =
   | { type:'MARKET_TRADE'; commandId:string; actorId:string; expectedRevision:number; action:'BUY'|'SELL'; targetId:string;units:number }
   | { type:'CREATOR_ACTION'; commandId:string; actorId:string; expectedRevision:number; platform:string; action:'CREATE'|'POST'|'SPONSOR'|'REPLY'|'VERIFY'|'DEACTIVATE';topic?:string }
   | { type:'LIFE_ACTION'; commandId:string;actorId:string;expectedRevision:number;action:string;targetId?:string }
-  | { type:'SOCIAL_ACTION'; commandId:string; actorId:string; expectedRevision:number; action:'MEET'|'ADOPT'|'DATE'|'MARRY'|'BREAKUP'|'CHILD';targetId?:string }
+  | { type:'SOCIAL_ACTION'; commandId:string; actorId:string; expectedRevision:number; action:'MEET'|'BEFRIEND'|'ADOPT'|'DATE'|'MARRY'|'BREAKUP'|'CHILD';targetId?:string }
   | { type:'BANK_TRANSFER'; commandId:string; actorId:string; expectedRevision:number; direction:'DEPOSIT'|'WITHDRAW'; amountSatang:number }
   | { type: 'ADVANCE_MONTH'; commandId: string; actorId: string; expectedRevision: number }
   | { type: 'ADVANCE_YEAR'; commandId: string; actorId: string; expectedRevision: number }

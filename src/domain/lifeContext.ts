@@ -1,3 +1,5 @@
+import {isPersonalContact} from './friendship.ts';
+import {rememberNpc} from './dynamicLife.ts';
 import {npcFullName} from './thaiNames.ts';
 import {receiveNpcAid} from './npcFinance.ts';
 import {canDate} from './familyLife.ts';
@@ -55,7 +57,14 @@ export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boole
  case 'HR':if(!job||!r||r.contextId!==contextKey(s,false))return bad('ไม่พบเพื่อนร่วมงานปัจจุบัน');bond(-4);delta('stress',-5);msg='ขอคำปรึกษาฝ่ายบุคคลเรื่อง '+r.name;break;
  case 'RETIRE':if(age<55||!j)return bad('ยังไม่ถึงวัยเกษียณงานเอกชน');s.player.workHistory.push({title:j.careerId,organization:j.companyName,startedMonth:j.startedMonth,endedMonth:s.simulationMonth,endReason:'RETIRED'});s.player.employment=undefined;msg='เกษียณจากงาน';break;
  case 'CAREER_PRACTICE':if(!job)return bad('ไม่มีงาน');job.performanceScore=clampStat(job.performanceScore+5);delta('stress',3);msg='ฝึกทักษะเฉพาะงานและเพิ่มผลงาน';break;
- case 'ALL_TIME':for(const n of s.social.relationships.filter(n=>n.alive)){n.affinity=Math.min(100,n.affinity+2);n.memories.unshift('ใช้เวลาร่วมกัน');}delta('happiness',3);msg='ใช้เวลากับคนใกล้ชิด';break;
+ case 'ALL_TIME':for(const n of s.social.relationships.filter(n=>n.alive&&isPersonalContact(n))){n.affinity=Math.min(100,n.affinity+2);n.memories.unshift('ใช้เวลาร่วมกัน');}delta('happiness',3);msg='ใช้เวลากับคนใกล้ชิด';break;
+ case 'PRANK':case 'RUMOR':case 'SPEND_TIME':{
+ if(!r||!['FRIEND','COLLEAGUE'].includes(r.relation)||age<6)return bad('กิจกรรมสำหรับคนรู้จักและเพื่อน');
+ const roll=nextRng(s.rngStates.npc);s.rngStates.npc=roll.nextState;
+ if(action==='SPEND_TIME'){bond(6);delta('happiness',3);msg='ใช้เวลากับ '+r.name;}
+ else if(action==='PRANK'){const amused=roll.value<Math.max(.1,Math.min(.85,.35+r.affinity*.005));bond(amused?4:-7);msg=r.name+(amused?' ขำกับมุกแกล้งของคุณ':' ไม่ชอบที่ถูกแกล้ง');}
+ else{bond(-10);delta('stress',3);msg='ปล่อยข่าวลือเกี่ยวกับ '+r.name+' ทำให้ความสัมพันธ์แย่ลง';if(job&&r.contextId===contextKey(s,false))job.performanceScore=clampStat(job.performanceScore-3);}
+ break;}
  case 'COMPLIMENT':case 'ARGUE':case 'GIFT':case 'GIVE_MONEY':case 'MOVIE':case 'ANNIVERSARY':case 'COUNSEL':case 'ASK_BIKE':{
  if(!r||r.relation==='PET')return bad('ไม่พบคนที่เหมาะสม');
  if(['ANNIVERSARY','COUNSEL'].includes(action)&&!['PARTNER','SPOUSE'].includes(r.relation))return bad('สำหรับคู่รักเท่านั้น');
@@ -65,7 +74,7 @@ export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boole
  bond(action==='ARGUE'?-12:action==='COUNSEL'?9:action==='COMPLIMENT'?4:6);delta('happiness',action==='ARGUE'?-4:3);msg=({COMPLIMENT:'ชมเชย',ARGUE:'ทะเลาะกับ',GIFT:'ให้ของขวัญ',GIVE_MONEY:'ให้เงิน',MOVIE:'ดูหนังกับ',ANNIVERSARY:'ฉลองวันครบรอบกับ',COUNSEL:'ปรึกษาชีวิตคู่กับ'})[action]+' '+r.name;break;}
  default:return bad('ไม่พบกิจกรรม');
  }
- s.triggeredUniqueEvents.push(mark);if(r)r.memories.unshift(msg);s.timeline.unshift({id:'life-action-'+s.revision,month:s.simulationMonth,ageYears:age,type:'LIFE',title:msg,detail:''});return {ok:true,message:msg};
+ s.triggeredUniqueEvents.push(mark);if(r)rememberNpc(s,r,'INTERACTION',msg);s.timeline.unshift({id:'life-action-'+s.revision,month:s.simulationMonth,ageYears:age,type:'LIFE',title:msg,detail:''});return {ok:true,message:msg};
 }
 export function socialEncounter(s:GameState,remainingYearTicksAfter:number):PendingEventInstance|undefined{
  const age=getAgeInYears(s.simulationMonth,s.player.birthMonth),m=s.simulationMonth;
