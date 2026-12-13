@@ -163,7 +163,7 @@ export interface CareerExtras {
   workActions?:string[];
 }
 export type CareerAction = 'START_PARTTIME'|'QUIT_PARTTIME'|'ACCEPT_FREELANCE'|'ACCEPT_RECURRING'|'CANCEL_FREELANCE'|'OPEN_BUSINESS'|'CLOSE_BUSINESS'|'HIRE_MANAGER'|'FIRE_MANAGER'|'HIRE_STAFF'|'FIRE_STAFF'|'EXPAND_BRANCH'|'BUY_STOCK'|'MARKET_BUSINESS'|'WITHDRAW_PROFIT'|'FUND_BUSINESS'|'START_INTERNSHIP'|'QUIT_INTERNSHIP'|'WORK_HARD'|'REST'|'ASK_RAISE';
-export interface SchoolClubMembership {name:string;joinedMonth:number;role:'MEMBER'|'VICE'|'PRESIDENT';level:number}
+export interface SchoolClubMembership {name:string;joinedMonth:number;role:'MEMBER'|'VICE'|'PRESIDENT';level:number;lastSettledMonth?:number}
 export interface EnrollmentRecord {
   programId: string;
   enrolledMonth: number;
