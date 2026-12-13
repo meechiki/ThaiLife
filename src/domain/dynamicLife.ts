@@ -1,3 +1,4 @@
+import {ensureNpcDimensions,addNpcHistory} from './npcSociety.ts';
 import type {GameState,RelationshipEdge,NpcTrait,NpcMemory,PendingEventInstance,EventChoice} from './types.ts';
 import {hashSeed,nextRng} from './rng.ts';
 import {getAgeInYears,lifeCalendar,npcBirthdays} from './time.ts';
@@ -18,6 +19,7 @@ export function rememberNpc(s:GameState,r:RelationshipEdge,kind:NpcMemory['kind'
  r.trust=clamp((r.trust??60)+delta);
  r.lifeMemories=[{month:s.simulationMonth,kind,text},...(r.lifeMemories??[])].slice(0,24);
  r.memories=[text,...r.memories].slice(0,20);
+ addNpcHistory(s,r,['HELP','LOAN','REPAY','DEFAULT'].includes(kind)?'FINANCE':'SOCIAL',text);
 }
 const log=(s:GameState,r:RelationshipEdge,key:string,title:string,detail:string)=>s.timeline.unshift({id:'dynamic-'+s.simulationMonth+'-'+r.personId+'-'+key,month:s.simulationMonth,ageYears:age(s),type:'LIFE',title,detail});
 export function loanOutstanding(r:RelationshipEdge){return r.personalFinance?.playerLoan?.principalSatang??0;}
@@ -36,7 +38,7 @@ export function settleNpcPlayerLoans(s:GameState){
   const l=r.personalFinance?.playerLoan;if(!l||l.principalSatang<=0||!r.alive||s.simulationMonth<l.dueMonth||l.lastPaymentMonth===s.simulationMonth)continue;
   l.lastPaymentMonth=s.simulationMonth;
   const f=r.personalFinance!,trait=ensureNpcTrait(s,r),reserve=Math.max(thbToSatang(1000),Math.round(f.monthlyExpensesSatang*(trait==='CAUTIOUS'?1:.5)));
-  const amount=Math.min(l.principalSatang,Math.max(0,cash(r)-reserve));
+  const reliability=ensureNpcDimensions(s,r).responsibility;const amount=Math.min(l.principalSatang,Math.max(0,cash(r)-reserve),Math.max(0,Math.floor((cash(r)-reserve)*(reliability>=35?1:.6))));
   if(amount>0){r.savingsSatang=cash(r)-amount;l.principalSatang-=amount;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'EVENT',amountSatang:amount,sourceId:r.personId,description:r.name+' คืนเงินยืม',txSeq:111000+i});log(s,r,'repay',r.name+' คืนเงินยืม',formatThb(amount));}
   if(l.principalSatang===0){l.status='PAID';rememberNpc(s,r,'REPAY',s.simulationMonth>l.dueMonth?'คืนเงินยืมครบหลังเกินกำหนด':'คืนเงินยืมครบตามสัญญา',8);r.affinity=Math.min(100,r.affinity+4);}
   else if(l.status!=='OVERDUE'){l.status='OVERDUE';rememberNpc(s,r,'DEFAULT','ผิดนัดคืนเงินยืม',-12);r.affinity=Math.max(-100,r.affinity-5);log(s,r,'overdue',r.name+' ยังคืนเงินไม่ครบ','ยอดค้าง '+formatThb(l.principalSatang)+' · จะพยายามคืนเมื่อมีเงิน');}
