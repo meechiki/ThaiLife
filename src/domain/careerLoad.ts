@@ -1,3 +1,4 @@
+import {clubHours} from './clubs.ts';
 import {transportHours} from './worldLife.ts';
 import {routineHours} from './coreStats.ts';
 import { getAgeInYears } from './time.ts';
@@ -16,7 +17,7 @@ export function scheduleLoad(s:GameState){
  const businessHours=e.business?Math.max(3,Math.ceil(business*(e.business.branches??1)*(e.business.manager?.35:1)/(1+(e.business.employees??0)*.2))):0;
  const internship=e.internship?20:0;
  const commute=Math.round(((study?3:0)+(main?5:0)+(part?2:0))*transportHours(s)*10)/10;
- const training=routineHours(s)+(s.player.education.currentEnrollment?.club?3:0);
+ const training=routineHours(s)+clubHours(s);
  const total=study+main+part+freelance+businessHours+commute+training+internship;
  const sleep=7*(getAgeInYears(s.simulationMonth,s.player.birthMonth)<6?11:getAgeInYears(s.simulationMonth,s.player.birthMonth)<18?9:8),personal=21,freeHours=Math.max(0,168-sleep-personal-total);
  return {sleep,personal,freeHours,study,main,part,freelance,business:businessHours,training,commute,internship,total,ratio:Math.min(1,total/70),overload:Math.max(0,total-55),label:total>=70?'หนักเกินไป':total>=56?'ตารางแน่น':total>=42?'ค่อนข้างยุ่ง':total>=21?'สมดุล':'ว่างมาก'};
