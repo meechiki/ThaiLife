@@ -1,3 +1,4 @@
+import {chooseEmployer,employerName} from '../domain/macroEconomy.ts';
 import {lendToNpc,giveNpcBirthdayGift,rememberNpc} from '../domain/dynamicLife.ts';
 import {receiveNpcAid} from '../domain/npcFinance.ts';
 import {resolveDrivingEvent} from '../domain/drivingExam.ts';
@@ -535,10 +536,12 @@ function handleApplyJob(
   state.player.govService = undefined;
 
   const entryLevel = career.levels[0];
+  const employerId=chooseEmployer(state,career.sector);if(!employerId)return fail('INVALID_STATE','ไม่มีบริษัทที่เปิดรับในจังหวัดนี้');
   state.player.employment = {
+    employerId,
     careerId: career.id,
     levelIndex: 0,
-    companyName: `บริษัท ${career.sector} · ${provinceEconomy(state.player.identity.currentProvinceId).name}`,
+    companyName: employerName(employerId,career.sector,provinceEconomy(state.player.identity.currentProvinceId).name),
     monthlySalarySatang: localSalary(state,entryLevel.monthlySalarySatang),
     startedMonth: state.simulationMonth,
     performanceScore: 75,
