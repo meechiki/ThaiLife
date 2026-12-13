@@ -11,7 +11,7 @@ export const CLUBS:readonly Club[]=[
  c('บาสเกตบอล','running','กีฬา',8,3,50,350),c('วอลเลย์บอล','running','กีฬา',8,3,50,300),c('แบดมินตัน','running','กีฬา',7,3,100,400),c('เทควันโด','judo','กีฬา',7,4,150,900,.3),
  c('ดนตรี','guitar','ดนตรี'),c('กีตาร์','guitar','ดนตรี',8,3,50,400),c('กลอง','drums','ดนตรี',9,3,100,400,.45),c('เบส','bass','ดนตรี',12,3,100,400,.4),c('เปียโน','piano','ดนตรี',8,3,100,500,.4),c('ร้องเพลง','singing','ดนตรี'),c('วงดนตรี','guitar','ดนตรี',12,5,150,500,.4),
  c('วิทยาศาสตร์','science','วิชาการ',6,3,50,100,.85),c('คณิตศาสตร์','study','วิชาการ'),c('ภาษาอังกฤษ','english','วิชาการ'),
- c('เขียนโปรแกรม','programming','เทคโนโลยี',10,3,100,200,.65),c('หุ่นยนต์','programming','เทคโนโลยี',12,4,150,500,.35),c('AI','programming','เทคโนโลยี',13,3,100,200,.3),c('อีสปอร์ต','esports','เทคโนโลยี',12,4,50,100,.5),
+ c('เขียนโปรแกรม','programming','เทคโนโลยี',10,3,100,200,.65),c('หุ่นยนต์','programming','เทคโนโลยี',12,4,150,500,.35),c('AI','ai','เทคโนโลยี',13,3,100,200,.3),c('อีสปอร์ต','esports','เทคโนโลยี',12,4,50,100,.5),
  c('วาดภาพ','art','ศิลปะ',6,3,50,200),c('ถ่ายภาพ','art','ศิลปะ',10,3,100,300,.45),c('การแสดง','communication','ศิลปะ',8,3,50,150),c('เต้น','art','ศิลปะ',8,3,50,200),
  c('จิตอาสา','communication','สังคม',8,2),c('สภานักเรียน','communication','สังคม',12,3,0,0,.55),c('โต้วาที','communication','สังคม',12,3),
  c('บอร์ดเกม','study','งานอดิเรก',7,2,50,100),c('หมากรุก','study','งานอดิเรก',7,2),c('ทำอาหาร','cooking','งานอดิเรก',10,3,150,300,.45)
@@ -25,9 +25,18 @@ export function schoolClubKey(s:GameState){const e=school(s);return e?'school:'+
 export function memberships(s:GameState):SchoolClubMembership[]{const e=school(s);return e?.clubs??(e?.club?[{name:e.club,joinedMonth:e.enrolledMonth,role:'MEMBER',level:0}]:[]);}
 export function offeredClubs(s:GameState){
  const key=schoolClubKey(s);if(!key||age(s)<6)return [];
- const year=academicClubYear(s),eligible=CLUBS.filter(x=>age(s)>=x.minAge);
+ const year=academicClubYear(s),start=Math.max(year*12+4,school(s)!.enrolledMonth),eligible=CLUBS.filter(x=>Math.floor((start-s.player.birthMonth)/12)>=x.minAge);
  const sorted=eligible.map(x=>({x,score:draw(s,key+':'+year+':'+x.name)/x.rarity})).sort((a,b)=>a.score-b.score||a.x.name.localeCompare(b.x.name));
  return sorted.slice(0,Math.min(sorted.length,6+Math.floor(draw(s,key+':size:'+year)*7))).map(v=>v.x).sort((a,b)=>a.category.localeCompare(b.category,'th')||a.name.localeCompare(b.name,'th'));
+}
+export function clubPeople(s:GameState,name:string){const key='club:'+schoolClubKey(s)+':'+name;return s.social.relationships.filter(r=>r.contextId===key&&r.alive);}
+function ensureClubPeople(s:GameState,name:string){
+ const key='club:'+schoolClubKey(s)+':'+name,months=s.simulationMonth-s.player.birthMonth;
+ const names=['นที','ธันวา','ปุณณ์','กานต์','มีนา','นภา','พลอย','ข้าวฟ่าง'];
+ for(let i=0;i<3;i++){const personId=key+':'+i;if(s.social.relationships.some(r=>r.personId===personId))continue;
+ const teacher=i===2,senior=i===1;
+ s.social.relationships.push({personId,name:names[Math.floor(draw(s,personId+':name')*names.length)],relation:teacher?'COLLEAGUE':'FRIEND',ageMonths:teacher?Math.max(300,months+120):months+(senior?12:0),alive:true,affinity:teacher?45:55,memories:['รู้จักกันในชมรม'+name],health:80,contextId:key,contextRole:teacher?'TEACHER':'CLASSMATE',gender:draw(s,personId+':gender')<.5?'MALE':'FEMALE',occupation:teacher?'อาจารย์ที่ปรึกษาชมรม':senior?'รุ่นพี่ชมรม':'สมาชิกชมรม'});
+ }
 }
 export function clubHours(s:GameState){return memberships(s).reduce((n,m)=>n+(CLUBS.find(c=>c.name===m.name)?.hours??3),0);}
 export function clubFee(s:GameState,c:Club,initial=false){return Math.round(thbToSatang(initial?c.equipment:c.fee)*s.world.costOfLivingIndex/100);}
@@ -38,13 +47,13 @@ export function joinSchoolClub(s:GameState,name:string,totalLoad:number,trial=fa
  if(totalLoad+c.hours>70)return {ok:false,message:'ตารางชีวิตแน่นเกินไปสำหรับชมรมนี้'};
  if(trial){const mark='club-trial:'+schoolClubKey(s)+':'+academicClubYear(s)+':'+name;if(s.triggeredUniqueEvents.includes(mark))return {ok:false,message:'เคยทดลองชมรมนี้แล้วในปีการศึกษานี้'};s.triggeredUniqueEvents.push(mark);return {ok:true,message:'ทดลองกิจกรรมชมรม '+name+' (ยังไม่สมัครสมาชิก)'};}
  if(!pay(s,clubFee(s,c,true),name))return {ok:false,message:'เงินค่าอุปกรณ์ไม่พอหรือผู้ปกครองไม่สามารถสนับสนุนได้'};
- e.clubs=[...old,{name,joinedMonth:s.simulationMonth,role:'MEMBER',level:0}];e.club=e.clubs[0]?.name;return {ok:true,message:'เข้าชมรม'+name};
+ e.clubs=[...old,{name,joinedMonth:s.simulationMonth,role:'MEMBER',level:0}];e.club=e.clubs[0]?.name;ensureClubPeople(s,name);return {ok:true,message:'เข้าชมรม'+name};
 }
 export function leaveSchoolClub(s:GameState,name?:string){const e=school(s),old=memberships(s),target=name??old[0]?.name;if(!e||!old.some(m=>m.name===target))return false;e.clubs=old.filter(m=>m.name!==target);e.club=e.clubs[0]?.name;return true;}
 export function settleSchoolClubs(s:GameState){
  const e=school(s);if(!e)return [];
  const active:SchoolClubMembership[]=[];const xp:{skill:string;xp:number}[]=[];
- for(const m of memberships(s)){const c=CLUBS.find(c=>c.name===m.name);if(!c)continue;if(!pay(s,clubFee(s,c),c.name)){s.timeline.unshift({id:'club-pause-'+s.simulationMonth+'-'+c.name,month:s.simulationMonth,ageYears:age(s),type:'LIFE',title:'พักชมรม'+c.name,detail:'ค่าใช้จ่ายไม่พอ'});continue;}
+ for(const m of memberships(s)){const c=CLUBS.find(c=>c.name===m.name);if(!c)continue;if(m.lastSettledMonth===s.simulationMonth){active.push(m);continue;}m.lastSettledMonth=s.simulationMonth;ensureClubPeople(s,m.name);if(!pay(s,clubFee(s,c),c.name)){s.timeline.unshift({id:'club-pause-'+s.simulationMonth+'-'+c.name,month:s.simulationMonth,ageYears:age(s),type:'LIFE',title:'พักชมรม'+c.name,detail:'ค่าใช้จ่ายไม่พอ'});continue;}
  const duration=s.simulationMonth-m.joinedMonth,skill=s.player.skills[c.skill]?.level??0;
  if(duration>=24&&skill>=45&&s.player.stats.primary.discipline.base>=60)m.role='PRESIDENT';else if(duration>=12&&skill>=25)m.role='VICE';else m.role='MEMBER';
  active.push(m);xp.push({skill:c.skill,xp:Math.round(20+c.hours*5)});
