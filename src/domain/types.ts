@@ -198,6 +198,7 @@ export interface TranscriptRecord {
 export interface SpecialCareerOffer {clubId?:string;leagueId?:string;id:string;careerId:string;organization:string;mode:'SPORT'|'SOLO'|'GROUP'|'ARTIST';years:number;annualFeeSatang:number;monthlySalarySatang:number;expiresMonth:number;source:'AUDITION'|'SCOUT';score:number;}
 export interface SpecialCareerContract extends SpecialCareerOffer {signedMonth:number;endMonth:number;yearsPaid:number;}
 export interface EmploymentContract {
+  priorExperienceMonths?:number;
   specialContract?:SpecialCareerContract;
   employerId?:string;
   lastBonusYear?:number;
@@ -211,6 +212,7 @@ export interface EmploymentContract {
 }
 
 export interface WorkHistoryRecord {
+  careerId?:string;
   title: string;
   organization: string;
   startedMonth: number;
@@ -506,6 +508,7 @@ export interface EducationProgram {
 }
 
 export interface CareerLevel {
+  requiredDegreeId?:string;
   title: string;
   monthlySalarySatang: number;
   minExperienceMonths: number;

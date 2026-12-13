@@ -1,5 +1,6 @@
 import {useState} from 'react';
-import {localSalary,localOpenings,provinceEconomy} from '../../domain/economyBalance.ts';
+import {jobListings,isStateCareer,firmSalary,careerExperience} from '../../domain/jobMarket.ts';
+import {localSalary,provinceEconomy} from '../../domain/economyBalance.ts';
 import {EDUCATION_PROGRAMS} from '../../content/education.ts';
 import { sortCareers,careerMatchesStudy } from '../../domain/careerRecommendations.ts';
 import { PRIVATE_CAREERS,specialCareer } from '../../content/careers.ts';
@@ -12,7 +13,7 @@ import type { GameState } from '../../domain/types.ts';
 
 interface CareerPanelProps {
   state: GameState;
-  section?: 'current'|'government'|'private'|'special';
+  section?: 'current'|'government'|'private'|'special'|'state';
   busy?: boolean;
   onLife?:(action:string,id?:string)=>void;
   onApplyJob: (careerId: string) => void;
@@ -27,7 +28,7 @@ function PromotionProgress({title,requirements,salary}:{title:string;requirement
 }
 
 export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onTakeGovExam, onResign }: CareerPanelProps) {
-  const [query,setQuery]=useState('');const [branch,setBranch]=useState('');
+  const [query,setQuery]=useState('');const [branch,setBranch]=useState('');const [selectedJob,setSelectedJob]=useState('');
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
   const intel = getEffectiveStat(state, 'intelligence');
   const fitness = getEffectiveStat(state, 'fitness');
@@ -104,7 +105,7 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
           <p className="text-sm text-[var(--text-muted)]">ยังไม่ได้ทำงานประจำ (ต้องอายุ 18 ปีขึ้นไปจึงจะสมัครงานได้)</p>
         )}
         {govService&&nextRank&&<PromotionProgress title={nextRank.nameTh} salary={nextRank.baseSalarySatang+nextRank.allowanceSatang} requirements={[{label:'ระยะเวลาครองยศ',value:govService.monthsInRank,target:nextRank.minMonthsInRank,unit:'เดือน'},{label:'ผลงาน',value:govService.performanceScore,target:nextRank.minPerformance,unit:'คะแนน'},...(nextRank.minFitness===undefined?[]:[{label:'สมรรถภาพ',value:fitness,target:nextRank.minFitness,unit:'คะแนน'}])]}/>}
-        {employment&&career&&!employment.specialContract&&<details className="pixel-card p-2"><summary>เส้นทางเลื่อนตำแหน่งทั้งหมด</summary>{career.levels.map((l,i)=><p className="text-sm" key={i}>{i===employment.levelIndex?'▶ ':''}{l.title} · {formatThb(localSalary(state,l.monthlySalarySatang))} · อายุงาน {l.minExperienceMonths} เดือน</p>)}</details>}{employment&&career&&nextLevel&&<PromotionProgress title={nextLevel.title} salary={localSalary(state,nextLevel.monthlySalarySatang)} requirements={[{label:'อายุงาน',value:Math.max(0,state.simulationMonth-employment.startedMonth),target:nextLevel.minExperienceMonths,unit:'เดือน'},{label:'ทักษะเฉพาะทาง',value:state.player.skills[career.primarySkillId]?.level??0,target:nextLevel.minSkillLevel,unit:'ระดับ'},{label:'ผลงาน',value:employment.performanceScore,target:70,unit:'คะแนน'}]}/>}
+        {employment&&career&&!employment.specialContract&&<details className="pixel-card p-2"><summary>เส้นทางเลื่อนตำแหน่งทั้งหมด</summary>{career.levels.map((l,i)=><p className="text-sm" key={i}>{i===employment.levelIndex?'▶ ':''}{l.title} · {formatThb(localSalary(state,l.monthlySalarySatang))} · อายุงาน {l.minExperienceMonths} เดือน</p>)}</details>}{employment&&career&&nextLevel&&<PromotionProgress title={nextLevel.title} salary={firmSalary(state,nextLevel.monthlySalarySatang,employment.employerId)} requirements={[{label:'อายุงาน',value:careerExperience(state,career),target:nextLevel.minExperienceMonths,unit:'เดือน'},{label:'ทักษะเฉพาะทาง',value:state.player.skills[career.primarySkillId]?.level??0,target:nextLevel.minSkillLevel,unit:'ระดับ'},{label:'ผลงาน',value:employment.performanceScore,target:70,unit:'คะแนน'}]}/>}
         {((govService&&activeRankTree&&!nextRank)||(employment&&!employment.specialContract&&career&&!nextLevel))&&<p className="text-sm font-bold">ถึงระดับสูงสุดของสายงานปัจจุบันแล้ว</p>}
       </section>}
 
@@ -156,45 +157,19 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
       </section>}
 
       {/* Private Sector Careers */}
-      {(!section||section==='private'||section==='special')&&<section className="pixel-card p-3 sm:p-4">
-        <h2 className="text-base font-bold mb-2">{section==='special'?'อาชีพพิเศษ · สัญญากับสโมสร/ต้นสังกัด':'อาชีพทั่วไป · '+provinceEconomy(state.player.identity.currentProvinceId).name}</h2><p className="text-xs">{section==='special'?'สัญญาอาชีพพิเศษจำลอง · ใช้ทักษะ ผลงาน และการคัดเลือก':'ตำแหน่งงานเปลี่ยนทุกเดือน · ค่าจ้างตามพื้นที่'}</p>
+      {(!section||section==='private'||section==='state'||section==='special')&&<section className="pixel-card p-3 sm:p-4">
+        <h2 className="text-base font-bold mb-2">{section==='special'?'อาชีพพิเศษ · สัญญากับสโมสร/ต้นสังกัด':(section==='state'?'รัฐวิสาหกิจ':'อาชีพทั่วไป')+' · '+provinceEconomy(state.player.identity.currentProvinceId).name}</h2><p className="text-xs">{section==='special'?'สัญญาอาชีพพิเศษจำลอง · ใช้ทักษะ ผลงาน และการคัดเลือก':'ตำแหน่งงานเปลี่ยนทุกเดือน · ค่าจ้างตามพื้นที่'}</p>
         <div className="space-y-2">
           {ageYears<18&&<p className="text-sm text-[var(--text-muted)]">เปิดรับสมัครเมื่ออายุ 18 ปีขึ้นไป</p>}
-          {ageYears>=18&&<input className="w-full" aria-label="ค้นหาอาชีพ" placeholder="ค้นหาอาชีพ" value={query} onChange={e=>setQuery(e.target.value)}/>}{ageYears>=18&&sortCareers(state,PRIVATE_CAREERS).filter(c=>specialCareer(c)===(section==='special')&&c.nameTh.includes(query.trim())).map((career) => {
+          {ageYears>=18&&<input className="w-full" aria-label="ค้นหาอาชีพ" placeholder="ค้นหาอาชีพ" value={query} onChange={e=>setQuery(e.target.value)}/>}{ageYears>=18&&sortCareers(state,PRIVATE_CAREERS).filter(c=>specialCareer(c)===(section==='special')&&isStateCareer(c)===(section==='state')&&c.nameTh.includes(query.trim())).map((career) => {
             const degOk = career.requiredDegreeIds.every((r) =>
               hasEquivalentDegree(state.player.education.completedDegreeIds, r)
             )&&(!career.requiredField||state.player.education.completedDegreeIds.some(id=>EDUCATION_PROGRAMS.find(p=>p.id===id)?.field===career.requiredField));
             const skillLvl = state.player.skills[career.primarySkillId]?.level ?? 0;
             const skillOk = skillLvl >= career.minSkillLevel;
-            const openings=localOpenings(state,career);
             const licenseOk=!career.requiredLicense||state.player.licenses?.includes(career.requiredLicense);
-            const attempt='job-application:'+career.id+':'+state.simulationMonth+':'+state.player.identity.currentProvinceId;
-            const alreadyApplied=state.triggeredUniqueEvents.includes(attempt);
-            const application=state.timeline.find(t=>t.id==='job-application-'+career.id+':'+state.simulationMonth+':'+state.player.identity.currentProvinceId);
-            const disabled = busy||state.phase !== 'ACTIVE' || ageYears < 18 || !degOk || !skillOk||openings===0||!licenseOk||alreadyApplied||!!state.player.govService;
-
-            return (
-              <div
-                key={career.id}
-                className="p-2.5 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)] flex flex-wrap justify-between items-center gap-2"
-              >
-                <div>
-                  <div className="text-sm font-bold">{career.nameTh}</div>{careerMatchesStudy(state,career)&&<p className="text-xs text-[var(--accent-green)]">ตรงกับสายที่เรียน</p>}
-                  <div className="text-xs text-[var(--text-muted)]">
-                    เงินเดือนเริ่มต้น {formatThb(localSalary(state,career.levels[0].monthlySalarySatang))} · {openings>0?'เปิด '+openings+' อัตรา':'ยังไม่เปิดรับ'} · {!degOk?'วุฒิหรือสาขาไม่ตรง':skillOk ? 'ทักษะถึงเกณฑ์' : 'ต้องฝึกทักษะเพิ่มเติม'}
-                  </div>
-                </div>
-                {!licenseOk&&<p className="text-xs">ต้องมีใบอนุญาตวิชาชีพ</p>}{onLife&&<button className="pixel-btn text-xs" disabled={busy||ageYears<18||!degOk||!skillOk||!licenseOk} onClick={()=>onLife('INTERVIEW_PREP',career.id)}>เตรียมสัมภาษณ์</button>}
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => onApplyJob(career.id)}
-                  className="pixel-btn px-3 py-1.5 text-xs bg-[var(--bg-surface)]"
-                >
-                  {alreadyApplied?(application?.title.startsWith('สมัครงานผ่าน')?'ได้รับเข้าทำงาน':application?'ไม่ผ่านการคัดเลือก':'สมัครแล้วเดือนนี้'):'ยื่นสมัครงาน'}
-                </button>
-              </div>
-            );
+            const listings=jobListings(state,career),expanded=selectedJob===career.id;
+            return <div key={career.id} className="pixel-card p-2 space-y-2"><button className="menu-row w-full" onClick={()=>setSelectedJob(expanded?'':career.id)}><span className="flex-1 text-left"><strong>{career.nameTh}</strong><span className="block text-xs">{listings.length} ประกาศ · {careerMatchesStudy(state,career)?'ตรงสายเรียน · ':''}{!degOk?'วุฒิไม่ตรง':!skillOk?'ทักษะไม่ถึง':!licenseOk?'ต้องมีใบอนุญาต':'ดูตำแหน่งที่เปิดรับ'}</span></span>›</button>{expanded&&<><p className="text-xs">ประสบการณ์สายงาน {careerExperience(state,career)} เดือน</p>{onLife&&<button className="pixel-btn text-xs" disabled={busy||!degOk||!skillOk||!licenseOk} onClick={()=>onLife('INTERVIEW_PREP',career.id)}>เตรียมสัมภาษณ์</button>}{!listings.length&&<p className="text-xs">เดือนนี้ยังไม่เปิดรับ</p>}{listings.map(l=>{const mark='job-application:'+career.id+':'+state.simulationMonth+':'+state.player.identity.currentProvinceId+':'+l.id+':'+l.levelIndex;const applied=state.triggeredUniqueEvents.includes(mark);return <div key={l.id+':'+l.levelIndex} className="pixel-card p-2 flex flex-wrap gap-2 items-center"><div className="flex-1 min-w-0"><strong>{l.name}</strong><p>{career.levels[l.levelIndex].title}</p><p className="text-xs">{l.size} · {formatThb(l.salary)}/เดือน</p><p className="text-xs">อายุงาน {career.levels[l.levelIndex].minExperienceMonths} เดือน · ทักษะ {career.levels[l.levelIndex].minSkillLevel}+{career.levels[l.levelIndex].requiredDegreeId?' · ต้องมีวุฒิเฉพาะทาง':''}</p></div><button className="pixel-btn text-xs" disabled={busy||!degOk||!licenseOk||!l.eligible||applied||!!govService||!!employment?.specialContract} onClick={()=>onApplyJob(career.id+'|'+l.id+'|'+l.levelIndex)}>{applied?'สมัครแล้ว':l.eligible?'สมัคร':'ยังไม่ถึงเกณฑ์'}</button></div>})}<details><summary className="text-xs">เส้นทางเลื่อนตำแหน่ง</summary>{career.levels.map((l,i)=><p className="text-xs" key={i}>{l.title} · {formatThb(l.monthlySalarySatang)}</p>)}</details></>}</div>;
           })}
         </div>
       </section>}

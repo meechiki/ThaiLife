@@ -1,6 +1,7 @@
 import {advanceNpcSocialNetwork,recordNpcTransitions} from '../domain/npcSociety.ts';
 import {eventPriority} from '../domain/eventPacing.ts';
 import {advanceMacroEconomy,employerStatus,employerBonus} from '../domain/macroEconomy.ts';
+import {firmSalary} from '../domain/jobMarket.ts';
 import {dynamicLifeEvent,settleNpcPlayerLoans} from '../domain/dynamicLife.ts';
 import {advanceNpcFinances,npcFinancialRequest} from '../domain/npcFinance.ts';
 import {advanceAnnualEconomy} from '../domain/annualEconomy.ts';
@@ -17,7 +18,7 @@ import {assessTerm,openIssues} from '../domain/academic.ts';
 import {settleSchoolClubs,clubInvitation,clubSkill} from '../domain/clubs.ts';
 import {settleRent} from '../domain/housing.ts';
 import {monthlyLivingCosts} from '../domain/livingCosts.ts';
-import {routineMonthlyCost,routineMinutes,careRoutine,localSalary} from '../domain/economyBalance.ts';
+import {routineMonthlyCost,routineMinutes,careRoutine} from '../domain/economyBalance.ts';
 import {ownsInstrumentFor,takeHomePracticeXp} from '../domain/instrumentPractice.ts';
 import {ensureContextPeople,socialEncounter} from '../domain/lifeContext.ts';
 import {maintainAssets} from '../domain/assetCredit.ts';
@@ -399,13 +400,13 @@ export function advanceSingleMonth(
     else if (career) {
       const nextLvl = career.levels[emp.levelIndex + 1];
       const skillLvl = state.player.skills[career.primarySkillId]?.level ?? 0;
-      const expMonths = nextMonth - emp.startedMonth;
-      if (nextLvl && expMonths >= nextLvl.minExperienceMonths && skillLvl >= nextLvl.minSkillLevel && emp.performanceScore >= 70) {
+      const expMonths = nextMonth - emp.startedMonth+(emp.priorExperienceMonths??0);
+      if (nextLvl && expMonths >= nextLvl.minExperienceMonths && skillLvl >= nextLvl.minSkillLevel && emp.performanceScore >= 70 && (!nextLvl.requiredDegreeId||state.player.education.completedDegreeIds.includes(nextLvl.requiredDegreeId))) {
         const review=nextRng(state.rngStates.npc);state.rngStates.npc=review.nextState;
         if(review.value < Math.min(.95,.25+(emp.performanceScore-70)*.025)) {
         const oldTitle=career.levels[emp.levelIndex].title,oldPay=emp.monthlySalarySatang;
         emp.levelIndex += 1;
-        emp.monthlySalarySatang = localSalary(state,nextLvl.monthlySalarySatang);
+        emp.monthlySalarySatang = firmSalary(state,nextLvl.monthlySalarySatang,emp.employerId);
         state.timeline = appendTimeline(state.timeline, {
           month: nextMonth,
           ageYears,

@@ -1,6 +1,7 @@
 import {joinSchoolClub} from '../domain/clubs.ts';
 import {commandAgeAllowed,commandAgeRange} from '../domain/ageGates.ts';
-import {chooseEmployer,employerName} from '../domain/macroEconomy.ts';
+import {chooseEmployer,employerName,employerStatus} from '../domain/macroEconomy.ts';
+import {jobListings,firmSalary,careerExperience,levelEligible,isStateCareer} from '../domain/jobMarket.ts';
 import {lendToNpc,giveNpcBirthdayGift,rememberNpc} from '../domain/dynamicLife.ts';
 import {receiveNpcAid} from '../domain/npcFinance.ts';
 import {resolveDrivingEvent} from '../domain/drivingExam.ts';
@@ -465,6 +466,7 @@ function handleEnrollEducation(
     return fail('INVALID_STATE', 'หลักสูตรนี้ไม่รองรับการกู้ กยศ.');
   }
 
+  if(prog.id==='edu.surgery_residency'&&(!currentState.player.licenses?.includes('doctor')||currentState.player.employment?.careerId!=='career.physician_surgeon'||currentState.player.employment.levelIndex<2))return fail('MISSING_PREREQUISITE','ต้องมีใบอนุญาตแพทย์และเป็นแพทย์ประจำบ้านก่อนฝึกอบรมศัลยศาสตร์');
   const funding = command.useStudentLoan ? 'LOAN' : command.fundingSource ?? (ageYears < 18 ? 'FAMILY' : 'SELF');
   if (funding==='FAMILY' && !householdCanFund(currentState,prog.monthlyTuitionSatang)) return fail('INSUFFICIENT_FUNDS','ครอบครัวไม่สามารถสนับสนุนค่าเรียนหลักสูตรนี้ได้');
   if (funding==='SCHOLARSHIP' && intel < 65) return fail('MISSING_PREREQUISITE','ยังไม่ผ่านเกณฑ์ทุนเรียนดี');
@@ -493,7 +495,8 @@ function handleApplyJob(
   }
 
   if(currentState.player.govService)return fail('INVALID_STATE','ต้องลาออกจากราชการก่อนสมัครงานเอกชน');
-  const career = PRIVATE_CAREERS.find((c) => c.id === command.careerId);
+  const [careerId,firmId,levelText,...extra]=command.careerId.split('|');const levelIndex=levelText===undefined?0:Number(levelText);if(extra.length||!Number.isInteger(levelIndex)||levelIndex<0)return fail('INVALID_STATE','ตำแหน่งไม่ถูกต้อง');
+  const career = PRIVATE_CAREERS.find((c) => c.id === careerId);
   if (!career) return fail('NOT_FOUND', 'ไม่พบตำแหน่งงานที่เลือก');
   if(specialCareer(career))return fail('INVALID_STATE','กรุณาคัดตัวและเซ็นสัญญาที่อาชีพพิเศษ');
   if(currentState.player.employment?.specialContract)return fail('INVALID_STATE','กรุณาจัดการสัญญาอาชีพพิเศษก่อนเปลี่ยนงาน');
@@ -512,8 +515,12 @@ function handleApplyJob(
   }
 
   const openings=localOpenings(currentState,career);
+  const listing=firmId?jobListings(currentState,career).find(l=>l.id===firmId&&l.levelIndex===levelIndex):isStateCareer(career)?jobListings(currentState,career).find(l=>l.levelIndex===levelIndex):undefined;
+  if((firmId||isStateCareer(career))&&!listing)return fail('INVALID_STATE','ประกาศนี้หมดอายุหรือยังไม่เปิดรับ');
+  if(!levelEligible(currentState,career,levelIndex))return fail('MISSING_PREREQUISITE','ประสบการณ์ ทักษะ หรือวุฒิยังไม่ถึงระดับตำแหน่ง');
+  const previousExperience=careerExperience(currentState,career);
   if(openings===0)return fail('INVALID_STATE','เดือนนี้ไม่มีตำแหน่งงานนี้ในจังหวัด');
-  const attempt='job-application:'+career.id+':'+currentState.simulationMonth+':'+currentState.player.identity.currentProvinceId;
+  const attempt='job-application:'+career.id+':'+currentState.simulationMonth+':'+currentState.player.identity.currentProvinceId+(firmId?':'+firmId+':'+levelIndex:'');
   if(currentState.triggeredUniqueEvents.includes(attempt))return fail('INVALID_STATE','เดือนนี้สมัครตำแหน่งนี้แล้ว');
   const state = structuredClone(currentState);
   state.triggeredUniqueEvents.push(attempt);
@@ -524,10 +531,10 @@ function handleApplyJob(
   const comm = getEffectiveStat(state, 'communication');
   const intel = getEffectiveStat(state, 'intelligence');
   const looks=career.appearanceWeight??0;
-  const playerScore = skillLvl * (0.6-looks) + comm * 0.25 + intel * 0.15 + getEffectiveStat(state,'appearance')*looks + roll.value * 20 + portfolioBonus(state,career.primarySkillId) + internationalCareerBonus(state.player.education.completedDegreeIds) + Math.min(5,(state.player.careerExtras?.internshipCompleted??0)*3)+(state.player.interviewPrep?.careerId===career.id&&state.player.interviewPrep.month===state.simulationMonth?state.player.interviewPrep.bonus:0);
+  const playerScore = skillLvl * (0.6-looks) + comm * 0.25 + intel * 0.15 + getEffectiveStat(state,'appearance')*looks + roll.value * 20 + portfolioBonus(state,career.primarySkillId) + internationalCareerBonus(state.player.education.completedDegreeIds) + Math.min(5,(state.player.careerExtras?.internshipCompleted??0)*3) + Math.min(12,previousExperience/12)+(state.player.interviewPrep?.careerId===career.id&&state.player.interviewPrep.month===state.simulationMonth?state.player.interviewPrep.bonus:0);
   const marketDifficulty = 45 + state.world.unemploymentRate * 400 - Math.min(8,Math.log2(openings+1)*3);
 
-  const applicationId='job-application-'+career.id+':'+state.simulationMonth+':'+state.player.identity.currentProvinceId;
+  const applicationId=attempt.replace('job-application:','job-application-');
   const accepted=playerScore>=marketDifficulty;
   const beforeHappiness=getEffectiveStat(state,'happiness');
   state.player=applyStatDelta(state,'happiness',accepted?5:-3).player;
@@ -544,6 +551,7 @@ function handleApplyJob(
   // Record previous job if switching
   if (state.player.employment) {
     state.player.workHistory.push({
+      careerId:state.player.employment.careerId,
       title: state.player.employment.careerId,
       organization: state.player.employment.companyName,
       startedMonth: state.player.employment.startedMonth,
@@ -553,14 +561,15 @@ function handleApplyJob(
   }
   state.player.govService = undefined;
 
-  const entryLevel = career.levels[0];
-  const employerId=chooseEmployer(state,career.sector);if(!employerId)return fail('INVALID_STATE','ไม่มีบริษัทที่เปิดรับในจังหวัดนี้');
+  const entryLevel = career.levels[levelIndex];
+  const employerId=listing?.id??chooseEmployer(state,career.sector);if(!employerId)return fail('INVALID_STATE','ไม่มีบริษัทที่เปิดรับในจังหวัดนี้');employerStatus(state,employerId,true);
   state.player.employment = {
     employerId,
     careerId: career.id,
-    levelIndex: 0,
-    companyName: employerName(employerId,career.sector,provinceEconomy(state.player.identity.currentProvinceId).name),
-    monthlySalarySatang: localSalary(state,entryLevel.monthlySalarySatang),
+    levelIndex,
+    priorExperienceMonths:previousExperience,
+    companyName: listing?.name??employerName(employerId,career.sector,provinceEconomy(state.player.identity.currentProvinceId).name),
+    monthlySalarySatang: firmSalary(state,entryLevel.monthlySalarySatang,employerId),
     startedMonth: state.simulationMonth,
     performanceScore: 75,
   };
@@ -570,7 +579,7 @@ function handleApplyJob(
     ageYears,
     type: 'CAREER',
     title: `สมัครงานผ่าน: ${entryLevel.title}`,
-    detail: `${career.nameTh} · ได้รับเข้าทำงานที่ ${state.player.employment.companyName} เงินเดือน ${formatThb(localSalary(state,entryLevel.monthlySalarySatang))} · ${mood}`,
+    detail: `${career.nameTh} · ได้รับเข้าทำงานที่ ${state.player.employment.companyName} เงินเดือน ${formatThb(state.player.employment.monthlySalarySatang)} · ${mood}`,
   });
   state.revision += 1;
 
