@@ -1,3 +1,4 @@
+import {joinSchoolClub} from '../domain/clubs.ts';
 import {commandAgeAllowed,commandAgeRange} from '../domain/ageGates.ts';
 import {chooseEmployer,employerName} from '../domain/macroEconomy.ts';
 import {lendToNpc,giveNpcBirthdayGift,rememberNpc} from '../domain/dynamicLife.ts';
@@ -195,6 +196,7 @@ function handleResolveEventChoice(
   let state = structuredClone(currentState);
   const driving=resolveDrivingEvent(state,pending,choice.id);
   const eff = driving?{...choice.effects,logText:driving.message}:choice.effects;
+  if(eff.clubAction){const result=joinSchoolClub(state,eff.clubAction.name,scheduleLoad(state).total,eff.clubAction.trial);if(!result.ok)return fail('INVALID_STATE',result.message);}
   if(eff.npcLoan&&!lendToNpc(state,eff.npcLoan.personId,eff.npcLoan.amountSatang))return fail('INVALID_STATE','ไม่สามารถให้ยืมเงินตามเงื่อนไขได้');
   if(eff.npcGift&&!giveNpcBirthdayGift(state,eff.npcGift.personId,eff.npcGift.amountSatang,eff.npcGift.fromHousehold))return fail('INVALID_STATE','เงินของผู้ให้ของขวัญไม่เพียงพอ');
   if(eff.npcMemory){const person=state.social.relationships.find(r=>r.alive&&r.personId===eff.npcMemory!.personId);if(person)rememberNpc(state,person,eff.npcMemory.kind,eff.npcMemory.text,eff.npcMemory.trustDelta);}

@@ -14,7 +14,7 @@ import {settleInsurance,updateHealthRisks} from '../domain/lifeServices.ts';
 import {advanceFamilyLife} from '../domain/familyLife.ts';
 import {randomEventAllowed,eventWeight,meaningfulChoice} from '../domain/eventPacing.ts';
 import {assessTerm,openIssues} from '../domain/academic.ts';
-import {clubSkill} from '../domain/clubs.ts';
+import {settleSchoolClubs,clubInvitation,clubSkill} from '../domain/clubs.ts';
 import {settleRent} from '../domain/housing.ts';
 import {monthlyLivingCosts} from '../domain/livingCosts.ts';
 import {routineMonthlyCost,routineMinutes,careRoutine,localSalary} from '../domain/economyBalance.ts';
@@ -177,7 +177,7 @@ export function advanceSingleMonth(
   advanceNpcSocialNetwork(state);
   settleLegal(state);
   advanceAssets(state);
-  const club=clubSkill(state.player.education.currentEnrollment?.club);if(club)state=addSkillXp(state,club,35);
+  for(const practice of settleSchoolClubs(state))state=addSkillXp(state,practice.skill,practice.xp);
   maintainAssets(state);
   settleRent(state);
   settleInsurance(state);
@@ -589,7 +589,7 @@ export function advanceSingleMonth(
 
   // Step 5: Select & Queue Event (deterministic priority + id sort, seeded selection)
   ensureContextPeople(state);
-  const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??dynamicLifeEvent(state,remainingYearTicksAfter)??npcFinancialRequest(state,remainingYearTicksAfter)??npcInvitation(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
+  const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??dynamicLifeEvent(state,remainingYearTicksAfter)??clubInvitation(state,remainingYearTicksAfter)??npcFinancialRequest(state,remainingYearTicksAfter)??npcInvitation(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
   if(school&&eventPriority(school.eventId)==='JOURNAL'){state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EVENT',title:school.title,detail:school.description+' · บันทึกเหตุการณ์ทั่วไป (ไม่มีผลค่าใช้จ่ายหรือการตัดสินใจอัตโนมัติ)'});}
   else if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
   const eventRoll = nextRng(state.rngStates.event);
@@ -639,6 +639,8 @@ export function advanceSingleMonth(
 export function eligibleContext(s:GameState,e:EventDefinition){
  const alive=s.social.relationships.filter(r=>r.alive),p=s.player;
  if(e.targetRole&&!eventTarget(s,e))return false;
+ if(e.id==='evt.v3.school_club')return false; // replaced by contextual club invitations
+ if(e.id==='evt.chain_science_1'&&clubSkill(s.player.education.currentEnrollment?.club)!=='skill.science'&&(s.player.skills['skill.science']?.level??0)<15)return false;
  if(e.id==='evt.v4.routine_overload'&&scheduleLoad(s).total<56)return false;
  if(e.id==='evt.traffic_fine'&&(transportMode(s).mode!=='OWN'||!s.player.licenses?.includes('driver')))return false;
  if(e.id==='evt.chain_crossroad_1'&&!s.player.employment?.careerId.includes('software'))return false;

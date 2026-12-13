@@ -85,10 +85,10 @@ export function dynamicLifeEvent(s:GameState,remainingYearTicksAfter?:number):Pe
  const wedding=close.find(r=>r.familyPartnerSince===m&&r.familyPartnerId&&s.timeline.some(t=>t.month===m&&t.title.includes('แต่งงาน')&&t.title.includes(r.name)));
  if(wedding)return event(s,'evt.dynamic.wedding','งานแต่งงานของ '+wedding.name,'ได้รับคำเชิญจากสมาชิกครอบครัว',[{id:'attend',label:'ไปร่วมแสดงความยินดี',effects:bond(wedding,'CELEBRATION','ร่วมยินดีในงานแต่งงานของ '+wedding.name)},skip],remainingYearTicksAfter);
  if(cal.birthday&&a>=6&&close.length){
-  const r=close.find(x=>x.ageMonths>=216&&x.affinity>=65);if(r&&draw(s,'birthday:'+year)<.65){
+  const donors=close.filter(x=>x.ageMonths>=216&&x.affinity>=65);const r=donors[Math.floor(draw(s,'birthday-donor:'+year)*donors.length)];const milestone=[6,10,15,18,20,25,30,40,50,60,70,80,90,100].includes(a);const last=s.eventCooldowns['evt.dynamic.birthday']??-100;if(r&&s.simulationMonth-last>=24&&draw(s,'birthday:'+year)<(milestone?.75:.24)){
    const household=parent(r),budget=household?Math.max(0,(s.social.household?.cashSatang??0)-(s.social.household?.monthlyExpensesSatang??0)*2):Math.max(0,cash(r)-(r.personalFinance?.monthlyExpensesSatang??thbToSatang(8000))*2);
-   const scale=ensureNpcTrait(s,r)==='SAVER'?.025:.05,amount=Math.min(thbToSatang(1500),Math.floor(budget*scale/100)*100);
-   return event(s,'evt.dynamic.birthday','สุขสันต์วันเกิด!','วันนี้เป็นเดือนเกิดของคุณ อายุ '+a+' ปี · '+r.name+' ชวนฉลอง',[{id:'celebrate',label:amount>=10000?'ฉลองและรับของขวัญ '+formatThb(amount):'ฉลองด้วยกัน',effects:{...bond(r,'CELEBRATION','ฉลองวันเกิดด้วยกัน'),...(amount>=10000?{npcGift:{personId:r.personId,amountSatang:amount,fromHousehold:household}}:{})}},skip],remainingYearTicksAfter);
+   const scale=ensureNpcTrait(s,r)==='SAVER'?.025:.05;const giftRoll=draw(s,'birthday-gift:'+r.personId+':'+year);const cap=Math.min(thbToSatang(a<18?1000:1500),Math.floor(budget*scale/5000)*5000);const amount=giftRoll<(milestone?.6:.35)&&cap>=10000?Math.max(5000,Math.floor(cap*(.15+draw(s,'birthday-amount:'+year)*.85)/5000)*5000):0;const plan=['กินข้าวด้วยกัน','อวยพรและใช้เวลาด้วยกัน','ฉลองเล็ก ๆ ที่บ้าน','โทรมาอวยพร'][Math.floor(draw(s,'birthday-plan:'+year)*4)];
+   return event(s,'evt.dynamic.birthday','สุขสันต์วันเกิด!','วันนี้เป็นเดือนเกิดของคุณ อายุ '+a+' ปี · '+r.name+' '+plan,[{id:'celebrate',label:amount>=5000?'รับคำอวยพรและของขวัญ '+formatThb(amount):'รับคำอวยพร',effects:{...bond(r,'CELEBRATION','ฉลองวันเกิดด้วยกัน'),...(amount>=5000?{npcGift:{personId:r.personId,amountSatang:amount,fromHousehold:household}}:{})}},skip],remainingYearTicksAfter);
   }
  }
  const sick=close.find(r=>r.personalFinance?.illness&&r.affinity>=65);

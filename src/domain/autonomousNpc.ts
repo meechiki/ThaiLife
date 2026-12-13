@@ -72,7 +72,7 @@ export function annualFamilyGift(s:GameState){
  const a=age(s),h=s.social.household;if(a<6||a>22||!h||s.simulationMonth%12!==0)return;
  const parents=s.social.relationships.filter(guardian).sort((x,y)=>y.affinity-x.affinity),p=parents[0];if(!p||p.affinity<40)return;
  const spare=Math.min(h.cashSatang-h.monthlyExpensesSatang*3,Math.floor((h.monthlyIncomeSatang-h.monthlyExpensesSatang)*.04));
- const amount=Math.min(thbToSatang(1500),Math.floor(spare/100)*100);if(amount<10000||draw(s,'gift:'+Math.floor(s.simulationMonth/12))>.45)return;
+ const year=Math.floor(s.simulationMonth/12);if(s.simulationMonth-(s.eventCooldowns['family.newyear-gift']??-100)<24||draw(s,'gift:'+year)>.35)return;const amount=Math.floor(Math.min(thbToSatang(1500),spare)*(.2+draw(s,'gift-amount:'+year)*.8)/5000)*5000;if(amount<5000)return;s.eventCooldowns['family.newyear-gift']=s.simulationMonth;
  h.cashSatang-=amount;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'ALLOWANCE',amountSatang:amount,sourceId:p.personId,description:'ของขวัญปีใหม่จากครอบครัว',txSeq:9060});memory(p,'ให้เงินของขวัญปีใหม่');log(s,'newyear-gift',p.name+' ให้ของขวัญปีใหม่',formatThb(amount));
 }
 export function npcInvitation(s:GameState,remainingYearTicksAfter?:number):PendingEventInstance|undefined{
