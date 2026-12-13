@@ -9,7 +9,7 @@ interface PixelSpriteProps {
 }
 
 /**
- * 16-bit Layered Pixel Art Character Sprite (SVG 16x16 pixel grid scaled cleanly).
+ * Layered Cozy V2 Pixel Art Character Sprite (32-unit grid).
  * Renders skin tone, hair, age posture, health mood, and uniform (Civil / Military / Police / Private).
  */
 export function PixelSprite({ state, size = 64,full=size===128 }: PixelSpriteProps) {
@@ -43,8 +43,10 @@ export function PixelSprite({ state, size = 64,full=size===128 }: PixelSpritePro
     accentColor = '#2B4C7E';
   }
 
+  const core=player.core;const bmi=core&&core.heightCm>0?core.weightKg/(core.heightCm/100)**2:21;
+  const build=ageYears<13?0:bmi>=28?2:bmi>=24?1:bmi<18.5?-1:0;
   const isDeceased = state.phase === 'DECEASED';
   const isUnwell = player.health.conditions.length > 0 || player.stats.primary.health.base < 35;
 
-  return <CozyCharacter skin={skin} hair={hair} style={player.appearance.hairStyle} shirt={shirtColor} accent={accentColor} age={ageYears} size={size} full={full} hat={hatColor??undefined} alive={!isDeceased} unwell={isUnwell} label={'ภาพตัวละคร '+player.identity.firstName}/>;
+  return <CozyCharacter skin={skin} hair={hair} style={player.appearance.hairStyle} shirt={shirtColor} accent={accentColor} age={ageYears} size={size} full={full} build={build} hat={hatColor??undefined} alive={!isDeceased} unwell={isUnwell} label={'ภาพตัวละคร '+player.identity.firstName}/>;
 }
