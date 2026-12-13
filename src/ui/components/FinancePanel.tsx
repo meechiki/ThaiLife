@@ -2,6 +2,7 @@ import {housingCost} from '../../domain/housing.ts';
 import {provinceEconomy,childPocket} from '../../domain/economyBalance.ts';
 import {LIFESTYLES} from '../../domain/coreStats.ts';
 import {assetTotal} from '../../domain/assetInventory.ts';
+import {useState} from 'react';
 import { formatThb } from '../../domain/money.ts';
 import { formatThaiDate } from '../../domain/time.ts';
 import type { GameState } from '../../domain/types.ts';
@@ -12,6 +13,13 @@ interface FinancePanelProps {
 
 export function FinancePanel({ state }: FinancePanelProps) {
   const { finance } = state;
+  const [period,setPeriod]=useState(1);
+  const entries=finance.ledger.filter(e=>e.month<=state.simulationMonth&&e.month>state.simulationMonth-period);
+  const income=entries.reduce((n,e)=>n+Math.max(0,e.amountSatang),0);
+  const expense=entries.reduce((n,e)=>n+Math.max(0,-e.amountSatang),0);
+  const groups=new Map<string,number>();
+  for(const e of entries)if(e.amountSatang<0)groups.set(e.description,(groups.get(e.description)??0)-e.amountSatang);
+  const costs=[...groups].sort((a,b)=>b[1]-a[1]);
   const province=provinceEconomy(state.player.identity.currentProvinceId),age=Math.floor((state.simulationMonth-state.player.birthMonth)/12);
   const totalDebt = finance.loans.reduce((sum, l) => sum + l.principalRemainingSatang, 0);
 
@@ -47,6 +55,18 @@ export function FinancePanel({ state }: FinancePanelProps) {
         </div>}
       </section>
 
+      <section className="pixel-card p-3 space-y-2">
+        <h2 className="font-bold">กระแสเงินสด</h2>
+        <label>ช่วงเวลา <select value={period} onChange={e=>setPeriod(Number(e.target.value))}>{[1,3,6,12].map(n=><option key={n} value={n}>{n} เดือน</option>)}</select></label>
+        <p>เงินเข้า <strong>{formatThb(income)}</strong></p>
+        <p>เงินออก <strong>{formatThb(expense)}</strong></p>
+        <p>สุทธิ <strong className={income<expense?'text-[var(--danger)]':'text-[var(--accent-green)]'}>{formatThb(income-expense)}</strong></p>
+        {finance.cashSatang<0&&<p className="text-[var(--danger)]">เงินสดติดลบ: ตรวจรายการด้านล่าง ลดรายจ่ายหรือหาทางเพิ่มรายได้</p>}
+        {income<expense&&<p className="text-sm">เงินออกมากกว่าเงินเข้าในช่วงที่เลือก</p>}
+        <h3 className="font-bold text-sm">เงินออกแยกตามรายการ</h3>
+        {costs.length?costs.map(([name,value])=><div key={name} className="text-sm"><div className="flex justify-between gap-2"><span>{name}</span><strong>{formatThb(value)}</strong></div><div className="h-2 bg-[var(--bg-surface-alt)]"><div className="h-2 bg-[var(--danger)]" style={{width:(value/expense*100)+'%'}}/></div></div>):<p className="text-sm">ไม่มีรายการเงินออกที่บันทึกไว้</p>}
+        <p className="text-xs">อิงสมุดบัญชีล่าสุดสูงสุด 300 รายการ รวมการโอนเงินและซื้อทรัพย์สิน ไม่ใช่กำไรสุทธิ และประวัติช่วงเก่าอาจไม่ครบ</p>
+      </section>
       <details className="pixel-card p-3 sm:p-4"><summary className="font-bold">เศรษฐกิจจังหวัด · {province.name}</summary>{age>=15&&<p className="text-sm">ค่าจ้างเอกชน {Math.round(province.wage*100)}% · ค่าครองชีพ {Math.round(province.cost*100)}% · ตำแหน่งงาน {province.jobs.toFixed(2)} เท่า</p>}<p className="text-sm">{age<18?'ค่าขนมต่อเดือนโดยประมาณ '+formatThb(childPocket(state))+' · ใช้จ่ายปกติ 90%':'ค่าครองชีพเต็มต่อเดือน '+formatThb(housingCost(state,Math.round(LIFESTYLES[state.player.lifestyle??'BASIC'].cost*100*province.cost*state.world.costOfLivingIndex/100)))}</p><p className="text-xs">ตัวคูณเทียบฐานสมมุติของเกม ไม่ใช่สถิติจริง</p></details>
       <details className="pixel-card p-3 sm:p-4">
         <summary className="text-base font-bold mb-2">สมุดบัญชีรายรับ-รายจ่าย (Ledger ล่าสุด)</summary>
