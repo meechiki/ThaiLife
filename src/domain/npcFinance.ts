@@ -59,14 +59,14 @@ export function npcPurchase(s:GameState,r:RelationshipEdge,a:AssetOffer):boolean
  notice(s,r,'purchase-'+a.id,(loan?'ผ่อนซื้อ ':'ซื้อ ')+a.name,formatThb(a.priceSatang)+(loan?' · ผ่อน '+formatThb(loan.paymentSatang)+'/เดือน':' · เงินสด'));
  return true;
 }
-function healthMonth(s:GameState,r:RelationshipEdge,f:NpcPersonalFinance){
+function healthMonth(s:GameState,r:RelationshipEdge,f:NpcPersonalFinance,pooled=false){
  const key=r.personId+':'+s.simulationMonth,years=r.ageMonths/12;
  if(!f.illness&&draw(s,key+':illness')<.012+Math.max(0,years-45)*.0009){
   const chronic=years>=45&&draw(s,key+':type')<.3;
   f.illness={name:chronic?'อาการเรื้อรัง (จำลอง)':'เจ็บป่วยทั่วไป',remainingMonths:chronic?6:1+Math.floor(draw(s,key+':duration')*3),monthlyCostSatang:thbToSatang(chronic?1800:500)};
   notice(s,r,'illness','เจ็บป่วย',f.illness.name);
  }
- if(f.illness){const cost=round(f.illness.monthlyCostSatang*s.world.costOfLivingIndex/100),canPay=cash(r)>=cost;if(canPay){r.savingsSatang=cash(r)-cost;f.monthlyExpensesSatang+=cost;}
+ if(f.illness){const cost=round(f.illness.monthlyCostSatang*s.world.costOfLivingIndex/100),shared=pooled&&s.social.household&&s.social.household.cashSatang>=cost,canPay=!!shared||cash(r)>=cost;if(shared){s.social.household!.cashSatang-=cost;}else if(canPay){r.savingsSatang=cash(r)-cost;f.monthlyExpensesSatang+=cost;}
   r.health=clamp((r.health??80)+(canPay?2:-3));f.illness.remainingMonths--;if(f.illness.remainingMonths<=0){if(canPay||draw(s,key+':recovery')<.6){delete f.illness;notice(s,r,'recover','อาการดีขึ้น','สิ้นสุดช่วงเจ็บป่วยจำลอง');}else f.illness.remainingMonths=1;}
  }else r.health=clamp((r.health??80)+(years<60?.4:-.3)+(draw(s,key+':health')-.5)*2);
 }
@@ -88,7 +88,7 @@ export function settleNpcMonth(s:GameState,r:RelationshipEdge,householdContribut
  for(const a of f.assets){const maintenance=round(a.valueSatang*(vehicle(a)?.0012:.00035));const paid=Math.min(cash(r),maintenance);r.savingsSatang=cash(r)-paid;f.monthlyExpensesSatang+=paid;a.condition=Math.max(0,(a.condition??100)-(paid===maintenance?.15:1));if(vehicle(a)){a.valueSatang=round(a.valueSatang*.994);a.mileage=(a.mileage??0)+(a.kind==='CAR'?600:300);}else a.valueSatang=round(a.valueSatang*Math.pow(1+(s.world.annualEconomy?.inflation??1.45)/100,1/12));}
  settleLoans(s,r,f);
  if(f.debtSatang>0){const debtPayment=Math.min(f.debtSatang,Math.max(0,cash(r)-f.monthlyExpensesSatang),round(available*.15));f.debtSatang-=debtPayment;r.savingsSatang=cash(r)-debtPayment;f.monthlyExpensesSatang+=debtPayment;}
- healthMonth(s,r,f);
+ healthMonth(s,r,f,pooled);
  if(partner(r)&&r.cohabiting&&age(s)>=18){const contribution=Math.min(cash(r),round(salary*.2),Math.max(0,available-f.monthlyExpensesSatang));if(contribution>0){r.savingsSatang=cash(r)-contribution;f.playerContributionSatang=contribution;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'LIVING',amountSatang:contribution,sourceId:r.personId,description:'เงินสมทบค่าใช้จ่ายจากคู่รัก',txSeq:98050+s.social.relationships.indexOf(r)});}}
  f.happiness=clamp(f.happiness+(f.debtSatang>0?-2:available>f.monthlyExpensesSatang?1:0)+(f.illness?-1:0));
  if(!independent||r.ageMonths<240||r.ageMonths>=780||r.ageMonths%12!==0||draw(s,r.personId+':buy:'+s.simulationMonth)>.35||f.debtSatang>0)return;
