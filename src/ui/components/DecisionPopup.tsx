@@ -26,7 +26,7 @@ export function DecisionPopup({ state, busy, onResolveChoice }: Props) {
   }, [pending?.eventInstanceId]);
   if (!pending || state.phase !== 'AWAITING_EVENT') return null;
   const important=eventPriority(pending.eventId)==='IMPORTANT'||/birthday|school-club|driving|graduat|marriage|birth|death/i.test(pending.eventId);
-  const scene=pending.milestonePreview?(pending.milestonePreview.kind==='national'?'sport':pending.milestonePreview.kind==='government'?'government':pending.milestonePreview.kind==='scholarship'?'school':'office'):pending.specialOfferPreview?(pending.specialOfferPreview.mode==='SPORT'?'sport':pending.specialOfferPreview.mode==='ARTIST'?'office':'celebration'):/school|club|graduat/i.test(pending.eventId)?'school':/birthday|marriage|birth/i.test(pending.eventId)?'celebration':/work|job|career/i.test(pending.eventId)?'office':/health|illness/i.test(pending.eventId)?'hospital':'home';
+  const scene=pending.milestonePreview?(pending.milestonePreview.kind==='national'?'sport':pending.milestonePreview.kind==='government'?'government':pending.milestonePreview.kind==='scholarship'?'school':pending.milestonePreview.kind==='award'?'celebration':'office'):pending.specialOfferPreview?(pending.specialOfferPreview.mode==='SPORT'?'sport':pending.specialOfferPreview.mode==='ARTIST'?'office':'celebration'):/school|club|graduat/i.test(pending.eventId)?'school':/birthday|marriage|birth/i.test(pending.eventId)?'celebration':/work|job|career/i.test(pending.eventId)?'office':/health|illness/i.test(pending.eventId)?'hospital':'home';
   return (
     <dialog ref={ref} className="decision-popup" aria-labelledby="decision-title"
       onCancel={e => e.preventDefault()}>

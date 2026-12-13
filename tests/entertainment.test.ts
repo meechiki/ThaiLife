@@ -1,0 +1,6 @@
+import {describe,it,expect} from 'vitest';
+import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
+import {THAI_PROVINCES} from '../src/content/provinces.ts';
+import {specialAction,activeSpecialOffers} from '../src/domain/specialCareers.ts';
+import {entertainmentAction,settleEntertainmentMonth} from '../src/domain/entertainment.ts';
+describe('entertainment careers',()=>{it('signs selected music label, forms a band and creates music royalties',()=>{const s=createNewHardcoreLife({seed:'band',provinces:THAI_PROVINCES,startingAgeYears:25});s.player.skills['skill.singing']={xp:10000,level:100};s.finance.cashSatang=10000000;s.finance.ledger=[];expect(specialAction(s,'SPECIAL_AUDITION','career.singer|moonlight').ok).toBe(true);const o=activeSpecialOffers(s)[0];expect(o.agencyId).toBe('moonlight');expect(o.mode).toBe('GROUP');expect(specialAction(s,'SPECIAL_SIGN',o.id).ok).toBe(true);expect(s.player.entertainment?.band?.members).toHaveLength(3);expect(entertainmentAction(s,'ENT_RELEASE','career.singer|single').ok).toBe(true);s.simulationMonth++;expect(settleEntertainmentMonth(s)).toBeGreaterThan(0);expect(s.player.entertainment?.works[0].streams).toBeGreaterThan(0);});});

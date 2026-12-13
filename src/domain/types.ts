@@ -121,6 +121,7 @@ export interface Person {
   employment?: EmploymentContract;
   specialSkills?:Record<string,number>;
   specialFame?:Record<string,number>;
+  entertainment?:EntertainmentRecord;
   leagueImpact?:Record<string,number>;
   leagueHistory?:{leagueId:string;clubId:string;year:number;rank:number;points:number}[];
   careerMilestones?:PendingEventInstance[];
@@ -197,7 +198,8 @@ export interface TranscriptRecord {
   graduated: boolean;
 }
 
-export interface SpecialCareerOffer {clubId?:string;leagueId?:string;id:string;careerId:string;organization:string;mode:'SPORT'|'SOLO'|'GROUP'|'ARTIST';years:number;annualFeeSatang:number;monthlySalarySatang:number;expiresMonth:number;source:'AUDITION'|'SCOUT';score:number;}
+export interface EntertainmentRecord {headshotMonth?:number;agentId?:string;fans:number;works:{id:string;careerId:string;name:string;kind:string;month:number;quality:number;streams:number;royaltiesSatang:number;chartRank?:number;paySatang:number}[];band?:{name:string;contractId:string;members:{name:string;role:string;bond:number}[]};awards:number;}
+export interface SpecialCareerOffer {agencyId?:string;clubId?:string;leagueId?:string;id:string;careerId:string;organization:string;mode:'SPORT'|'SOLO'|'GROUP'|'ARTIST';years:number;annualFeeSatang:number;monthlySalarySatang:number;expiresMonth:number;source:'AUDITION'|'SCOUT';score:number;}
 export interface SpecialCareerContract extends SpecialCareerOffer {signedMonth:number;endMonth:number;yearsPaid:number;}
 export interface EmploymentContract {
   priorExperienceMonths?:number;
@@ -432,7 +434,7 @@ export interface PendingEventInstance {
   eventInstanceId: string;
   personPreview?:RelationshipEdge;
   specialOfferPreview?:SpecialCareerOffer;
-  milestonePreview?:{kind:'promotion'|'government'|'scholarship'|'national';rows:{label:string;value:string}[]};
+  milestonePreview?:{kind:'promotion'|'government'|'scholarship'|'national'|'award';rows:{label:string;value:string}[]};
   calendarDay?:number;
   eventId: string;
   triggeredMonth: number;
