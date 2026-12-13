@@ -1,5 +1,6 @@
 import {useState} from 'react';
 import {jobListings,isStateCareer,firmSalary,careerExperience} from '../../domain/jobMarket.ts';
+import {recruitmentRoute,routeLabel,writtenPassed,recruitmentReady} from '../../domain/govRecruitment.ts';
 import {localSalary,provinceEconomy} from '../../domain/economyBalance.ts';
 import {EDUCATION_PROGRAMS} from '../../content/education.ts';
 import { sortCareers,careerMatchesStudy } from '../../domain/careerRecommendations.ts';
@@ -111,7 +112,7 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
 
       {/* Government Exams: Civil + Military + Police */}
       {(!section||section==='government')&&<section className="pixel-card p-3 sm:p-4">
-        <h2 className="text-base font-bold mb-1">สนามสอบราชการ (พลเรือน · ทหาร · ตำรวจ)</h2>
+        <h2 className="text-base font-bold mb-1">สนามสอบราชการ (พลเรือน · ทหาร · ตำรวจ)</h2><section className="pixel-card p-2 mb-2"><strong>ภาค ก (ความรู้ทั่วไป)</strong><p className="text-xs">{state.player.govGeneralPassed?'ผ่านแล้ว · ใช้ยื่นในประกาศที่กำหนดได้':'สอบปีละครั้ง · ไม่บังคับในทุกหน่วยงาน'}</p>{onLife&&!state.player.govGeneralPassed&&<button className="pixel-btn" disabled={busy||!!govService||ageYears<18||state.triggeredUniqueEvents.includes('gov-general:'+Math.floor(state.simulationMonth/12))} onClick={()=>onLife('GOV_GENERAL')}>สอบภาค ก</button>}</section>
         <p className="text-xs text-[var(--text-muted)] mb-3">
           ประกาศรับสมัครจำลองเปลี่ยนตามฤดูกาลและปี · สอบแข่งขันกับ NPC (ความฉลาด {intel}, สมรรถภาพ {fitness})
         </p>
@@ -122,7 +123,7 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
             const degOk=govExamQualified(state,exam);
             const statOk = intel >= exam.minIntelligence && fitness >= exam.minFitness;
             const attempted=state.triggeredUniqueEvents.includes('gov-exam:'+exam.id+':'+Math.floor(state.simulationMonth/12));
-            const disabled=busy||state.phase!=='ACTIVE'||!ageOk||!degOk||!statOk||attempted||!!govService;
+            const route=recruitmentRoute(exam),written=writtenPassed(state,exam),ready=recruitmentReady(state,exam);const disabled=busy||state.phase!=='ACTIVE'||!ageOk||!degOk||!statOk||attempted||!!govService||!ready;
 
             return (
               <div
@@ -136,19 +137,20 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
                     </span>
                     <span className="text-sm font-bold">{exam.agencyName}</span>
                   </div>
-                  <div className="text-xs mt-0.5">{exam.positionTitle}</div><p className="text-xs">เงินเดือนเริ่ม {formatThb(GOV_RANK_TREES[exam.rankTreeId][0].baseSalarySatang)} · {exam.requiredDegreeIds.map(id=>id==='edu.bachelor_gov'?'ปริญญาตรี':id==='edu.upper_sec'?'ม.6/เทียบเท่า':id==='edu.vocational'?'ปวช.':EDUCATION_PROGRAMS.find(p=>p.id===id)?.nameTh??id).join(' + ')} {exam.requiredField?' · '+({TECH:'เทคโนโลยี',EDUCATION:'การศึกษา',BUSINESS:'บริหาร/บัญชี',LAW:'กฎหมาย',ENGINEERING:'วิศวกรรม',SCIENCE:'วิทยาศาสตร์'}[exam.requiredField as 'TECH']??exam.requiredField):' · ทุกสาขา'}{exam.requiredLicense?' · ต้องมีใบอนุญาต':''}</p>
+                  <div className="text-xs mt-0.5">{exam.positionTitle}</div><p className="text-xs">{routeLabel(exam)} · {written?'ผ่านข้อเขียนแล้ว':route==='ABC'&&!state.player.govGeneralPassed?'ต้องผ่าน ภาค ก ก่อน':''}</p><p className="text-xs">เงินเดือนเริ่ม {formatThb(GOV_RANK_TREES[exam.rankTreeId][0].baseSalarySatang)} · {exam.requiredDegreeIds.map(id=>id==='edu.bachelor_gov'?'ปริญญาตรี':id==='edu.upper_sec'?'ม.6/เทียบเท่า':id==='edu.vocational'?'ปวช.':EDUCATION_PROGRAMS.find(p=>p.id===id)?.nameTh??id).join(' + ')} {exam.requiredField?' · '+({TECH:'เทคโนโลยี',EDUCATION:'การศึกษา',BUSINESS:'บริหาร/บัญชี',LAW:'กฎหมาย',ENGINEERING:'วิศวกรรม',SCIENCE:'วิทยาศาสตร์'}[exam.requiredField as 'TECH']??exam.requiredField):' · ทุกสาขา'}{exam.requiredLicense?' · ต้องมีใบอนุญาต':''}</p>
                   <div className="text-xs text-[var(--text-muted)]">
                     รับ {exam.openSlots} อัตรา (คู่แข่ง ~{exam.applicantPoolSize} คน) · อายุ {exam.minAgeYears}–
                     {exam.maxAgeYears} ปี · ฉลาด {exam.minIntelligence}+ · ฟิต {exam.minFitness}+
                   </div>
                 </div>
+                {onLife&&['ABC','BC'].includes(route)&&!written&&<button className="pixel-btn text-xs" disabled={busy||!ageOk||!degOk||!statOk||!!govService||route==='ABC'&&!state.player.govGeneralPassed||state.triggeredUniqueEvents.includes('gov-written:'+exam.id+':'+Math.floor(state.simulationMonth/12))} onClick={()=>onLife('GOV_WRITTEN',exam.id)}>สอบภาค ข</button>}
                 <button
                   type="button"
                   disabled={disabled}
                   onClick={() => onTakeGovExam(exam.id)}
                   className="pixel-btn px-3 py-1.5 text-xs bg-[var(--accent-green)] text-white"
                 >
-                  {attempted?'สอบแล้วปีนี้':'สมัครสอบ'}
+                  {attempted?'สอบแล้วปีนี้':route==='UNIT'?'สอบเฉพาะหน่วย':route==='INTERVIEW'?'ยื่นคัดเลือก / สัมภาษณ์':'สอบภาค ค / ประกาศผล'}
                 </button>
               </div>
             );

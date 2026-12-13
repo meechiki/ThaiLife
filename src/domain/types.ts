@@ -124,6 +124,8 @@ export interface Person {
   leagueImpact?:Record<string,number>;
   leagueHistory?:{leagueId:string;clubId:string;year:number;rank:number;points:number}[];
   careerMilestones?:PendingEventInstance[];
+  govGeneralPassed?:boolean;
+  govExamStage?:Record<string,{cycle:number;passed:boolean;score:number}>;
   nationalTeam?:Record<string,{selectedMonth:number;endMonth:number;appearances:number;medals:number}>;
   specialOffers?:SpecialCareerOffer[];
   clubExperience?:Record<string,number>;

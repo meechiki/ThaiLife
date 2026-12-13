@@ -1,0 +1,6 @@
+import {describe,it,expect} from 'vitest';
+import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
+import {THAI_PROVINCES} from '../src/content/provinces.ts';
+import {GOV_EXAMS} from '../src/content/government.ts';
+import {recruitmentRoute,recruitmentReady,governmentRecruitmentAction} from '../src/domain/govRecruitment.ts';
+describe('government routes',()=>{it('uses different stages by fictional notice',()=>{const s=createNewHardcoreLife({seed:'gov-stage',provinces:THAI_PROVINCES,startingAgeYears:25});const e=GOV_EXAMS.find(e=>e.id==='exam.civil.customs')!;expect(recruitmentRoute(e)).toBe('ABC');expect(recruitmentReady(s,e)).toBe(false);s.player.govGeneralPassed=true;expect(recruitmentReady(s,e)).toBe(false);s.player.govExamStage={[e.id]:{cycle:Math.floor(s.simulationMonth/12),passed:true,score:80}};expect(recruitmentReady(s,e)).toBe(true);expect(recruitmentRoute(GOV_EXAMS.find(e=>e.id==='exam.civil.teacher')!)).toBe('BC');expect(recruitmentReady(s,GOV_EXAMS.find(e=>e.id==='exam.civil.nurse')!)).toBe(true);expect(governmentRecruitmentAction(s,'GOV_GENERAL').ok).toBe(false);});});
