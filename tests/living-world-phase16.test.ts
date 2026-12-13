@@ -1,3 +1,4 @@
+import {auditLedger} from '../src/domain/money.ts';
 import {describe,it,expect} from 'vitest';
 import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
 import {THAI_PROVINCES} from '../src/content/provinces.ts';
@@ -16,7 +17,7 @@ const env=(globalThis as unknown as {process?:{env:Record<string,string|undefine
 const fullCount=Number(env.TL_FULL_LIVES??48),offset=Number(env.TL_LIFE_OFFSET??0);
 const make=(seed:string,startingAgeYears=0)=>createNewHardcoreLife({seed,provinces:THAI_PROVINCES,startingAgeYears});
 const check=(s:GameState)=>{
- const errors=verifyStateInvariants(s);
+ const errors=[...verifyStateInvariants(s),...auditLedger(s.finance)];
  const ids=s.social.relationships.map(r=>r.personId);
  if(new Set(ids).size!==ids.length)errors.push('duplicate NPC ID');
  if(s.social.relationships.some(r=>!Number.isInteger(r.ageMonths)||r.ageMonths<0))errors.push('invalid NPC age');
