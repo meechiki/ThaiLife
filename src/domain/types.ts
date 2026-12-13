@@ -304,6 +304,20 @@ export interface FinanceState {
   };
 }
 
+export interface NpcLoan {assetId:string;principalSatang:number;annualRate:number;paymentSatang:number;missed:number}
+export interface NpcPersonalFinance {
+  lastSettledMonth?:number;
+  monthlyExpensesSatang:number;
+  householdContributionSatang:number;
+  playerContributionSatang:number;
+  debtSatang:number;
+  assets:OwnedAsset[];
+  loans:NpcLoan[];
+  housing:'FAMILY'|'RENT'|'OWN';
+  happiness:number;
+  illness?:{name:string;remainingMonths:number;monthlyCostSatang:number};
+  lastHelpMonth?:number;
+}
 export interface RelationshipEdge {
   personId: string;
   name: string;
@@ -325,6 +339,7 @@ export interface RelationshipEdge {
   compatibility?:number;
   relationshipStartedMonth?:number;
   savingsSatang?:number;
+  personalFinance?:NpcPersonalFinance;
   monthlyIncomeSatang?: number;
   personality?: 'KIND' | 'STRICT' | 'FRUGAL' | 'SUPPORTIVE' | 'BUSY';
   health?: number;
@@ -404,6 +419,7 @@ export interface EventEffect {
   targetAffinity?:number;
   targetHealth?:number;
   targetMemory?:string;
+  npcAid?:{personId:string;amountSatang:number};
   attendanceDelta?:number;
   assetChange?:{id:string;conditionDelta:number};
   businessChange?:{stockDelta?:number;marketingDelta?:number;balanceDelta?:number};
