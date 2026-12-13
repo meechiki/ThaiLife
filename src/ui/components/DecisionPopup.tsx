@@ -22,11 +22,11 @@ export function DecisionPopup({ state, busy, onResolveChoice }: Props) {
     if (!dialog || !pending) return;
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-    const important=eventPriority(pending.eventId)==='IMPORTANT'||/birthday|school-club|driving|graduat|marriage|birth|death/i.test(pending.eventId);
-  const scene=/school|club|graduat/i.test(pending.eventId)?'school':/birthday|marriage|birth/i.test(pending.eventId)?'celebration':/work|job|career/i.test(pending.eventId)?'office':/health|illness/i.test(pending.eventId)?'hospital':'home';
   return () => { if (dialog.open) dialog.close(); };
   }, [pending?.eventInstanceId]);
   if (!pending || state.phase !== 'AWAITING_EVENT') return null;
+  const important=eventPriority(pending.eventId)==='IMPORTANT'||/birthday|school-club|driving|graduat|marriage|birth|death/i.test(pending.eventId);
+  const scene=/school|club|graduat/i.test(pending.eventId)?'school':/birthday|marriage|birth/i.test(pending.eventId)?'celebration':/work|job|career/i.test(pending.eventId)?'office':/health|illness/i.test(pending.eventId)?'hospital':'home';
   return (
     <dialog ref={ref} className="decision-popup" aria-labelledby="decision-title"
       onCancel={e => e.preventDefault()}>
