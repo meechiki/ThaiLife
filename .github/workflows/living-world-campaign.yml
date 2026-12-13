@@ -42,3 +42,34 @@ jobs:
           name: life-shard-${{ matrix.shard }}
           path: life-shard.log
           retention-days: 7
+  aggregate:
+    runs-on: ubuntu-latest
+    needs: life-shard
+    if: always()
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: life-shard-*
+          path: qa-results
+      - name: Validate 10000 nonoverlapping full-life results
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          const rows=[];
+          for(const dir of fs.readdirSync('qa-results')){
+            const file='qa-results/'+dir+'/life-shard.log';
+            if(!fs.existsSync(file))continue;
+            const raw=fs.readFileSync(file,'utf8').replace(/\x1b\[[0-9;]*m/g,'');
+            const match=raw.match(/^.*QA_LIVES (\{.*\})/m);
+            if(match){try{rows.push(JSON.parse(match[1]));}catch{}}
+          }
+          rows.sort((a,b)=>a.offset-b.offset);
+          const totals=rows.reduce((a,b)=>({lives:a.lives+b.lives,months:a.months+b.months,events:a.events+b.events,deaths:a.deaths+b.deaths,reached100:a.reached100+b.reached100}),{lives:0,months:0,events:0,deaths:0,reached100:0});
+          const policies={};
+          for(const r of rows)for(const [key,value] of Object.entries(r.policies??{})){const p=policies[key]??={lives:0,months:0,deaths:0,ageTotal:0,events:0};for(const k of Object.keys(p))p[k]+=value[k]??0;}
+          const summary={shards:rows.length,...totals,policies,offsets:rows.map(r=>r.offset)};
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,'### Full-life campaign result\n\x60\x60\x60json\n'+JSON.stringify(summary,null,2)+'\n\x60\x60\x60\n');
+          console.log('QA_TOTAL '+JSON.stringify(summary));
+          if(rows.length!==20||rows.some((r,i)=>r.offset!==i*500||r.lives!==500||r.deaths+r.reached100!==500)||totals.lives!==10000)throw Error('Incomplete or overlapping life campaign');
+          JS
