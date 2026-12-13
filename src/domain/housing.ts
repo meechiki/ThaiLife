@@ -1,5 +1,5 @@
 import type {GameState,OwnedAsset} from './types.ts';import {provinceEconomy} from './economyBalance.ts';import {getAgeInYears} from './time.ts';import {recordLedgerTransaction,thbToSatang} from './money.ts';
-export const RENT_TYPES=[{id:'ROOM',name:'ห้องเช่า',base:2500},{id:'CONDO',name:'คอนโด',base:5500},{id:'HOUSE',name:'บ้านเช่า',base:8500}] as const;
+export const RENT_TYPES=[{id:'DORM',name:'หอพักราคาประหยัด',base:1500},{id:'ROOM',name:'ห้องเช่า',base:2500},{id:'APARTMENT',name:'อพาร์ตเมนต์',base:3500},{id:'CONDO',name:'คอนโด',base:5500},{id:'TOWNHOME',name:'ทาวน์โฮมเช่า',base:7500},{id:'HOUSE',name:'บ้านเช่า',base:8500},{id:'LUXURY_CONDO',name:'คอนโดหรูเช่า',base:25000},{id:'VILLA',name:'พูลวิลล่าเช่า',base:45000}] as const;
 export function rentPrice(s:GameState,id:string){const base=RENT_TYPES.find(x=>x.id===id)?.base??2500,e=provinceEconomy(s.player.identity.currentProvinceId);return thbToSatang(Math.round(base*e.cost*s.world.costOfLivingIndex/100/100)*100);}
 export function assetProvince(a:OwnedAsset){return a.provinceId??(a.offerId==='house-bkk'||a.offerId==='condo'?'prov.bkk':a.offerId==='townhouse'?'prov.nonthaburi':undefined);}
 export function isResidence(a:OwnedAsset){return a.kind==='HOUSE'||a.kind==='CONDO';}

@@ -1,3 +1,4 @@
+import {lifestyleEffect} from './lifestyle.ts';
 import type { GameState, PrimaryStatKey, SecondaryStatKey } from './types.ts';
 
 export function getEffectiveStat(
@@ -5,7 +6,7 @@ export function getEffectiveStat(
   key: PrimaryStatKey | SecondaryStatKey
 ): number {
   const p = state.player.stats.primary[key as PrimaryStatKey];
-  if (p) return clampStat(p.base + p.modifier);
+  if (p) {const raw=clampStat(p.base+p.modifier),adjusted=clampStat(raw+lifestyleEffect(state,key));return key==='health'?raw===0?0:Math.max(1,adjusted):adjusted;}
   const s = state.player.stats.secondary[key as SecondaryStatKey];
   if (s) return clampStat(s.base + s.modifier);
   return 0;
@@ -19,6 +20,7 @@ export function clampStat(val: number): number {
 export function verifyStateInvariants(state: GameState): string[] {
   const errors: string[] = [];
 
+  if(state.player.lifestyleEffects&&Object.values(state.player.lifestyleEffects).some(v=>!Number.isInteger(v)||v< -30||v>20))errors.push('Invalid lifestyle effects');
   const ids=state.social.relationships.map(r=>r.personId);
   if(new Set(ids).size!==ids.length)errors.push('Duplicate NPC ID');
   if(state.social.relationships.some(r=>!Number.isSafeInteger(r.ageMonths)||r.ageMonths<0))errors.push('Invalid NPC age');
@@ -86,7 +88,7 @@ export function computeSimpleStateHash(state: GameState): string {
     completedDegrees: state.player.education.completedDegreeIds,
     employment: state.player.employment,
     careerExtras: state.player.careerExtras,
-    core:state.player.core,routines:state.player.routines,annualActivityCounts:state.player.annualActivityCounts,annualHomePractice:state.player.annualHomePractice,lifestyle:state.player.lifestyle,
+    core:state.player.core,routines:state.player.routines,annualActivityCounts:state.player.annualActivityCounts,annualHomePractice:state.player.annualHomePractice,lifestyle:state.player.lifestyle,lifestyleEffects:state.player.lifestyleEffects,
     govService: state.player.govService,
     pendingEventIds: state.pendingEvents.map((e) => e.eventId),
   });

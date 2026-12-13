@@ -118,6 +118,7 @@ export interface Person {
   pregnancy?:{partnerId:string;dueMonth:number;carrier:'PLAYER'|'PARTNER'};
   achievements?:{month:number;name:string;skillId:string;result:string}[];
   lifestyle?: Lifestyle;
+  lifestyleEffects?:{health:number;happiness:number;appearance:number};
   employment?: EmploymentContract;
   careerExtras?: CareerExtras;
   licenses?:string[];
@@ -148,7 +149,7 @@ export interface TrainingRoutine {activityId:string;days:number;minutes:number;f
 export interface CoreStats {
  naturalAppearance:number; cosmeticAdjustment:number; skin:number; clothing:number; hair:number;
  heightCm:number; adultHeightCm:number; weightKg:number; fatPercent:number; muscleKg?:number; flexibility:number; diet:Diet;
- learning:number; knowledge:number; analysis:number; memory:number; focus:number;
+ learning:number; knowledge:number; analysis:number; memory:number; focus:number; lastLearningMonth?:number;
 }
 export interface CareerExtras {
   partTime?: { jobId:string; startedMonth:number };
@@ -293,7 +294,7 @@ export interface LoanContract {
 export type AssetKind='VALUABLE'|'HOUSE'|'CONDO'|'LAND'|'CAR'|'MOTORCYCLE'|'BICYCLE'|'BOAT'|'PLANE'|'HELICOPTER';
 export interface OwnedAsset {id:string;offerId:string;kind:AssetKind;name:string;detail:string;icon:string;valueSatang:number;acquiredMonth:number;provinceId?:string;rentedOut?:boolean;condition?:number;mileage?:number;modelYear?:number;source:'PURCHASE'|'GIFT'}
 export interface FinanceState {
-  housing?:{mode:'FAMILY'|'RENT'|'OWN'|'SHELTER';assetId?:string;rentType?:'ROOM'|'CONDO'|'HOUSE'};
+  housing?:{mode:'FAMILY'|'RENT'|'OWN'|'SHELTER';assetId?:string;rentType?:'DORM'|'ROOM'|'APARTMENT'|'CONDO'|'TOWNHOME'|'HOUSE'|'LUXURY_CONDO'|'VILLA'};
   insurance?:{health?:boolean;vehicleIds?:string[];propertyIds?:string[]};
   assets?: OwnedAsset[];
   holdings?: Record<string,number>;

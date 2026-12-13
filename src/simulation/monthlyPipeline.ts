@@ -1,3 +1,4 @@
+import {advanceLifestyle,lifestyleJournal} from '../domain/lifestyle.ts';
 import {advanceNpcSocialNetwork,recordNpcTransitions} from '../domain/npcSociety.ts';
 import {eventPriority} from '../domain/eventPacing.ts';
 import {advanceMacroEconomy,employerStatus,employerBonus} from '../domain/macroEconomy.ts';
@@ -516,6 +517,8 @@ export function advanceSingleMonth(
     }
   }
 
+  advanceLifestyle(state);
+  lifestyleJournal(state);
   // Step 4d: Health, Fatigue recovery, Conditions & Mortality check
   state.player.health.fatigue = Math.max(0, state.player.health.fatigue - (scheduleLoad(state).overload>0?8:25));
   state.player.stats.primary.energy.base = 100;
@@ -548,8 +551,8 @@ export function advanceSingleMonth(
 
   // Ordinary recovery for manageable schedules; sustained overload is not a free income multiplier.
   const load=scheduleLoad(state),stress=getEffectiveStat(state,'stress');
-  if(load.total<=55&&state.finance.cashSatang>=0){state=applyStatDelta(state,'stress',-2);if(nextMonth%3===0&&stress<65&&getEffectiveStat(state,'health')<75&&!state.player.health.conditions.some(c=>c.chronic))state=applyStatDelta(state,'health',1);}
-  else if(load.total>70){state=applyStatDelta(state,'stress',2);if(stress>=85&&nextMonth%3===0&&getEffectiveStat(state,'health')>25)state=applyStatDelta(state,'health',-1);}
+  if(load.overload===0&&state.finance.cashSatang>=0){state=applyStatDelta(state,'stress',-2);if(nextMonth%3===0&&stress<65&&getEffectiveStat(state,'health')<75&&!state.player.health.conditions.some(c=>c.chronic))state=applyStatDelta(state,'health',1);}
+  else if(load.overload>15){state=applyStatDelta(state,'stress',2);if(stress>=85&&nextMonth%3===0&&getEffectiveStat(state,'health')>25)state=applyStatDelta(state,'health',-1);}
   // Age-related health & mortality
   if (ageYears >= 55 && cal.monthIndex === 0) {
     state = applyStatDelta(state, 'health', -2);

@@ -1,3 +1,4 @@
+import {currentHouseholdTier} from '../domain/autonomousNpc.ts';
 import {businessCostFactor,macroIndex,regionalFactors} from '../domain/macroEconomy.ts';
 import {partTimeMonthly,provinceEconomy} from '../domain/economyBalance.ts';
 import { BUSINESSES,FREELANCE,PART_TIME,MANAGER_MONTHLY_COST } from '../content/careerExtras.ts';
@@ -22,8 +23,8 @@ export function settleCareerMonth(s:GameState,events:DomainEvent[]){
   s.player.stats.primary.stress.base=clampStat(s.player.stats.primary.stress.base+penalty);
   s.player.stats.primary.happiness.base=clampStat(s.player.stats.primary.happiness.base-Math.ceil(penalty/3));
   s.player.health.fatigue=clampStat(s.player.health.fatigue+penalty*2);
-  if(load.total>=70)s.player.stats.primary.health.base=clampStat(s.player.stats.primary.health.base-1);
-  if(s.player.education.currentEnrollment)s.player.education.currentEnrollment.attendance=clampStat(s.player.education.currentEnrollment.attendance-Math.ceil(penalty/3));
+  if(load.overload>=15)s.player.stats.primary.health.base=clampStat(s.player.stats.primary.health.base-1);
+  if(s.player.education.currentEnrollment){const study=s.player.education.currentEnrollment;study.attendance=clampStat(study.attendance-Math.ceil(penalty/3));if(load.part>0)study.gpa=Math.max(0,study.gpa-Math.min(.08,penalty*.005));}
   const work=s.player.govService??s.player.employment;if(work)work.performanceScore=clampStat(work.performanceScore-penalty);
  }else{
   s.player.stats.primary.stress.base=clampStat(s.player.stats.primary.stress.base-3);
@@ -46,7 +47,8 @@ export function settleCareerMonth(s:GameState,events:DomainEvent[]){
    // Both age bands use lawful daytime jobs. Lower earnings are due to fewer hours for minors.
    const amount=partTimeMonthly(s,j);
    book(amount,j.id,'ค่าจ้างพาร์ทไทม์ '+j.name,'SALARY');extraGross+=amount;wageGross+=amount;
-   if(load.total>=70){
+   if(age<18&&amount>0){const tier=currentHouseholdTier(s);const share=tier==='VERY_POOR'||tier==='POOR' ? .4 : tier==='WEALTHY'||tier==='TYCOON' ? .2 : .3;const expense=Math.min(amount,Math.round(amount*share));s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'LIVING',amountSatang:-expense,sourceId:'student-work-cost',description:'ค่าอาหาร เดินทาง และของใช้ส่วนตัวระหว่างทำงาน',txSeq:seq++});}
+   if(load.overload>=15){
     const r=nextRng(s.rngStates.npc);s.rngStates.npc=r.nextState;
     if(r.value<0.08){s.player.workHistory.push({title:'พาร์ทไทม์ '+j.name,organization:j.name,startedMonth:e.partTime.startedMonth,endedMonth:s.simulationMonth,endReason:'LAID_OFF'});e.partTime=undefined;journal('สิ้นสุดงานพาร์ทไทม์','จัดสรรเวลาไม่ไหว');}
    }

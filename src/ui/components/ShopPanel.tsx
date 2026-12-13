@@ -47,7 +47,7 @@ export function ShopPanel({state,busy,onBuy,onFinance,onPet}:{state:GameState;bu
  const [creditId,setCreditId]=useState<string|null>(null),[down,setDown]=useState(20),[months,setMonths]=useState(60);
  const age=getAgeInYears(state.simulationMonth,state.player.birthMonth);
  const all=availableAssetOffers(state);
- const visibleShelves=shelves.filter(s=>s.id==='pets'?age>=6&&!!onPet:all.some(a=>s.id==='vehicle'?vehicles.some(v=>v.kind===a.kind):s.id==='home'?PROPERTY.includes(a.kind):s.id==='music'?a.id.startsWith('instrument-'):a.kind==='VALUABLE'&&!a.id.startsWith('instrument-')));
+ const visibleShelves=shelves.filter(s=>s.id==='other'?false:s.id==='pets'?age>=6&&!!onPet:all.some(a=>s.id==='vehicle'?vehicles.some(v=>v.kind===a.kind):s.id==='home'?PROPERTY.includes(a.kind):s.id==='music'?a.id.startsWith('instrument-'):a.kind==='VALUABLE'&&!a.id.startsWith('instrument-')));
  const groups=vehicleGroups(all);
  const offers=all.filter(a=>shelf&&shopCategory(a,shelf,vehicleKind)&&(!budget||a.priceSatang<=Number(budget)*100)&&(shelf==='vehicle'||shelf==='music'||(a.name+' '+a.detail).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))).sort((a,b)=>sort==='asc'?a.priceSatang-b.priceSatang:b.priceSatang-a.priceSatang);
  const back=()=>{setCreditId(null);setQuery('');setBudget('');setSort('asc');if(shelf==='vehicle'&&vehicleKind){setVehicleKind(null);return;}setShelf(null);};
