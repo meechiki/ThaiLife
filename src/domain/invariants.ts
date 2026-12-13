@@ -88,7 +88,7 @@ export function computeSimpleStateHash(state: GameState): string {
     employment: state.player.employment,
     specialSkills:state.player.specialSkills,specialFame:state.player.specialFame,entertainment:state.player.entertainment,specialOffers:state.player.specialOffers,clubExperience:state.player.clubExperience,specialNextSigningMonth:state.player.specialNextSigningMonth,
     careerExtras: state.player.careerExtras,
-    careerMilestones:state.player.careerMilestones,nationalTeam:state.player.nationalTeam,govGeneralPassed:state.player.govGeneralPassed,govExamStage:state.player.govExamStage,leagueImpact:state.player.leagueImpact,leagueHistory:state.player.leagueHistory,
+    careerMilestones:state.player.careerMilestones,nationalTeam:state.player.nationalTeam,govGeneralPassed:state.player.govGeneralPassed,govExamStage:state.player.govExamStage,leagueImpact:state.player.leagueImpact,leagueHistory:state.player.leagueHistory,leagueMoves:state.player.leagueMoves,
     core:state.player.core,routines:state.player.routines,annualActivityCounts:state.player.annualActivityCounts,annualHomePractice:state.player.annualHomePractice,lifestyle:state.player.lifestyle,
     govService: state.player.govService,
     pendingEventIds: state.pendingEvents.map((e) => e.eventId),

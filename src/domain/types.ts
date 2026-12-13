@@ -123,6 +123,7 @@ export interface Person {
   specialFame?:Record<string,number>;
   entertainment?:EntertainmentRecord;
   leagueImpact?:Record<string,number>;
+  leagueMoves?:{clubId:string;leagueId:string;effectiveYear:number}[];
   leagueHistory?:{leagueId:string;clubId:string;year:number;rank:number;points:number}[];
   careerMilestones?:PendingEventInstance[];
   govGeneralPassed?:boolean;

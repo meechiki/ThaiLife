@@ -31,6 +31,7 @@ import {advanceCore,applyCoreActivity,payRoutine,ensureCore,settleLifestyle} fro
 import { scheduleLoad } from '../domain/careerLoad.ts';
 import { settleCareerMonth } from './careerEconomy.ts';
 import {settleEntertainmentMonth} from '../domain/entertainment.ts';
+import {settleLeagueWorld} from '../domain/sportsLeagues.ts';
 import {scoutSpecialCareers,settleSpecialContract,specialOfferEvent} from '../domain/specialCareers.ts';
 import {queueCareerMilestone,nextCareerMilestone} from '../domain/achievementEvents.ts';
 import { MAX_SKILL_XP, XP_PER_LEVEL, talentMultiplier,discoveryText } from '../domain/skills.ts';
@@ -442,7 +443,7 @@ export function advanceSingleMonth(
     }
   }
 
-  monthlyGrossSatang+=settleEntertainmentMonth(state);
+  settleLeagueWorld(state);monthlyGrossSatang+=settleEntertainmentMonth(state);
   // Tax & SSO/GPF deduction
   if (monthlyGrossSatang + sideIncome.extraGross > 0) {
     const ssoSatang = calculateMonthlySsoOrGpfSatang(monthlyGrossSatang + (isGov?0:sideIncome.wageGross), isGov);
