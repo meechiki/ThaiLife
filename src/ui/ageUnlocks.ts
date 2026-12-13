@@ -24,7 +24,7 @@ export function assetVisible(s:GameState,id:string){const a=lifeAge(s),f=s.finan
  case 'finance':return true;
  case 'invest':return a>=15||f.bankDepositSatang>0||Object.values(f.holdings??{}).some(n=>n>0);
  case 'insurance':return a>=18||!!f.insurance?.health||!!f.insurance?.vehicleIds?.length||!!f.insurance?.propertyIds?.length;
- case 'property':return a>=AGE.credit||owned.some(x=>PROPERTY.includes(x.kind));
+ case 'property':return a>=18||owned.some(x=>PROPERTY.includes(x.kind));
  case 'vehicles':return a>=6||owned.some(x=>[...GENERAL,...SPECIAL].includes(x.kind));
  case 'valuables':return a>=6||owned.some(x=>x.kind==='VALUABLE');
  default:return false;}}

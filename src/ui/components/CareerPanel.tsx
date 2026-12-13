@@ -4,7 +4,7 @@ import {EDUCATION_PROGRAMS} from '../../content/education.ts';
 import { sortCareers,careerMatchesStudy } from '../../domain/careerRecommendations.ts';
 import { PRIVATE_CAREERS,specialCareer } from '../../content/careers.ts';
 import { hasEquivalentDegree } from '../../content/education.ts';
-import { GOV_EXAMS,govRankTree,openGovernmentExams,govExamQualified } from '../../content/government.ts';
+import { GOV_EXAMS,GOV_RANK_TREES,govRankTree,openGovernmentExams,govExamQualified } from '../../content/government.ts';
 import { getEffectiveStat } from '../../domain/invariants.ts';
 import { formatThb } from '../../domain/money.ts';
 import { getAgeInYears } from '../../domain/time.ts';
@@ -135,7 +135,7 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
                     </span>
                     <span className="text-sm font-bold">{exam.agencyName}</span>
                   </div>
-                  <div className="text-xs mt-0.5">{exam.positionTitle}</div><p className="text-xs">เงินเดือนเริ่ม {formatThb(govRankTree({rankTreeId:exam.rankTreeId} as NonNullable<GameState['player']['govService']>)[0].baseSalarySatang)} · {exam.requiredDegreeIds.map(id=>id==='edu.bachelor_gov'?'ปริญญาตรี':id==='edu.upper_sec'?'ม.6/เทียบเท่า':id==='edu.vocational'?'ปวช.':EDUCATION_PROGRAMS.find(p=>p.id===id)?.nameTh??id).join(' + ')} {exam.requiredField?' · '+({TECH:'เทคโนโลยี',EDUCATION:'การศึกษา',BUSINESS:'บริหาร/บัญชี',LAW:'กฎหมาย',ENGINEERING:'วิศวกรรม',SCIENCE:'วิทยาศาสตร์'}[exam.requiredField as 'TECH']??exam.requiredField):' · ทุกสาขา'}{exam.requiredLicense?' · ต้องมีใบอนุญาต':''}</p>
+                  <div className="text-xs mt-0.5">{exam.positionTitle}</div><p className="text-xs">เงินเดือนเริ่ม {formatThb(GOV_RANK_TREES[exam.rankTreeId][0].baseSalarySatang)} · {exam.requiredDegreeIds.map(id=>id==='edu.bachelor_gov'?'ปริญญาตรี':id==='edu.upper_sec'?'ม.6/เทียบเท่า':id==='edu.vocational'?'ปวช.':EDUCATION_PROGRAMS.find(p=>p.id===id)?.nameTh??id).join(' + ')} {exam.requiredField?' · '+({TECH:'เทคโนโลยี',EDUCATION:'การศึกษา',BUSINESS:'บริหาร/บัญชี',LAW:'กฎหมาย',ENGINEERING:'วิศวกรรม',SCIENCE:'วิทยาศาสตร์'}[exam.requiredField as 'TECH']??exam.requiredField):' · ทุกสาขา'}{exam.requiredLicense?' · ต้องมีใบอนุญาต':''}</p>
                   <div className="text-xs text-[var(--text-muted)]">
                     รับ {exam.openSlots} อัตรา (คู่แข่ง ~{exam.applicantPoolSize} คน) · อายุ {exam.minAgeYears}–
                     {exam.maxAgeYears} ปี · ฉลาด {exam.minIntelligence}+ · ฟิต {exam.minFitness}+
@@ -157,7 +157,7 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
 
       {/* Private Sector Careers */}
       {(!section||section==='private'||section==='special')&&<section className="pixel-card p-3 sm:p-4">
-        <h2 className="text-base font-bold mb-2">{section==='special'?'อาชีพพิเศษ · สัญญากับสโมสร/ต้นสังกัด':'อาชีพทั่วไป · '+provinceEconomy(state.player.identity.currentProvinceId).name}</h2><p className="text-xs">ตำแหน่งงานเปลี่ยนทุกเดือน · ค่าจ้างตามพื้นที่</p>
+        <h2 className="text-base font-bold mb-2">{section==='special'?'อาชีพพิเศษ · สัญญากับสโมสร/ต้นสังกัด':'อาชีพทั่วไป · '+provinceEconomy(state.player.identity.currentProvinceId).name}</h2><p className="text-xs">{section==='special'?'สัญญาอาชีพพิเศษจำลอง · ใช้ทักษะ ผลงาน และการคัดเลือก':'ตำแหน่งงานเปลี่ยนทุกเดือน · ค่าจ้างตามพื้นที่'}</p>
         <div className="space-y-2">
           {ageYears<18&&<p className="text-sm text-[var(--text-muted)]">เปิดรับสมัครเมื่ออายุ 18 ปีขึ้นไป</p>}
           {ageYears>=18&&<input className="w-full" aria-label="ค้นหาอาชีพ" placeholder="ค้นหาอาชีพ" value={query} onChange={e=>setQuery(e.target.value)}/>}{ageYears>=18&&sortCareers(state,PRIVATE_CAREERS).filter(c=>specialCareer(c)===(section==='special')&&c.nameTh.includes(query.trim())).map((career) => {

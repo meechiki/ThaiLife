@@ -139,5 +139,5 @@ export function settleLifestyle(s:GameState){
   const look=effect.appearance<0?Math.min(0,effect.appearance+(care?2:0)):funded?effect.appearance:0;
   c.skin=clampStat(c.skin+Math.sign(look));c.clothing=clampStat(c.clothing+Math.sign(look));p.stats.primary.appearance.base=appearanceScore(c);
  }
- if(age%12===0){const year=Math.floor(age/12),i=Math.floor(nextRng(hashSeed(s.seed+':lifestyle:'+year)).value*effect.stories.length);s.timeline.unshift({id:'lifestyle-'+year,month:s.simulationMonth,ageYears:year,type:'LIFE',title:'ชีวิตความเป็นอยู่: '+LIFESTYLES[level].name,detail:effect.stories[i]+(funded?'':' · ค่าใช้จ่ายยังเกินเงินที่มี')});}
+ if(age%12===0){const year=Math.floor(age/12),i=Math.floor(nextRng(hashSeed(s.seed+':lifestyle:'+year)).value*effect.stories.length);s.timeline.unshift({id:'lifestyle-'+year,month:s.simulationMonth,ageYears:year,type:'LIFE',title:'ชีวิตความเป็นอยู่: '+LIFESTYLES[level].name,detail:effect.stories[i]+(funded?'':' · ค่าใช้จ่ายยังเกินเงินที่มี')+(s.finance.housing?.mode==='OWN'&&s.finance.assets?.some(a=>a.id===s.finance.housing?.assetId&&(a.condition??100)<75)?' · บ้านเริ่มทรุดโทรม ควรเตรียมงบซ่อมแซม':'')});}
 }

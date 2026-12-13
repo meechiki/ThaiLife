@@ -63,7 +63,7 @@ export const MARKET=[{id:'TTC',name:'Thai Tech',type:'stocks',price:4250,vol:.12
 export function marketPrice(s:GameState,id:string){return s.finance.market?.[id]?.price??MARKET.find(x=>x.id===id)?.price??0;}
 export function assetTotal(s:GameState){return (s.finance.assets??[]).reduce((n,a)=>n+a.valueSatang,0)+MARKET.reduce((n,a)=>n+marketPrice(s,a.id)*(s.finance.holdings?.[a.id]??0),0);}
 export function advanceAssets(s:GameState){
- for(const a of s.finance.assets??[]){const growth=a.kind==='LAND'?.002:PROPERTY.includes(a.kind)?.001:a.kind==='VALUABLE'?(a.offerId==='gold-necklace'?.001:-.001):-.008;a.valueSatang=Math.max(1,Math.round(a.valueSatang*(1+growth)));}
+ for(const a of s.finance.assets??[]){const growth=a.kind==='LAND'?.002:PROPERTY.includes(a.kind)?.001:a.kind==='VALUABLE'?(a.offerId==='gold-necklace'?.001:-.001):-.008;a.valueSatang=Math.max(1,Math.round(a.valueSatang*(1+growth)));if((a.kind==='HOUSE'||a.kind==='CONDO')&&s.simulationMonth%12===0){const occupied=s.finance.housing?.assetId===a.id&&s.finance.housing.mode==='OWN';a.condition=Math.max(0,(a.condition??100)-(occupied&&s.finance.cashSatang>=0?1:3));}}
  const market=s.finance.market??(s.finance.market={});let seq=8100;
  for(const a of MARKET){
  const prev=market[a.id]??{price:a.price,history:[a.price]};const random=nextRng(hashSeed(s.seed+':market:'+a.id+':'+s.simulationMonth)).value;

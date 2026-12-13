@@ -52,6 +52,11 @@ export const GOV_RANK_TREES: Record<string, readonly GovRankDefinition[]> = {
   ],
 };
 
+// Keep the salary ladders but give each service its own rank names and identifiers.
+for(const [service,nco,officer] of [
+ ['navy',['จ่าตรี','จ่าโท','จ่าเอก','พันจ่าตรี','พันจ่าโท','พันจ่าเอก'],['เรือตรี','เรือโท','เรือเอก','นาวาตรี','นาวาโท','นาวาเอก','พลเรือตรี','พลเรือโท','พลเรือเอก']],
+ ['air',['จ่าอากาศตรี','จ่าอากาศโท','จ่าอากาศเอก','พันจ่าอากาศตรี','พันจ่าอากาศโท','พันจ่าอากาศเอก'],['เรืออากาศตรี','เรืออากาศโท','เรืออากาศเอก','นาวาอากาศตรี','นาวาอากาศโท','นาวาอากาศเอก','พลอากาศตรี','พลอากาศโท','พลอากาศเอก']]
+] as const){GOV_RANK_TREES['tree.'+service+'_nco']=GOV_RANK_TREES['tree.army_nco'].map((r,i)=>({...r,id:'rank.'+service+'.nco.'+i,nameTh:nco[i]}));GOV_RANK_TREES['tree.'+service+'_officer']=GOV_RANK_TREES['tree.army_officer'].map((r,i)=>({...r,id:'rank.'+service+'.officer.'+i,nameTh:officer[i]}));}
 export const GOV_EXAMS: readonly GovExamDefinition[] = [
   // พลเรือน (Real Thai Civil Service Agencies)
   {
@@ -62,6 +67,7 @@ export const GOV_EXAMS: readonly GovExamDefinition[] = [
     agencyId: 'agency.dsi',
     agencyName: 'กรมสอบสวนคดีพิเศษ (DSI)',
     positionTitle: 'นักวิชาการคอมพิวเตอร์ปฏิบัติการ',
+    requiredField:'TECH',
     minAgeYears: 21,
     maxAgeYears: 55,
     requiredDegreeIds: ['edu.bachelor_gov'],
@@ -166,6 +172,7 @@ export const GOV_EXAMS: readonly GovExamDefinition[] = [
     agencyId: 'agency.ccib',
     agencyName: 'กองบัญชาการตำรวจสืบสวนสอบสวนอาชญากรรมทางเทคโนโลยี (บช.สอท.)',
     positionTitle: 'รองสารวัตร (สอบสวน/สืบสวนไซเบอร์)',
+    requiredField:'TECH',
     minAgeYears: 22,
     maxAgeYears: 35,
     requiredDegreeIds: ['edu.bachelor_gov'],
@@ -203,10 +210,10 @@ export const GOV_EXAMS: readonly GovExamDefinition[] = [
   {"id":"exam.civil.local_support","branch":"CIVIL","subBranch":"CIVIL","track":"CIVIL_GENERAL","agencyId":"agency.local_support","agencyName":"เทศบาล / องค์การบริหารส่วนตำบล","positionTitle":"เจ้าพนักงานพัสดุปฏิบัติงาน","minAgeYears":18,"maxAgeYears":55,"requiredDegreeIds":["edu.vocational"],"minIntelligence":35,"minFitness":20,"openSlots":20,"applicantPoolSize":180,"rankTreeId":"tree.civil_support"},
   {"id":"exam.civil.foreign","branch":"CIVIL","subBranch":"CIVIL","track":"CIVIL_GENERAL","agencyId":"agency.foreign","agencyName":"กระทรวงการต่างประเทศ","positionTitle":"นักวิเทศสัมพันธ์","minAgeYears":21,"maxAgeYears":55,"requiredDegreeIds":["edu.bachelor_gov"],"minIntelligence":60,"minFitness":20,"openSlots":5,"applicantPoolSize":45,"rankTreeId":"tree.civil_general"},
   {"id":"exam.civil.health_admin","branch":"CIVIL","subBranch":"CIVIL","track":"CIVIL_GENERAL","agencyId":"agency.health_admin","agencyName":"สำนักงานสาธารณสุขจังหวัด","positionTitle":"นักจัดการงานทั่วไป","minAgeYears":21,"maxAgeYears":55,"requiredDegreeIds":["edu.bachelor_gov"],"flexibleField":"BUSINESS","minIntelligence":45,"minFitness":20,"openSlots":12,"applicantPoolSize":108,"rankTreeId":"tree.civil_general"},
-  {"id":"exam.navy_nco","branch":"MILITARY","subBranch":"NAVY","track":"NON_COMMISSIONED","agencyId":"agency.navy_nco","agencyName":"กองทัพเรือ","positionTitle":"สายประทวน","minAgeYears":18,"maxAgeYears":28,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":45,"minFitness":50,"openSlots":12,"applicantPoolSize":120,"rankTreeId":"tree.army_nco"},
-  {"id":"exam.navy_officer","branch":"MILITARY","subBranch":"NAVY","track":"COMMISSIONED","agencyId":"agency.navy_officer","agencyName":"กองทัพเรือ","positionTitle":"นายทหารสัญญาบัตรสายวิชาการ","minAgeYears":22,"maxAgeYears":35,"requiredDegreeIds":["edu.bachelor_gov"],"minIntelligence":45,"minFitness":50,"openSlots":12,"applicantPoolSize":120,"rankTreeId":"tree.army_officer"},
-  {"id":"exam.air_nco","branch":"MILITARY","subBranch":"AIR_FORCE","track":"NON_COMMISSIONED","agencyId":"agency.air_nco","agencyName":"กองทัพอากาศ","positionTitle":"สายประทวน","minAgeYears":18,"maxAgeYears":28,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":45,"minFitness":50,"openSlots":12,"applicantPoolSize":120,"rankTreeId":"tree.army_nco"},
-  {"id":"exam.air_officer","branch":"MILITARY","subBranch":"AIR_FORCE","track":"COMMISSIONED","agencyId":"agency.air_officer","agencyName":"กองทัพอากาศ","positionTitle":"นายทหารสัญญาบัตรสายเทคนิค","minAgeYears":22,"maxAgeYears":35,"requiredDegreeIds":["edu.bachelor_gov"],"requiredField":"TECH","minIntelligence":45,"minFitness":50,"openSlots":12,"applicantPoolSize":120,"rankTreeId":"tree.army_officer"},
+  {"id":"exam.navy_nco","branch":"MILITARY","subBranch":"NAVY","track":"NON_COMMISSIONED","agencyId":"agency.navy_nco","agencyName":"กองทัพเรือ","positionTitle":"สายประทวน","minAgeYears":18,"maxAgeYears":28,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":45,"minFitness":50,"openSlots":12,"applicantPoolSize":120,"rankTreeId":"tree.navy_nco"},
+  {"id":"exam.navy_officer","branch":"MILITARY","subBranch":"NAVY","track":"COMMISSIONED","agencyId":"agency.navy_officer","agencyName":"กองทัพเรือ","positionTitle":"นายทหารสัญญาบัตรสายวิชาการ","minAgeYears":22,"maxAgeYears":35,"requiredDegreeIds":["edu.bachelor_gov"],"minIntelligence":45,"minFitness":50,"openSlots":12,"applicantPoolSize":120,"rankTreeId":"tree.navy_officer"},
+  {"id":"exam.air_nco","branch":"MILITARY","subBranch":"AIR_FORCE","track":"NON_COMMISSIONED","agencyId":"agency.air_nco","agencyName":"กองทัพอากาศ","positionTitle":"สายประทวน","minAgeYears":18,"maxAgeYears":28,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":45,"minFitness":50,"openSlots":12,"applicantPoolSize":120,"rankTreeId":"tree.air_nco"},
+  {"id":"exam.air_officer","branch":"MILITARY","subBranch":"AIR_FORCE","track":"COMMISSIONED","agencyId":"agency.air_officer","agencyName":"กองทัพอากาศ","positionTitle":"นายทหารสัญญาบัตรสายเทคนิค","minAgeYears":22,"maxAgeYears":35,"requiredDegreeIds":["edu.bachelor_gov"],"requiredField":"TECH","minIntelligence":45,"minFitness":50,"openSlots":12,"applicantPoolSize":120,"rankTreeId":"tree.air_officer"},
   {"id":"exam.immigration_nco","branch":"POLICE","subBranch":"POLICE","track":"NON_COMMISSIONED","agencyId":"agency.immigration_nco","agencyName":"สำนักงานตรวจคนเข้าเมือง","positionTitle":"ตำรวจตรวจคนเข้าเมือง ชั้นประทวน","minAgeYears":18,"maxAgeYears":28,"requiredDegreeIds":["edu.upper_sec"],"minIntelligence":45,"minFitness":50,"openSlots":12,"applicantPoolSize":120,"rankTreeId":"tree.police_nco"},
   {"id":"exam.immigration_officer","branch":"POLICE","subBranch":"POLICE","track":"COMMISSIONED","agencyId":"agency.immigration_officer","agencyName":"สำนักงานตรวจคนเข้าเมือง","positionTitle":"ตำรวจตรวจคนเข้าเมือง ชั้นสัญญาบัตร","minAgeYears":22,"maxAgeYears":35,"requiredDegreeIds":["edu.bachelor_gov"],"minIntelligence":45,"minFitness":50,"openSlots":12,"applicantPoolSize":120,"rankTreeId":"tree.police_officer"},
   {"id":"exam.pol_admin","branch":"POLICE","subBranch":"POLICE","track":"COMMISSIONED","agencyId":"agency.pol_admin","agencyName":"สำนักงานตำรวจแห่งชาติ","positionTitle":"รองสารวัตรสายอำนวยการ","minAgeYears":22,"maxAgeYears":35,"requiredDegreeIds":["edu.bachelor_gov"],"minIntelligence":45,"minFitness":50,"openSlots":12,"applicantPoolSize":120,"rankTreeId":"tree.police_officer"},
