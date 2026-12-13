@@ -1,3 +1,4 @@
+import {receiveNpcAid} from './npcFinance.ts';
 import {canDate} from './familyLife.ts';
 import {CLUBS,clubSkill} from './clubs.ts';
 import {ACTIVITIES} from '../content/activities.ts';
@@ -58,7 +59,7 @@ export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boole
  if(['ANNIVERSARY','COUNSEL'].includes(action)&&!['PARTNER','SPOUSE'].includes(r.relation))return bad('สำหรับคู่รักเท่านั้น');
  if(action==='ASK_BIKE'){if(age<6||age>=18||!isGuardian(r))return bad('ต้องขอผู้ปกครอง');const b=ASSET_OFFERS.find(a=>a.id==='bike')!;if(r.affinity<50||!householdSpend(s,b.priceSatang)){msg='ผู้ปกครองยังไม่อนุญาต';break;}acquireAsset(s,b,'bike-gift-'+s.revision,'GIFT');msg='ได้รับจักรยานจาก '+r.name;break;}
  const costs:Record<string,number>={GIFT:50000,GIVE_MONEY:50000,MOVIE:30000,ANNIVERSARY:80000,COUNSEL:120000};if(costs[action]&&!pay(costs[action]))return bad('เงินไม่พอ');
- if(action==='GIVE_MONEY')r.savingsSatang=(r.savingsSatang??0)+50000;
+ if(action==='GIVE_MONEY')receiveNpcAid(s,r.personId,50000);
  bond(action==='ARGUE'?-12:action==='COUNSEL'?9:action==='COMPLIMENT'?4:6);delta('happiness',action==='ARGUE'?-4:3);msg=({COMPLIMENT:'ชมเชย',ARGUE:'ทะเลาะกับ',GIFT:'ให้ของขวัญ',GIVE_MONEY:'ให้เงิน',MOVIE:'ดูหนังกับ',ANNIVERSARY:'ฉลองวันครบรอบกับ',COUNSEL:'ปรึกษาชีวิตคู่กับ'})[action]+' '+r.name;break;}
  default:return bad('ไม่พบกิจกรรม');
  }
