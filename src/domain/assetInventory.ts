@@ -1,3 +1,4 @@
+import {macroIndex} from './macroEconomy.ts';
 import {marketIndex} from './annualEconomy.ts';
 import {provinceEconomy} from './economyBalance.ts';
 import type {GameState,AssetKind,OwnedAsset} from './types.ts';
@@ -50,7 +51,7 @@ export function vehicleEngineCc(id:string){return [...EXTRA_VEHICLES,...VERIFIED
 export function assetOffers(s:GameState):AssetOffer[]{
  const id=s.player.identity.currentProvinceId,e=provinceEconomy(id),scale=id==='prov.bkk'?1.8:id==='prov.phuket'?1.65:Math.max(.55,e.cost*e.cost);
  const local=(key:string,kind:AssetKind,name:string,detail:string,icon:string,base:number)=>({...o('local:'+id+':'+key,kind,name,e.name+' · '+detail,icon,Math.round(base*scale/10000)*10000,20),provinceId:id});
- return annualVehicleStock(s,[...ASSET_OFFERS.filter(x=>!PROPERTY.includes(x.kind)&&x.id!=='motorbike'),...VERIFIED_MOTORCYCLES,...EXTRA_VEHICLES,...PROJECT_HOMES,local('house','HOUSE','บ้านเดี่ยวจำลอง','3 ห้องนอน · ประเมินตามจังหวัด','🏠',2200000),local('town','HOUSE','ทาวน์โฮมจำลอง','2 ห้องนอน · ประเมินตามจังหวัด','🏘️',1300000),local('condo','CONDO','คอนโดจำลอง','30 ตร.ม. · ประเมินตามจังหวัด','🏢',950000),local('land','LAND','ที่ดินจำลอง','1 ไร่ · ประเมินตามจังหวัด','🌳',450000),{...o('used-car','CAR','รถยนต์มือสองจำลอง','อายุ 6 ปี · 90,000 กม. · ราคาประเมิน','🚗',220000,18),condition:74,mileage:90000},{...o('used-bike','MOTORCYCLE','มอเตอร์ไซค์มือสองจำลอง','อายุ 4 ปี · 24,000 กม. · ราคาประเมิน','🏍️',23000,18),condition:75,mileage:24000}]).map(a=>{const index=isVehicle(a)?marketIndex(s,'vehicle'):PROPERTY.includes(a.kind)?marketIndex(s,'property'):100;return index===100?a:{...a,priceSatang:Math.max(100,Math.round(a.priceSatang*index/100/100)*100)};});
+ return annualVehicleStock(s,[...ASSET_OFFERS.filter(x=>!PROPERTY.includes(x.kind)&&x.id!=='motorbike'),...VERIFIED_MOTORCYCLES,...EXTRA_VEHICLES,...PROJECT_HOMES,local('house','HOUSE','บ้านเดี่ยวจำลอง','3 ห้องนอน · ประเมินตามจังหวัด','🏠',2200000),local('town','HOUSE','ทาวน์โฮมจำลอง','2 ห้องนอน · ประเมินตามจังหวัด','🏘️',1300000),local('condo','CONDO','คอนโดจำลอง','30 ตร.ม. · ประเมินตามจังหวัด','🏢',950000),local('land','LAND','ที่ดินจำลอง','1 ไร่ · ประเมินตามจังหวัด','🌳',450000),{...o('used-car','CAR','รถยนต์มือสองจำลอง','อายุ 6 ปี · 90,000 กม. · ราคาประเมิน','🚗',220000,18),condition:74,mileage:90000},{...o('used-bike','MOTORCYCLE','มอเตอร์ไซค์มือสองจำลอง','อายุ 4 ปี · 24,000 กม. · ราคาประเมิน','🏍️',23000,18),condition:75,mileage:24000}]).map(a=>{const index=isVehicle(a)?marketIndex(s,'vehicle'):PROPERTY.includes(a.kind)?marketIndex(s,'property'):macroIndex(s,'goods');return index===100?a:{...a,priceSatang:Math.max(100,Math.round(a.priceSatang*index/100/100)*100)};});
 }
 export function findAssetOffer(s:GameState,id:string){return assetOffers(s).find(x=>x.id===id);}
 export const SPECIAL:readonly AssetKind[]=['BOAT','PLANE','HELICOPTER'];
@@ -70,8 +71,8 @@ export function advanceAssets(s:GameState){
  const stock=a.type==='stocks';let revenue=prev.revenueSatang??Math.round(a.price*1200000),profit=prev.profitSatang??Math.round(revenue*.12),debt=prev.debtSatang??Math.round(revenue*.5),equity=prev.equitySatang??Math.round(revenue*.8),distress=prev.distressMonths??0,news=prev.news??'ผลประกอบการอยู่ในช่วงปกติ',shock=0;
  if(stock&&s.simulationMonth%3===0){
  const r=nextRng(hashSeed(s.seed+':earnings:'+a.id+':'+s.simulationMonth)).value;
- const growth=(s.world.economyIndex-100)/350+(r-.5)*.28;revenue=Math.max(1000000,Math.round(revenue*(1+growth)));
- const margin=.09+(r-.5)*.32-debt/Math.max(revenue,1)*.035;
+ const growth=(s.world.economyIndex-100)/350+(macroIndex(s,'demand')-100)/200+(r-.5)*.28;revenue=Math.max(1000000,Math.round(revenue*(1+growth)));
+ const margin=.09+(r-.5)*.32-debt/Math.max(revenue,1)*.035-(macroIndex(s,'utility')/Math.max(1,macroIndex(s,'goods'))-1)*.08;
  profit=Math.round(revenue*margin);equity=Math.max(0,equity+profit);
  debt=Math.max(0,debt+Math.round(profit<0?-profit: -Math.min(debt,profit*.25)));
  distress=profit<0?distress+3:Math.max(0,distress-3);

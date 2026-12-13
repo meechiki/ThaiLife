@@ -39,7 +39,6 @@ describe('P0 body and cashflow regressions', () => {
     const a=ACTIVITIES.find(a=>a.id==='act.weights')!;
     const set=executeCommand(s,{type:'SET_ROUTINE',activityId:a.id,days:3,minutes:60,actorId:s.playerId,expectedRevision:s.revision,commandId:'set-weight-routine'});
     expect(set.ok).toBe(true);if(!set.ok)return;s=set.state;
-    const cost=routineMonthlyCost(s,a,3);
     for(let i=0;i<12;i++){
       s.phase='ACTIVE';s.pendingEvents=[];
       const next=advanceSingleMonth(s).state;
@@ -47,7 +46,7 @@ describe('P0 body and cashflow regressions', () => {
       const routine=entries.filter(e=>e.sourceId===a.id&&e.category==='ACTIVITY');
       const living=entries.filter(e=>e.sourceId===next.player.identity.currentProvinceId&&e.category==='LIVING');
       expect(routine).toHaveLength(1);
-      expect(routine[0].amountSatang).toBe(-cost);
+      expect(routine[0].amountSatang).toBe(-routineMonthlyCost(next,a,3));
       expect(living).toHaveLength(1);
       expect(living[0].amountSatang).toBe(-monthlyLivingCosts(next).totalSatang);
       s=next;

@@ -1,3 +1,4 @@
+import {macroIndex} from './macroEconomy.ts';
 import {ensureNpcTrait,loanOutstanding} from './dynamicLife.ts';
 import type {GameState,RelationshipEdge,NpcPersonalFinance,PendingEventInstance,OwnedAsset} from './types.ts';
 import {hashSeed,nextRng} from './rng.ts';
@@ -83,7 +84,7 @@ export function settleNpcMonth(s:GameState,r:RelationshipEdge,householdContribut
  if(independent){
   if(f.housing==='FAMILY'&&r.ageMonths>=264&&!parent(r)&&!r.caregiver)f.housing='RENT';
   const base=f.housing==='OWN'?6500:f.housing==='FAMILY'?4500:8500;
-  const cost=round(thbToSatang(base+Math.min(3,children)*1500)*s.world.costOfLivingIndex/100*(trait==='SAVER'?.85:trait==='SPENDER'?1.2:1));
+  const cost=round(thbToSatang(base+Math.min(3,children)*1500)*(s.world.costOfLivingIndex*.8+macroIndex(s,'utility')*.2)/100*(trait==='SAVER'?.85:trait==='SPENDER'?1.2:1));
   pay(r,f,cost);f.monthlyExpensesSatang+=cost;
  }
  for(const a of f.assets){const maintenance=round(a.valueSatang*(vehicle(a)?.0012:.00035));const paid=Math.min(cash(r),maintenance);r.savingsSatang=cash(r)-paid;f.monthlyExpensesSatang+=paid;a.condition=Math.max(0,(a.condition??100)-(paid===maintenance?.15:1));if(vehicle(a)){a.valueSatang=round(a.valueSatang*.994);a.mileage=(a.mileage??0)+(a.kind==='CAR'?600:300);}else a.valueSatang=round(a.valueSatang*Math.pow(1+(s.world.annualEconomy?.inflation??1.45)/100,1/12));}

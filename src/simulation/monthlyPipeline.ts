@@ -1,3 +1,4 @@
+import {advanceMacroEconomy,employerStatus,employerBonus} from '../domain/macroEconomy.ts';
 import {dynamicLifeEvent,settleNpcPlayerLoans} from '../domain/dynamicLife.ts';
 import {advanceNpcFinances,npcFinancialRequest} from '../domain/npcFinance.ts';
 import {advanceAnnualEconomy} from '../domain/annualEconomy.ts';
@@ -165,6 +166,7 @@ export function advanceSingleMonth(
   const cycleShift = Math.sin(nextMonth / 18) * 1.2 + (econRoll.value - 0.5) * 1.6;
   state.world.economyIndex = Math.max(75, Math.min(135, Math.round((state.world.economyIndex + cycleShift) * 10) / 10));
   advanceAnnualEconomy(state);
+  advanceMacroEconomy(state);
 
   advanceHousehold(state);
   advanceFamilyLife(state);
@@ -388,8 +390,12 @@ export function advanceSingleMonth(
       txSeq: txSeq++,
     });
 
+    const bonus=employerBonus(state);
+    if(bonus>0){monthlyGrossSatang+=bonus;state.finance=recordLedgerTransaction(state.finance,{month:nextMonth,category:'SALARY',amountSatang:bonus,sourceId:emp.employerId??emp.careerId,description:'โบนัสประจำปี '+emp.companyName,txSeq:txSeq++});state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'CAREER',title:'ได้รับโบนัสประจำปี',detail:formatThb(bonus)});}
+    const closed=emp.employerId&&!employerStatus(state,emp.employerId).active;
+    if(closed){state.player.workHistory.push({title:career?.levels[emp.levelIndex]?.title??emp.careerId,organization:emp.companyName,startedMonth:emp.startedMonth,endedMonth:nextMonth,endReason:'LAID_OFF'});state.player.employment=undefined;state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'CAREER',title:'บริษัทปิดกิจการ',detail:emp.companyName+' ยุติการจ้างงาน'});}
     // Check promotion or economic layoff
-    if (career) {
+    else if (career) {
       const nextLvl = career.levels[emp.levelIndex + 1];
       const skillLvl = state.player.skills[career.primarySkillId]?.level ?? 0;
       const expMonths = nextMonth - emp.startedMonth;
