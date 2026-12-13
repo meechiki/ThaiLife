@@ -1,3 +1,4 @@
+import {householdExpenseQuote} from './macroEconomy.ts';
 import {closeDeceasedNpcLoan} from './dynamicLife.ts';
 import {ensureFamilyTree,advanceFamilyTree,settleRelativeInheritance} from './familyTree.ts';
 import {advanceAutonomousNpc,advanceParentRelationship,familyIncome,repayHouseholdDebt,annualFamilyGift} from './autonomousNpc.ts';
@@ -79,6 +80,8 @@ export function advanceHousehold(state:GameState):void {
  h.monthlyIncomeSatang=familyIncome(state);
  h.cashSatang+=h.monthlyIncomeSatang;
  // Essential costs never generate negative child cash. Household shortfalls accrue as household debt.
+ h.baseExpensesSatang??=Math.round(h.monthlyExpensesSatang/Math.max(.01,state.world.costOfLivingIndex/100));
+ h.monthlyExpensesSatang=householdExpenseQuote(state);
  const expense=h.monthlyExpensesSatang;
  if(!householdSpend(state,expense)){h.debtSatang+=expense-h.cashSatang;h.cashSatang=0;}
  const livingPets=state.social.relationships.filter(r=>r.alive&&r.relation==='PET');const petCost=livingPets.reduce((sum,r)=>sum+petSpec(r).monthly,0);
