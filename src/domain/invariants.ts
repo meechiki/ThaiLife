@@ -24,6 +24,7 @@ export function verifyStateInvariants(state: GameState): string[] {
 
   for(const r of state.social.relationships){const f=r.personalFinance;if(!f)continue;
     if([r.savingsSatang??0,f.monthlyExpensesSatang,f.debtSatang,f.householdContributionSatang,f.playerContributionSatang,...f.assets.map(a=>a.valueSatang),...f.loans.flatMap(l=>[l.principalSatang,l.paymentSatang,l.missed])].some(v=>!Number.isSafeInteger(v)||v<0))errors.push('Invalid NPC finances: '+r.personId);
+    if(f.playerLoan&&(!Number.isSafeInteger(f.playerLoan.principalSatang)||f.playerLoan.principalSatang<0||f.playerLoan.principalSatang>f.playerLoan.originalSatang))errors.push('Invalid NPC social loan: '+r.personId);
     if(f.loans.some(l=>!f.assets.some(a=>a.id===l.assetId)))errors.push('Invalid NPC loan collateral: '+r.personId);
   }
   if((state.finance.assets??[]).some(a=>!Number.isSafeInteger(a.valueSatang)||a.valueSatang<0))errors.push('Invalid asset value');
