@@ -63,8 +63,8 @@ export function npcPurchase(s:GameState,r:RelationshipEdge,a:AssetOffer):boolean
 function healthMonth(s:GameState,r:RelationshipEdge,f:NpcPersonalFinance,pooled=false){
  const key=r.personId+':'+s.simulationMonth,years=r.ageMonths/12;
  if(!f.illness&&draw(s,key+':illness')<.012+Math.max(0,years-45)*.0009){
-  const chronic=years>=45&&draw(s,key+':type')<.3;
-  f.illness={name:chronic?'อาการเรื้อรัง (จำลอง)':'เจ็บป่วยทั่วไป',remainingMonths:chronic?6:1+Math.floor(draw(s,key+':duration')*3),monthlyCostSatang:thbToSatang(chronic?1800:500)};
+  const accident=draw(s,key+':type')<.15;const chronic=!accident&&years>=45&&draw(s,key+':type')<.3;
+  f.illness={name:accident?'บาดเจ็บจากอุบัติเหตุเล็กน้อย (จำลอง)':chronic?'อาการเรื้อรัง (จำลอง)':'เจ็บป่วยทั่วไป',remainingMonths:chronic?6:1+Math.floor(draw(s,key+':duration')*3),monthlyCostSatang:thbToSatang(chronic?1800:500)};
   notice(s,r,'illness','เจ็บป่วย',f.illness.name);
  }
  if(f.illness){const cost=round(f.illness.monthlyCostSatang*s.world.costOfLivingIndex/100),shared=pooled&&s.social.household&&s.social.household.cashSatang>=cost,canPay=!!shared||cash(r)>=cost;if(shared){s.social.household!.cashSatang-=cost;}else if(canPay){r.savingsSatang=cash(r)-cost;f.monthlyExpensesSatang+=cost;}
