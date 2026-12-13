@@ -149,7 +149,7 @@ export interface TrainingRoutine {activityId:string;days:number;minutes:number;f
 export interface CoreStats {
  naturalAppearance:number; cosmeticAdjustment:number; skin:number; clothing:number; hair:number;
  heightCm:number; adultHeightCm:number; weightKg:number; fatPercent:number; muscleKg?:number; flexibility:number; diet:Diet;
- learning:number; knowledge:number; analysis:number; memory:number; focus:number;
+ learning:number; knowledge:number; analysis:number; memory:number; focus:number; lastLearningMonth?:number;
 }
 export interface CareerExtras {
   partTime?: { jobId:string; startedMonth:number };
