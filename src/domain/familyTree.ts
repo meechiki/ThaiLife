@@ -1,10 +1,10 @@
+import {npcFullName,inheritedSurname} from './thaiNames.ts';
 import {liquidateNpcEstate} from './npcFinance.ts';
 import type {GameState,RelationshipEdge,Gender} from './types.ts';
 import {hashSeed,nextRng} from './rng.ts';
 import {getAgeInYears} from './time.ts';
 import {recordLedgerTransaction,formatThb,thbToSatang} from './money.ts';
 type Kin=NonNullable<RelationshipEdge['kinship']>;
-const names={MALE:['วิชัย','สมชาย','ธนา','ต้น','ก้อง','ภาคิน','นที','ธีร์'],FEMALE:['มาลี','อรุณี','ศิริพร','ฟ้า','อิง','พลอย','ณดา','ขวัญ'],NON_BINARY:['ต้นน้ำ','ฟ้า','ข้าว','อิน']};
 const draw=(s:GameState,key:string)=>nextRng(hashSeed(s.seed+':family-tree:'+key)).value;
 const n=(s:GameState,key:string,min:number,max:number)=>min+Math.floor(draw(s,key)*(max-min+1));
 const clamp=(x:number)=>Math.max(-100,Math.min(100,x));
@@ -24,7 +24,7 @@ const find=(s:GameState,id?:string)=>s.social.relationships.find(r=>r.personId==
 function create(s:GameState,id:string,kinship:Kin|undefined,ageMonths:number,gender:Gender,parents:string[]=[],relation:RelationshipEdge['relation']='RELATIVE',historical=false){
  const prior=find(s,id);if(prior)return prior;
  const years=Math.floor(ageMonths/12),alive=years<115&&(!historical||years<65||draw(s,id+':survival')>Math.min(.98,(years-60)*.019));
- const r:RelationshipEdge={personId:id,name:names[gender][n(s,id+':name',0,names[gender].length-1)],relation,kinship,gender,ageMonths:Math.max(0,ageMonths),affinity:n(s,id+':affinity',45,85),alive,health:years>=65?65:85,memories:[],familyParentIds:parents};
+ const r:RelationshipEdge={personId:id,name:npcFullName(s,id,gender,inheritedSurname(s,parents,relation==='SIBLING'||kinship?.startsWith('PATERNAL_')?s.player.identity.lastName:undefined)),relation,kinship,gender,ageMonths:Math.max(0,ageMonths),affinity:n(s,id+':affinity',45,85),alive,health:years>=65?65:85,memories:[],familyParentIds:parents};
  if(years>=18&&alive){r.monthlyIncomeSatang=thbToSatang(years>=60?n(s,id+':pension',4000,18000):n(s,id+':income',12000,36000));r.occupation=years>=60?'เกษียณ':'พนักงาน / ค้าขาย';r.savingsSatang=thbToSatang(n(s,id+':savings',10000,160000));r.autonomousLife={employment:years>=60?'RETIRED':'EMPLOYED',educationPath:'WORK'};}
  if(!alive){r.monthlyIncomeSatang=0;r.savingsSatang=0;}
  s.social.relationships.push(r);return r;
