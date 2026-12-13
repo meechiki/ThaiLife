@@ -1,3 +1,4 @@
+import {ensureFamilyTree} from './familyTree.ts';
 import {ensureCore,appearanceScore} from './coreStats.ts';
 import { ensureHousehold } from './family.ts';
 import { thbToSatang } from './money.ts';
@@ -240,6 +241,7 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
   };
   if(startAge===0){const variant=rngInt(rngNpc,1,100);if(variant.value<=10){state.social.relationships=state.social.relationships.filter(r=>r.relation!=='FATHER');state.timeline[0].detail+=' · ครอบครัวแม่เลี้ยงเดี่ยว';}else if(variant.value<=15){state.social.relationships=state.social.relationships.filter(r=>r.relation!=='MOTHER');state.timeline[0].detail+=' · ครอบครัวพ่อเลี้ยงเดี่ยว';}}
   ensureHousehold(state);
+  ensureFamilyTree(state);
   const core=ensureCore(state);state.player.stats.primary.appearance.base=appearanceScore(core);
   return state;
 }
