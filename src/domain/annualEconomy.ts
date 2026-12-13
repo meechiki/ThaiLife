@@ -25,6 +25,12 @@ export function advanceAnnualEconomy(s:GameState){
  }
  const e=w.annualEconomy!;
  e.wageIndex=marketIndex(s,'wage');e.vehicleIndex=marketIndex(s,'vehicle');e.propertyIndex=marketIndex(s,'property');
- w.costOfLivingIndex=round(bound(100+(bound(w.costOfLivingIndex,85,125)-100)*.985+e.inflation/12,85,125));
+ // Preserve the legacy index on initialization; converge out-of-band saves gradually.
+ // New/in-band worlds retain the contemporary 85–125 range.
+ const previousCost=w.costOfLivingIndex;
+ if(old || (previousCost>=85 && previousCost<=125)){
+  const next=100+(previousCost-100)*.985+e.inflation/12;
+  w.costOfLivingIndex=round(bound(next,Math.min(85,previousCost),Math.max(125,previousCost)));
+ }
  w.unemploymentRate=bound(.015+(100-w.economyIndex)*.001+(e.regime==='RECESSION'?.012:0),.008,.10);
 }
