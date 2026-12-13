@@ -199,7 +199,7 @@ export interface TranscriptRecord {
 }
 
 export interface EntertainmentRecord {headshotMonth?:number;agentId?:string;fans:number;works:{id:string;careerId:string;name:string;kind:string;month:number;quality:number;streams:number;royaltiesSatang:number;chartRank?:number;paySatang:number}[];band?:{name:string;contractId:string;members:{name:string;role:string;bond:number}[]};awards:number;}
-export interface SpecialCareerOffer {agencyId?:string;clubId?:string;leagueId?:string;id:string;careerId:string;organization:string;mode:'SPORT'|'SOLO'|'GROUP'|'ARTIST';years:number;annualFeeSatang:number;monthlySalarySatang:number;expiresMonth:number;source:'AUDITION'|'SCOUT';score:number;}
+export interface SpecialCareerOffer {replacesContractId?:string;transferFeeSatang?:number;agencyId?:string;clubId?:string;leagueId?:string;id:string;careerId:string;organization:string;mode:'SPORT'|'SOLO'|'GROUP'|'ARTIST';years:number;annualFeeSatang:number;monthlySalarySatang:number;expiresMonth:number;source:'AUDITION'|'SCOUT';score:number;}
 export interface SpecialCareerContract extends SpecialCareerOffer {signedMonth:number;endMonth:number;yearsPaid:number;}
 export interface EmploymentContract {
   priorExperienceMonths?:number;
