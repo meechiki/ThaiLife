@@ -1,3 +1,4 @@
+import {closeDeceasedNpcLoan} from './dynamicLife.ts';
 import {ensureFamilyTree,advanceFamilyTree,settleRelativeInheritance} from './familyTree.ts';
 import {advanceAutonomousNpc,advanceParentRelationship,familyIncome,repayHouseholdDebt,annualFamilyGift} from './autonomousNpc.ts';
 import {petSpec} from './pets.ts';
@@ -69,7 +70,7 @@ export function advanceHousehold(state:GameState):void {
    const pet=r.relation==='PET';
    const risk=pet?Math.min(.5,Math.max(0,r.ageMonths/12-petSpec(r).senior)*.012):Math.min(.5,Math.max(0,years-60)*.0008);
    const mortality=nextRng(hashSeed(state.seed+':mortality:'+r.personId+':'+state.simulationMonth)).value;
-   if(mortality<risk*(1+(100-(r.health??80))/100)||years>=(pet?petSpec(r).max:115)){r.alive=false;r.monthlyIncomeSatang=0;settleRelativeInheritance(state,r);state.timeline=[{id:'npc-death-'+r.personId,month:state.simulationMonth,ageYears:age,type:'LIFE',title:r.name+' เสียชีวิต',detail:'อายุ '+years+' ปี'},...state.timeline];continue;}
+   if(mortality<risk*(1+(100-(r.health??80))/100)||years>=(pet?petSpec(r).max:115)){r.alive=false;r.monthlyIncomeSatang=0;closeDeceasedNpcLoan(state,r);settleRelativeInheritance(state,r);state.timeline=[{id:'npc-death-'+r.personId,month:state.simulationMonth,ageYears:age,type:'LIFE',title:r.name+' เสียชีวิต',detail:'อายุ '+years+' ปี'},...state.timeline];continue;}
    if(r.relation==='CHILD'&&!r.childPath){r.educationStage=years<3?'วัยเด็ก':years<6?'อนุบาล':years<12?'ประถมศึกษา':years<15?'มัธยมต้น':years<18?'มัธยมปลาย / ปวช.':years<22?'เรียนต่อ / ทำงาน':'วัยทำงาน';r.occupation=r.educationStage;if(years>=22)r.monthlyIncomeSatang??=1500000;}
    if(r.relation!=='CHILD')advanceAutonomousNpc(state,r);
  }

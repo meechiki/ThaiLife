@@ -1,3 +1,4 @@
+import {lendToNpc,giveNpcBirthdayGift,rememberNpc} from '../domain/dynamicLife.ts';
 import {receiveNpcAid} from '../domain/npcFinance.ts';
 import {resolveDrivingEvent} from '../domain/drivingExam.ts';
 import {performanceAction,portfolioBonus} from '../domain/performanceLife.ts';
@@ -191,6 +192,9 @@ function handleResolveEventChoice(
   let state = structuredClone(currentState);
   const driving=resolveDrivingEvent(state,pending,choice.id);
   const eff = driving?{...choice.effects,logText:driving.message}:choice.effects;
+  if(eff.npcLoan&&!lendToNpc(state,eff.npcLoan.personId,eff.npcLoan.amountSatang))return fail('INVALID_STATE','ไม่สามารถให้ยืมเงินตามเงื่อนไขได้');
+  if(eff.npcGift&&!giveNpcBirthdayGift(state,eff.npcGift.personId,eff.npcGift.amountSatang,eff.npcGift.fromHousehold))return fail('INVALID_STATE','เงินของผู้ให้ของขวัญไม่เพียงพอ');
+  if(eff.npcMemory){const person=state.social.relationships.find(r=>r.alive&&r.personId===eff.npcMemory!.personId);if(person)rememberNpc(state,person,eff.npcMemory.kind,eff.npcMemory.text,eff.npcMemory.trustDelta);}
   if(eff.npcAid&&!receiveNpcAid(state,eff.npcAid.personId,eff.npcAid.amountSatang))return fail('INVALID_STATE','ไม่พบ NPC ที่รับความช่วยเหลือ');
   applyContextEffect(state,eff);
   if(eff.meetPerson&&!state.social.relationships.some(r=>r.personId===eff.meetPerson!.personId))state.social.relationships.push(structuredClone(eff.meetPerson));

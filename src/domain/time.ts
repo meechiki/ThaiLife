@@ -46,7 +46,7 @@ export function formatThaiDate(simulationMonth: number): string {
 export function lifeCalendar(month:number,birthMonth:number){
  const date=getCalendarFromSimulationMonth(month),m=date.monthIndex;
  const season=m>=2&&m<=4?'ฤดูร้อน':m>=5&&m<=9?'ฤดูฝน':'ฤดูหนาว';
- const holidays:Record<number,string[]>={0:['ปีใหม่'],3:['สงกรานต์'],7:['วันแม่'],11:['วันพ่อ','สิ้นปี']};
+ const holidays:Record<number,string[]>={0:['ปีใหม่'],1:['วาเลนไทน์'],3:['สงกรานต์'],7:['วันแม่'],10:['ลอยกระทง (เดือนจำลอง)'],11:['วันพ่อ','สิ้นปี']};
  const birthday=month>=birthMonth&&(month-birthMonth)%12===0;
  return {...date,season,holidays:holidays[m]??[],birthday};
 }

@@ -1,3 +1,4 @@
+import {totalNpcReceivables} from '../../domain/dynamicLife.ts';
 import {annualRegimeLabel} from '../../domain/annualEconomy.ts';
 import {currentHouseholdTier,tierLabels} from '../../domain/autonomousNpc.ts';
 import {monthlyLivingCosts} from '../../domain/livingCosts.ts';
@@ -57,6 +58,7 @@ export function FinancePanel({ state }: FinancePanelProps) {
         </div>}
       </section>
 
+      {totalNpcReceivables(state)>0&&<details className="pixel-card p-3 space-y-1"><summary className="font-bold">เงินที่ให้ NPC ยืม · {formatThb(totalNpcReceivables(state))}</summary>{state.social.relationships.filter(r=>(r.personalFinance?.playerLoan?.principalSatang??0)>0).map(r=>{const l=r.personalFinance!.playerLoan!;return <p key={r.personId} className="text-sm">{r.name} · {formatThb(l.principalSatang)} · {l.status==='OVERDUE'?'เกินกำหนด':'ครบกำหนด '+formatThaiDate(l.dueMonth)}</p>})}<p className="text-xs">ยอดที่ยังไม่ได้คืน ไม่ใช่เงินสดที่ใช้ได้</p></details>}
       {age>=15&&state.world.annualEconomy&&<details className="pixel-card p-3 space-y-1"><summary className="font-bold">เศรษฐกิจประจำปี พ.ศ. {2569+state.world.annualEconomy.year} · {annualRegimeLabel[state.world.annualEconomy.regime]}</summary><p className="text-sm">เงินเฟ้อ {state.world.annualEconomy.inflation}% · ว่างงาน {(state.world.unemploymentRate*100).toFixed(1)}%</p><p className="text-sm">ค่าจ้างใหม่ {state.world.annualEconomy.wageIndex.toFixed(1)}% · ราคายานพาหนะ {state.world.annualEconomy.vehicleIndex.toFixed(1)}% · ราคาบ้าน/ที่ดิน {state.world.annualEconomy.propertyIndex.toFixed(1)}%</p><p className="text-sm">ดอกเบี้ยฝาก {(state.world.depositInterestRate*100).toFixed(2)}% · ฐานดอกเบี้ยกู้ {(state.world.loanInterestRate*100).toFixed(2)}%</p><p className="text-xs">แบบจำลองเทียบราคาฐาน 100; ไม่ใช่พยากรณ์จริง</p></details>}
       {state.social.household&&<details className="pixel-card p-3 space-y-1"><summary className="font-bold">ฐานะครอบครัวปัจจุบัน · {tierLabels[currentHouseholdTier(state)]}</summary>{age>=15&&<><p>เงินสำรอง {formatThb(state.social.household.cashSatang)}</p><p>รายรับ {formatThb(state.social.household.monthlyIncomeSatang)}/เดือน · รายจ่าย {formatThb(state.social.household.monthlyExpensesSatang)}/เดือน</p><p>หนี้ครอบครัว {formatThb(state.social.household.debtSatang)} (แยกจากหนี้ผู้เล่น)</p></>}</details>}
       <section className="pixel-card p-3 space-y-2">
