@@ -1,3 +1,4 @@
+import {ensureFamilyTree,advanceFamilyTree,settleRelativeInheritance} from './familyTree.ts';
 import {advanceAutonomousNpc,advanceParentRelationship,familyIncome,repayHouseholdDebt,annualFamilyGift} from './autonomousNpc.ts';
 import {petSpec} from './pets.ts';
 import {childPocket,provinceEconomy} from './economyBalance.ts';
@@ -15,7 +16,7 @@ const BASE: Record<WealthTier, {cash:number; income:number; expenses:number; deb
  TYCOON:{cash:1500000,income:550000,expenses:220000,debt:0,job:'ผู้บริหาร / นักลงทุน'},
 };
 const PERSONALITIES = ['KIND','STRICT','FRUGAL','SUPPORTIVE','BUSY'] as const;
-export const isGuardian = (r: RelationshipEdge) => r.alive && (r.relation==='FATHER'||r.relation==='MOTHER');
+export const isGuardian = (r: RelationshipEdge) => r.alive && (r.relation==='FATHER'||r.relation==='MOTHER'||r.caregiver===true);
 export function ensureHousehold(state: GameState): HouseholdState {
  if (state.social.household) return state.social.household;
  const base = BASE[state.player.identity.wealthTier];
@@ -60,7 +61,7 @@ export function householdCanFund(state:GameState, tuition:number):boolean {
  return h.cashSatang>=tuition && surplus+Math.floor(h.cashSatang/24)>=tuition;
 }
 export function advanceHousehold(state:GameState):void {
- const h=ensureHousehold(state);h.requestCounts={};
+ const h=ensureHousehold(state);h.requestCounts={};ensureFamilyTree(state);
  const age=getAgeInYears(state.simulationMonth,state.player.birthMonth);
  for(const r of state.social.relationships){
    if(!r.alive)continue;r.ageMonths++;
@@ -68,11 +69,12 @@ export function advanceHousehold(state:GameState):void {
    const pet=r.relation==='PET';
    const risk=pet?Math.min(.5,Math.max(0,r.ageMonths/12-petSpec(r).senior)*.012):Math.min(.5,Math.max(0,years-60)*.0008);
    const mortality=nextRng(hashSeed(state.seed+':mortality:'+r.personId+':'+state.simulationMonth)).value;
-   if(mortality<risk*(1+(100-(r.health??80))/100)||years>=(pet?petSpec(r).max:115)){r.alive=false;r.monthlyIncomeSatang=0;state.timeline=[{id:'npc-death-'+r.personId,month:state.simulationMonth,ageYears:age,type:'LIFE',title:r.name+' เสียชีวิต',detail:'อายุ '+years+' ปี'},...state.timeline];continue;}
+   if(mortality<risk*(1+(100-(r.health??80))/100)||years>=(pet?petSpec(r).max:115)){r.alive=false;r.monthlyIncomeSatang=0;settleRelativeInheritance(state,r);state.timeline=[{id:'npc-death-'+r.personId,month:state.simulationMonth,ageYears:age,type:'LIFE',title:r.name+' เสียชีวิต',detail:'อายุ '+years+' ปี'},...state.timeline];continue;}
    if(r.relation==='CHILD'&&!r.childPath){r.educationStage=years<3?'วัยเด็ก':years<6?'อนุบาล':years<12?'ประถมศึกษา':years<15?'มัธยมต้น':years<18?'มัธยมปลาย / ปวช.':years<22?'เรียนต่อ / ทำงาน':'วัยทำงาน';r.occupation=r.educationStage;if(years>=22)r.monthlyIncomeSatang??=1500000;}
    advanceAutonomousNpc(state,r);
  }
  advanceParentRelationship(state);
+ advanceFamilyTree(state);
  h.monthlyIncomeSatang=familyIncome(state);
  h.cashSatang+=h.monthlyIncomeSatang;
  // Essential costs never generate negative child cash. Household shortfalls accrue as household debt.
