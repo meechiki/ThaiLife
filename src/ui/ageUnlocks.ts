@@ -3,6 +3,8 @@ import {getAgeInYears} from '../domain/time.ts';
 import {GOV_EXAMS} from '../content/government.ts';
 import {COMPETITIVE_SPORTS} from '../domain/performanceLife.ts';
 import {assetOffers,GENERAL,SPECIAL,PROPERTY} from '../domain/assetInventory.ts';
+import {ACTIVITIES} from '../content/activities.ts';
+import {visibleLicenses} from '../domain/profession.ts';
 // UI discovery rules. Engine remains authoritative for eligibility.
 export const lifeAge=(s:GameState)=>getAgeInYears(s.simulationMonth,s.player.birthMonth);
 export function careerVisible(s:GameState,id:string){const a=lifeAge(s),p=s.player,e=p.careerExtras;switch(id){
@@ -27,4 +29,15 @@ export function assetVisible(s:GameState,id:string){const a=lifeAge(s),f=s.finan
  default:return false;}}
 export function investmentVisible(s:GameState,id:string){return id==='bank'?lifeAge(s)>=15||s.finance.bankDepositSatang>0:lifeAge(s)>=18;}
 export function availableAssetOffers(s:GameState){return assetOffers(s).filter(x=>lifeAge(s)>=x.minAge);}
+export function activityGroupVisible(s:GameState,id:string){
+ const age=lifeAge(s);
+ if(id==='SHOP')return availableAssetOffers(s).length>0;
+ if(id==='PLANNER')return age>=5||Object.values(s.player.routines??{}).some(r=>r.days>0);
+ if(id==='TRAVEL')return age>=18;
+ if(id==='LICENSES')return visibleLicenses(s).length>0;
+ if(id==='COMPETITIONS')return performanceVisible(s);
+ if(id==='PERFORMANCES')return performanceVisible(s,true);
+ const activities=ACTIVITIES.filter(a=>a.category!=='WORK'&&age>=a.minAgeYears&&age<=a.maxAgeYears);
+ return activities.some(a=>id==='FAVORITES'?(s.player.favoriteActivities??[]).includes(a.id):id==='LEARN'?['EDUCATION','SKILL'].includes(a.category):id==='MUSIC'?['skill.drums','skill.guitar','skill.bass','skill.singing','skill.piano','skill.violin'].includes(a.skillXp?.skillId??''):id==='ART'?a.category==='MUSIC_ART'&&!['skill.drums','skill.guitar','skill.bass','skill.singing','skill.piano','skill.violin'].includes(a.skillXp?.skillId??''):a.category===id);
+}
 export function performanceVisible(s:GameState,music=false){const a=lifeAge(s);const keys=music?['skill.guitar','skill.drums','skill.bass','skill.singing','skill.piano','skill.violin','skill.communication']:COMPETITIVE_SPORTS;return a>=(music?15:7)&&(!music?a<=70:true)&&keys.some(id=>(s.player.skills[id]?.xp??0)>0);}
