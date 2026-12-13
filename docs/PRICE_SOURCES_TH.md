@@ -15,3 +15,7 @@
 บ้านตัวอย่างใช้ราคาเริ่มต้นโครงการจาก AP Thailand: https://www.apthai.com/th/townhome ; https://www.apthai.com/th/townhome/zone-page/townhome-rama9 ; https://www.apthai.com/th/single-detached-house ; https://www.apthai.com/th/news/pr/2h-2026-business-plan . ราคาต่อยูนิตจริงอาจต่างตามแปลงและโปรโมชัน ส่วนรายการชื่อ "จำลอง" ตามจังหวัดและรถมือสองยังเป็นค่าประเมินของเกม **ไม่ใช่ราคาประกาศซื้อขายจริง**
 
 รายการรถใหม่ในร้านมีเฉพาะรุ่นที่ตรวจราคาได้แล้ว ยังไม่ครบทุกเกรดของทุกยี่ห้อ รุ่นที่ยกเลิกขาย รุ่นมือสอง และราคาอนาคตต้องมีปีและแหล่งราคาของตัวเองก่อนเพิ่ม ข้อมูลอาชีพ ค่ากิจกรรม และของใช้อื่นยังรอการตรวจแหล่งอ้างอิงแยกหมวด
+
+## อุปกรณ์ดนตรีในร้านกิจกรรม
+
+ราคาแนะนำจาก Yamaha Thailand ตรวจ 13 ธ.ค. 2569: [กีตาร์ F310 4,850 บาท](https://th.yamaha.com/th/musical-instruments/guitars-basses-amps/products/acoustic-guitars/f-fx/lineup.html), [เบส TRBX174 9,200 บาท](https://th.yamaha.com/th/musical-instruments/guitars-basses-amps/products/electric-basses/trbx/lineup.html), [กลองไฟฟ้า DTX452K 33,000 บาท](https://th.yamaha.com/th/musical-instruments/drums/explore/dtx402-series-products.html), [คีย์บอร์ด PSR-E383 12,000 บาท](https://th.yamaha.com/en/musical-instruments/keyboards/products/portable-keyboards/psr-e383/), [เปียโนดิจิทัล P-145 21,900 บาท](https://th.yamaha.com/th/musical-instruments/pianos/products/p-series/p-145/), และ [ไวโอลิน V3SKA 19,000 บาท](https://th.yamaha.com/th/musical-instruments/strings/products/acoustic-strings/). มีเครื่องชนิดตรงกับทักษะแล้วซ้อมเองและตั้งกิจวัตรได้โดยไม่คิดค่าเรียน; คีย์บอร์ดกับเปียโนใช้ฝึกทักษะเปียโนได้ทั้งคู่
