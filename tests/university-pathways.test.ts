@@ -1,0 +1,15 @@
+import {describe,it,expect} from 'vitest';
+import {EDUCATION_PROGRAMS,hasEquivalentDegree,universityType,selectableUniversity,internationalCareerBonus} from '../src/content/education.ts';
+import {requiresAdmission,universityPortfolio} from '../src/domain/academic.ts';
+import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
+import {THAI_PROVINCES} from '../src/content/provinces.ts';
+import {executeCommand} from '../src/simulation/commandHandler.ts';
+import type {GameState} from '../src/domain/types.ts';
+const make=()=>{const s=createNewHardcoreLife({seed:'university-pathways',provinces:THAI_PROVINCES,startingAgeYears:22});s.player.education.currentEnrollment=undefined;s.player.education.completedDegreeIds=['edu.upper_sec'];s.player.stats.primary.intelligence.base=0;s.player.stats.primary.intelligence.modifier=0;s.finance.cashSatang=10000000;s.finance.ledger=[];return s;};
+const enroll=(s:GameState,id:string)=>executeCommand(s,{type:'ENROLL_EDUCATION',actorId:s.playerId,expectedRevision:s.revision,commandId:'enroll-'+id,programId:id,useStudentLoan:false,fundingSource:'SELF'});
+describe('university pathways',()=>{
+ it('offers majors at all three levels and institution types',()=>{for(const level of ['BACHELOR','MASTER','DOCTORATE'])for(const kind of ['PUBLIC','PRIVATE','INTERNATIONAL'])expect(EDUCATION_PROGRAMS.filter(p=>selectableUniversity(p)&&p.level===level&&universityType(p)===kind).length).toBeGreaterThan(10);});
+ it('requires public selection but admits private and international with funds and prior qualification',()=>{const s=make();expect(enroll(s,'edu.bachelor_computer_eng').ok).toBe(false);expect(enroll(s,'edu.bachelor_private_computer_eng').ok).toBe(true);expect(enroll(s,'edu.bachelor_international_computer_eng').ok).toBe(true);s.finance.cashSatang=0;expect(enroll(s,'edu.bachelor_private_computer_eng').ok).toBe(false);});
+ it('keeps degree equivalence and international graduate bonus',()=>{const id='edu.master_international_computer_eng';expect(hasEquivalentDegree([id],'edu.master')).toBe(true);expect(internationalCareerBonus([id])).toBe(10);expect(internationalCareerBonus(['edu.master'])).toBe(0);expect(requiresAdmission(EDUCATION_PROGRAMS.find(p=>p.id==='edu.master_public_computer_eng')!)).toBe(true);});
+ it('counts achievements from earlier ages in a capped portfolio',()=>{const s=make();s.player.achievements=[];const before=universityPortfolio(s);s.player.achievements.push({month:s.player.birthMonth+120,name:'แข่งขัน',skillId:'skill.programming',result:'ชนะ'});expect(universityPortfolio(s)).toBeGreaterThan(before);});
+});

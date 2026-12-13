@@ -31,7 +31,7 @@ import { beginEducation, canTransferPrep, resolveSchoolChoice } from './educatio
 import { ACTIVITIES, activityEffectMultiplier, isActivityHardLimited, scaleActivityDelta } from '../content/activities.ts';
 import {activitySessionCost,ownsInstrumentFor,homePracticeRemaining,takeHomePracticeXp} from '../domain/instrumentPractice.ts';
 import { PRIVATE_CAREERS } from '../content/careers.ts';
-import { EDUCATION_PROGRAMS, hasEquivalentDegree } from '../content/education.ts';
+import { EDUCATION_PROGRAMS, hasEquivalentDegree, internationalCareerBonus } from '../content/education.ts';
 import { LIFE_EVENTS } from '../content/events.ts';
 import { GOV_EXAMS, GOV_RANK_TREES } from '../content/government.ts';
 import { getEffectiveStat } from '../domain/invariants.ts';
@@ -517,7 +517,7 @@ function handleApplyJob(
   const comm = getEffectiveStat(state, 'communication');
   const intel = getEffectiveStat(state, 'intelligence');
   const looks=career.appearanceWeight??0;
-  const playerScore = skillLvl * (0.6-looks) + comm * 0.25 + intel * 0.15 + getEffectiveStat(state,'appearance')*looks + roll.value * 20 + portfolioBonus(state,career.primarySkillId) + Math.min(5,(state.player.careerExtras?.internshipCompleted??0)*3)+(state.player.interviewPrep?.careerId===career.id&&state.player.interviewPrep.month===state.simulationMonth?state.player.interviewPrep.bonus:0);
+  const playerScore = skillLvl * (0.6-looks) + comm * 0.25 + intel * 0.15 + getEffectiveStat(state,'appearance')*looks + roll.value * 20 + portfolioBonus(state,career.primarySkillId) + internationalCareerBonus(state.player.education.completedDegreeIds) + Math.min(5,(state.player.careerExtras?.internshipCompleted??0)*3)+(state.player.interviewPrep?.careerId===career.id&&state.player.interviewPrep.month===state.simulationMonth?state.player.interviewPrep.bonus:0);
   const marketDifficulty = 45 + state.world.unemploymentRate * 400 - Math.min(8,Math.log2(openings+1)*3);
 
   const applicationId='job-application-'+career.id+':'+state.simulationMonth+':'+state.player.identity.currentProvinceId;

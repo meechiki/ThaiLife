@@ -33,7 +33,7 @@ import { MAX_SKILL_XP, XP_PER_LEVEL, talentMultiplier,discoveryText } from '../d
 import { advanceHousehold, householdSpend } from '../domain/family.ts';
 import { schoolMilestone } from './educationStage.ts';
 import { PRIVATE_CAREERS } from '../content/careers.ts';
-import { EDUCATION_PROGRAMS } from '../content/education.ts';
+import { EDUCATION_PROGRAMS, universityType, isUniversityLevel } from '../content/education.ts';
 import { LIFE_EVENTS } from '../content/events.ts';
 import { GOV_RANK_TREES } from '../content/government.ts';
 import { getProvinceById } from '../content/provinces.ts';
@@ -260,6 +260,7 @@ export function advanceSingleMonth(
       }
 
       if(enroll.monthsCompleted===previousMonths)enroll.gpa=previousGpa;
+      if(enroll.monthsCompleted>previousMonths&&previousMonths<prog.durationMonths&&isUniversityLevel(prog)&&universityType(prog)==='INTERNATIONAL')state=addSkillXp(state,'skill.english',15);
       if(enroll.monthsCompleted>previousMonths&&ageYears>=12){const issue=assessTerm(enroll);if(issue){state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EDUCATION',title:'ผลการเรียนค้าง '+issue,detail:'ต้องแก้ผลการเรียนก่อนสำเร็จการศึกษา'});domainEvents.push({type:'EDUCATION',message:'ผลการเรียนค้าง '+issue});}}
       // Outstanding results block graduation until resolved. Avoid repeated failed terms after completing the course duration.
       if(enroll.monthsCompleted>prog.durationMonths)enroll.monthsCompleted=prog.durationMonths;

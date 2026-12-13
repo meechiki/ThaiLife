@@ -1,27 +1,33 @@
 import type {GameState,EducationProgram,EnrollmentRecord} from './types.ts';
-import {EDUCATION_PROGRAMS,hasEquivalentDegree} from '../content/education.ts';
+import {EDUCATION_PROGRAMS,hasEquivalentDegree,universityType,isUniversityLevel,selectableUniversity} from '../content/education.ts';
 import {getEffectiveStat,clampStat} from './invariants.ts';
 import {getAgeInYears} from './time.ts';
 import {nextRng,hashSeed} from './rng.ts';
 import {householdCanFund} from './family.ts';
 export const ROUTES=[{id:'PORTFOLIO',name:'Portfolio',start:10,end:2},{id:'QUOTA',name:'Quota',start:2,end:4},{id:'EXAM',name:'Admission',start:5,end:5},{id:'DIRECT',name:'Direct Admission',start:6,end:9}] as const;
-export function requiresAdmission(p:EducationProgram){return p.level==='BACHELOR'&&!['edu.bachelor_open','edu.bachelor_weekend'].includes(p.id);}
+export function requiresAdmission(p:EducationProgram){return universityType(p)==='PUBLIC'&&(p.level==='BACHELOR'&&!['edu.bachelor_open','edu.bachelor_weekend'].includes(p.id)||isUniversityLevel(p)&&selectableUniversity(p));}
+export function universityPortfolio(s:GameState){
+ const achievements=s.player.achievements??[];
+ const awards=achievements.filter(a=>a.result!=='เข้าร่วม').length;
+ const participation=achievements.length-awards;
+ const practiced=Object.values(s.player.skills).filter(k=>k.level>=20).length;
+ return Math.min(30,awards*5+Math.min(8,participation*2)+Math.min(8,practiced*2)+(s.player.careerExtras?.internshipCompleted??0)*5);
+}
 export function routeOpen(s:GameState,id:string){const r=ROUTES.find(x=>x.id===id);if(!r)return false;const m=s.simulationMonth%12+1;return r.start<=r.end?m>=r.start&&m<=r.end:m>=r.start||m<=r.end;}
 export function validOffer(s:GameState,id:string){const a=s.player.education.admission?.[id];return !!a?.accepted&&s.simulationMonth-a.month<=12;}
 export function admissionAction(s:GameState,route:string,id:string|undefined){
  const fail=(message:string)=>({ok:false,message});const p=EDUCATION_PROGRAMS.find(x=>x.id===id),age=getAgeInYears(s.simulationMonth,s.player.birthMonth);
  if(!p||!requiresAdmission(p)||age<p.minAgeYears||age>p.maxAgeYears||s.player.education.currentEnrollment||!p.requiredDegreeIds.every(x=>hasEquivalentDegree(s.player.education.completedDegreeIds,x))||hasEquivalentDegree(s.player.education.completedDegreeIds,p.id))return fail('ยังไม่ผ่านคุณสมบัติสมัครหลักสูตร');
- if(!routeOpen(s,route))return fail('รอบนี้ยังไม่เปิดรับ');if(validOffer(s,p.id))return fail('มีสิทธิ์เข้าเรียนแล้ว');
+ if(p.level==='BACHELOR'?(!routeOpen(s,route)||route==='GRAD'):route!=='GRAD')return fail('รอบนี้ยังไม่เปิดรับ');if(validOffer(s,p.id))return fail('มีสิทธิ์เข้าเรียนแล้ว');
  const cycle=Math.floor((s.simulationMonth+3)/12),mark='admission:'+p.id+':'+route+':'+cycle;if(s.triggeredUniqueEvents.includes(mark))return fail('สมัครรอบนี้ไปแล้ว');
  const last=s.player.education.transcripts.filter(t=>t.graduated).slice(-1)[0],gpa=last?.finalGpa??2.5;
- const awards=(s.player.achievements??[]).filter(a=>a.result!=='เข้าร่วม').length;
- const portfolio=Math.min(20,awards*5+(s.player.careerExtras?.internshipCompleted??0)*5);
+ const portfolio=universityPortfolio(s);
  const intel=getEffectiveStat(s,'intelligence'),discipline=getEffectiveStat(s,'discipline'),roll=nextRng(hashSeed(s.seed+':'+mark)).value;
- const score=Math.round(intel*.45+discipline*.15+gpa*5+roll*15+(route==='PORTFOLIO'?portfolio:route==='QUOTA'?5:route==='DIRECT'?3:0));
+ const score=Math.round(intel*.45+discipline*.15+gpa*5+roll*15+(route==='PORTFOLIO'?portfolio:route==='QUOTA'?5:route==='DIRECT'?3:route==='GRAD'?Math.min(12,portfolio):0));
  const threshold=Math.max(42,p.minIntelligence*.65+15)+(route==='PORTFOLIO'?4:route==='EXAM'?2:0);
  const accepted=score>=threshold&&intel>=p.minIntelligence&&(route!=='PORTFOLIO'||portfolio>=5);
  (s.player.education.admission??={})[p.id]={route,month:s.simulationMonth,score,accepted};s.triggeredUniqueEvents.push(mark);
- const message=(accepted?'ผ่าน':'ไม่ผ่าน')+'รอบ '+(ROUTES.find(r=>r.id===route)?.name??route)+' · '+p.nameTh;
+ const message=(accepted?'ผ่าน':'ไม่ผ่าน')+'รอบ '+(route==='GRAD'?'คัดเลือกบัณฑิตศึกษา':ROUTES.find(r=>r.id===route)?.name??route)+' · '+p.nameTh;
  s.timeline.unshift({id:mark,month:s.simulationMonth,ageYears:age,type:'EDUCATION',title:message,detail:'คะแนนคัดเลือกจำลอง '+score});
  return {ok:true,message};
 }
