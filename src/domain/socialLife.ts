@@ -1,3 +1,4 @@
+import {socialPopularity,popularityBoost} from './popularity.ts';
 import {isPeer,mayAskDate,requestKey} from './friendship.ts';
 import {rememberNpc} from './dynamicLife.ts';
 import {npcFullName} from './thaiNames.ts';
@@ -33,7 +34,7 @@ export function socialAction(s:GameState,c:Extract<GameCommand,{type:'SOCIAL_ACT
  if(age<6||!target||!isPeer(target)||target.friendshipConfirmed)return {ok:false,message:'ไม่พบคนที่สามารถขอเป็นเพื่อนได้'};
  const key=requestKey(c.action,target);if(s.eventCooldowns[key]===s.simulationMonth)return {ok:false,message:'เดือนนี้ชวนไปแล้ว'};
  s.eventCooldowns[key]=s.simulationMonth;
- const probability=Math.max(.08,Math.min(.94,.22+target.affinity*.006+getEffectiveStat(s,'communication')*.002));
+ const probability=Math.max(.08,Math.min(.94,.22+target.affinity*.006+getEffectiveStat(s,'communication')*.002+popularityBoost(socialPopularity(s,target))));
  if(roll()<probability){target.friendshipConfirmed=true;target.relation='FRIEND';target.affinity=Math.min(100,target.affinity+8);msg=target.name+' ตกลงเป็นเพื่อนกับคุณ';}
  else{msg=target.name+' ปฏิเสธคำขอเป็นเพื่อน';}rememberNpc(s,target,'INTERACTION',msg);break;}
  case 'DATE':{
@@ -41,7 +42,7 @@ export function socialAction(s:GameState,c:Extract<GameCommand,{type:'SOCIAL_ACT
  const key=requestKey(c.action,target);if(s.eventCooldowns[key]===s.simulationMonth)return {ok:false,message:'เดือนนี้ชวนไปแล้ว'};
  s.eventCooldowns[key]=s.simulationMonth;
  const compatible=canDate(s,target)&&!target.familyPartnerId&&Math.abs(target.ageMonths-(s.simulationMonth-s.player.birthMonth))<=(age<18?24:240);
- const probability=Math.max(.03,Math.min(.92,.08+target.affinity*.006+getEffectiveStat(s,'appearance')*.002+(target.compatibility??50)*.001));
+ const probability=Math.max(.03,Math.min(.92,.08+target.affinity*.006+getEffectiveStat(s,'appearance')*.002+(target.compatibility??50)*.001+popularityBoost(socialPopularity(s,target))));
  if(compatible&&roll()<probability){target.relation='PARTNER';target.relationshipStartedMonth=s.simulationMonth;target.affinity=Math.min(100,target.affinity+8);msg=target.name+' ตกลงคบกับคุณ';}
  else{target.affinity=Math.max(-100,target.affinity-3);msg=target.name+' ปฏิเสธคำขอคบ';}
  rememberNpc(s,target,'INTERACTION',msg);break;}
