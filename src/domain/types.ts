@@ -325,6 +325,10 @@ export interface NpcPersonalFinance {
   lastHelpMonth?:number;
   playerLoan?:NpcPlayerLoan;
 }
+export interface NpcDimensions {diligence:number;frugality:number;ambition:number;risk:number;honesty:number;sociability:number;responsibility:number}
+export interface NpcHistoryEntry {month:number;ageMonths:number;kind:'CAREER'|'FINANCE'|'FAMILY'|'HEALTH'|'SOCIAL'|'LIFE';text:string}
+export interface IndependentHousehold {id:string;adultIds:string[];childIds:string[];cashSatang:number;debtSatang:number;incomeSatang:number;expenseSatang:number;lastSettledMonth?:number;active:boolean}
+export interface NpcSocialBond {a:string;b:string;affinity:number;sinceMonth:number;lastChangedMonth:number}
 export interface RelationshipEdge {
   personId: string;
   name: string;
@@ -348,6 +352,10 @@ export interface RelationshipEdge {
   savingsSatang?:number;
   personalFinance?:NpcPersonalFinance;
   lifeTrait?:NpcTrait;
+  dimensions?:NpcDimensions;
+  lifeHistory?:NpcHistoryEntry[];
+  independentHouseholdId?:string;
+  estateSettledMonth?:number;
   lifeGoal?:'BUILD_SAVINGS'|'BUY_VEHICLE'|'BUY_HOME'|'RETIREMENT';
   trust?:number;
   lifeMemories?:NpcMemory[];
@@ -382,6 +390,8 @@ export interface SocialState {
   relationships: RelationshipEdge[];
   household?: HouseholdState;
   familyTreeVersion?:number;
+  independentHouseholds?:Record<string,IndependentHousehold>;
+  npcSocialBonds?:Record<string,NpcSocialBond>;
   familyBonds?:Record<string,number>;
   caregiverId?:string;
   parentRelationship?: {status:'TOGETHER'|'SEPARATED'; changedMonth:number};
@@ -399,6 +409,7 @@ export interface TimelineEntry {
 export interface PendingEventInstance {
   eventInstanceId: string;
   personPreview?:RelationshipEdge;
+  calendarDay?:number;
   eventId: string;
   triggeredMonth: number;
   title: string;
