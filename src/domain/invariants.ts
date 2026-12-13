@@ -6,7 +6,7 @@ export function getEffectiveStat(
   key: PrimaryStatKey | SecondaryStatKey
 ): number {
   const p = state.player.stats.primary[key as PrimaryStatKey];
-  if (p) return clampStat(p.base + p.modifier + lifestyleEffect(state,key));
+  if (p) {const raw=clampStat(p.base+p.modifier),adjusted=clampStat(raw+lifestyleEffect(state,key));return key==='health'?raw===0?0:Math.max(1,adjusted):adjusted;}
   const s = state.player.stats.secondary[key as SecondaryStatKey];
   if (s) return clampStat(s.base + s.modifier);
   return 0;
