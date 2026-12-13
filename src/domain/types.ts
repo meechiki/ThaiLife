@@ -133,6 +133,7 @@ export interface Person {
     conditions: HealthConditionInstance[];
     fatigue: number; // 0-100 short-term fatigue
     fitness: number; // 0-100 long-term physical fitness
+    criticalMonths?: number; // consecutive monthly ticks at zero effective health; optional for older saves
   };
   activityCountsThisMonth: Record<string, number>;
   deceasedAtMonth?: number;

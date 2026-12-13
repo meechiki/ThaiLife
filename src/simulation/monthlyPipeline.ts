@@ -532,9 +532,11 @@ export function advanceSingleMonth(
     state = applyStatDelta(state, 'fitness', -2);
   }
   const healthVal = getEffectiveStat(state, 'health');
+  state.player.health.criticalMonths = healthVal <= 0 ? (state.player.health.criticalMonths??0)+1 : 0;
   let deathChance = 0;
   if (healthVal <= 0) {
-    deathChance = 1;
+    // A single bad tick must leave time to rest or seek care. Sustained critical health is dangerous.
+    deathChance = state.player.health.criticalMonths < 2 ? 0 : state.player.health.criticalMonths < 6 ? .08 : .25;
   } else if (ageYears >= 75) {
     deathChance = (ageYears - 70) * 0.004 + (healthVal < 30 ? 0.03 : 0);
   } else if (ageYears >= 60 && healthVal < 15) {
