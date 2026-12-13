@@ -26,6 +26,12 @@ const VERIFIED_MOTORCYCLES:readonly AssetOffer[]=[
  {...o('yamaha-nmax','MOTORCYCLE','Yamaha NMAX Standard','รถใหม่ · รุ่นปี 2026','🏍️',98500,18),brand:'Yamaha',engineCc:155,sourceUrl:'https://www.yamaha-motor.co.th/commuter/nmax-2026/overview',priceAsOf:'13 ธ.ค. 2569'},
 ];
 const EXTRA_VEHICLES:readonly AssetOffer[]=[
+ {...o('btwin-riverside500','BICYCLE','BTWIN Riverside 500 20 นิ้ว','จักรยานเด็ก','🚲',5500,6),brand:'BTWIN',sourceUrl:'https://www.decathlon.co.th/en-TH/p/20-riverside-500-cnfr-btwin-8942410.html',priceAsOf:'13 ธ.ค. 2569'},
+ {...o('rockrider-riverside500','BICYCLE','Rockrider Riverside 500','จักรยานไฮบริด','🚲',10000,12),brand:'Rockrider',sourceUrl:'https://www.decathlon.co.th/p/8941685.html',priceAsOf:'13 ธ.ค. 2569'},
+ {...o('yamaha-ar190','BOAT','Yamaha AR190','ราคา US $42,999 × 35 บาท/USD (เรทจำลอง ไม่รวมภาษีนำเข้า)','🚤',1504965,20),brand:'Yamaha',sourceUrl:'https://www.delamomotorsports.com/showroom/specs/2026/yamaha/ar190',priceAsOf:'รุ่นปี 2569'},
+ {...o('searay-spx190','BOAT','Sea Ray SPX 190','ราคา US $69,600 × 35 บาท/USD (เรทจำลอง ไม่รวมภาษีนำเข้า)','🚤',2436000,20),brand:'Sea Ray',sourceUrl:'https://www.searay.com/eu/en/boat-configurator.SPX190',priceAsOf:'รุ่นปี 2570'},
+ {...o('robinson-r22','HELICOPTER','Robinson R22 Beta II','ราคา US $375,000 × 35 บาท/USD (เรทจำลอง ไม่รวมภาษีนำเข้า)','🚁',13125000,20),brand:'Robinson',sourceUrl:'https://www.robinsonheli.com/api/files/2039/rhc-r22-pricelist-1-january-2025.pdf',priceAsOf:'1 ม.ค. 2568'},
+ {...o('cirrus-sr22','PLANE','Cirrus SR22','ราคา US $931,900 × 35 บาท/USD (เรทจำลอง ไม่รวมภาษีนำเข้า)','✈️',32616500,20),brand:'Cirrus',sourceUrl:'https://cirrusaircraft.com/wp-content/uploads/2024/01/International_SR22_PriceList_2026.pdf',priceAsOf:'รุ่นปี 2569'},
  {...o('honda-wave110','MOTORCYCLE','Honda Wave110','รถใหม่ · ล้อซี่ลวด สตาร์ทเท้า','🏍️',39000,18),brand:'Honda',engineCc:109.5,sourceUrl:'https://autotest.asia/thailand/motorbikes/honda-wave-110i',priceAsOf:'รุ่นปี 2569'},
  {...o('honda-wave110-used','MOTORCYCLE','Honda Wave110 มือสอง','ราคาประเมินในเกม · รถมือสอง','🏍️',22000,18),brand:'Honda',engineCc:109.5,condition:76,mileage:24000},
  {...o('mg4-d','CAR','MG MG4 D','รถใหม่ · รุ่นปี 2026','🚗',669900,18),brand:'MG',sourceUrl:'https://onlinebooking.mgcars.com/showroom',priceAsOf:'13 ธ.ค. 2569'},
