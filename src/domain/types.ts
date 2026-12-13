@@ -423,6 +423,7 @@ export interface TimelineEntry {
 export interface PendingEventInstance {
   eventInstanceId: string;
   personPreview?:RelationshipEdge;
+  specialOfferPreview?:SpecialCareerOffer;
   calendarDay?:number;
   eventId: string;
   triggeredMonth: number;
@@ -451,6 +452,7 @@ export interface EventEffect {
   educationChoice?: string;
   routineOffer?: string;
   clubAction?:{name:string;trial?:boolean};
+  specialOfferAction?:{action:'SIGN'|'DECLINE'|'LATER'|'REVIEW';offerId:string};
   giftAssetId?: string;
   meetPerson?:RelationshipEdge;
   relationshipChange?: {personId:string;delta:number};
