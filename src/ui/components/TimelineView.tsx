@@ -24,6 +24,13 @@ function getNextStepAdvice(state: GameState): {
   if (state.phase === 'AWAITING_EVENT') {
     return { text: 'มีเหตุการณ์สำคัญรออยู่ เลือกคำตอบด้านล่างเพื่อเดินเกมต่อ' };
   }
+  if (getEffectiveStat(state, 'health') <= 10) {
+    return {
+      text: 'สุขภาพอยู่ในระดับอันตราย แวะพักผ่อนหรือพบแพทย์ก่อนเดินเวลาต่อ',
+      ctaLabel: 'ไปดูแลสุขภาพ',
+      targetTab: 'ACTIVITIES',
+    };
+  }
   if (stress >= 75) {
     return {
       text: 'ความเครียดสูงมาก แนะนำให้แวะพักผ่อนหรือเล่นกีฬา/ดนตรี',

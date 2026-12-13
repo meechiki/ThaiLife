@@ -61,7 +61,7 @@ export function FinancePanel({ state }: FinancePanelProps) {
         <p>เงินเข้า <strong>{formatThb(income)}</strong></p>
         <p>เงินออก <strong>{formatThb(expense)}</strong></p>
         <p>สุทธิ <strong className={income<expense?'text-[var(--danger)]':'text-[var(--accent-green)]'}>{formatThb(income-expense)}</strong></p>
-        {finance.cashSatang<0&&<p className="text-[var(--danger)]">เงินสดติดลบ: ตรวจรายการด้านล่าง ลดรายจ่ายหรือหาทางเพิ่มรายได้</p>}
+        {finance.cashSatang<0&&<p className="text-[var(--danger)]">เงินสดติดลบ {formatThb(-finance.cashSatang)} (ยังไม่ใช่ยอดสินเชื่อ) ตรวจรายการเงินออกด้านล่าง แล้วไปที่สินทรัพย์ › สรุปข้อมูลการเงิน เพื่อลดระดับการใช้ชีวิต ขอที่พักชั่วคราว หรือปรับหนี้เมื่อเข้าเกณฑ์</p>}
         {income<expense&&<p className="text-sm">เงินออกมากกว่าเงินเข้าในช่วงที่เลือก</p>}
         <h3 className="font-bold text-sm">เงินออกแยกตามรายการ</h3>
         {costs.length?costs.map(([name,value])=><div key={name} className="text-sm"><div className="flex justify-between gap-2"><span>{name}</span><strong>{formatThb(value)}</strong></div><div className="h-2 bg-[var(--bg-surface-alt)]"><div className="h-2 bg-[var(--danger)]" style={{width:(value/expense*100)+'%'}}/></div></div>):<p className="text-sm">ไม่มีรายการเงินออกที่บันทึกไว้</p>}
