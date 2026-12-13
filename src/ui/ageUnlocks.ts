@@ -32,7 +32,8 @@ export function investmentVisible(s:GameState,id:string){return id==='bank'?life
 export function availableAssetOffers(s:GameState){return assetOffers(s).filter(x=>lifeAge(s)>=x.minAge);}
 export function activityGroupVisible(s:GameState,id:string){
  const age=lifeAge(s);
- if(id==='SHOP')return availableAssetOffers(s).length>0;
+ if(id==='PETS')return age>=6;
+ if(id==='SHOP')return age>=6||availableAssetOffers(s).length>0;
  if(id==='PLANNER')return age>=5||Object.values(s.player.routines??{}).some(r=>r.days>0);
  if(id==='TRAVEL')return age>=18;
  if(id==='LICENSES')return visibleLicenses(s).length>0;
