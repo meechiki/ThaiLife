@@ -1,3 +1,4 @@
+import {splitThaiName} from './thaiNames.ts';
 import {ensureNpcFinance} from './npcFinance.ts';
 import type {GameState,RelationshipEdge} from './types.ts';
 import {createNewHardcoreLife} from './characterGen.ts';
@@ -10,7 +11,7 @@ export function continueChild(old:GameState,id:string):GameState|null{
  const heirs=old.social.relationships.filter(r=>r.relation==='CHILD'&&r.alive).sort((a,b)=>a.personId.localeCompare(b.personId)),net=Math.max(0,old.finance.cashSatang+old.finance.bankDepositSatang+assetTotal(old)+Math.max(0,old.player.careerExtras?.business?.balanceSatang??0)-old.finance.loans.reduce((x,l)=>x+l.principalRemainingSatang,0));
  const share=(personId:string)=>Math.floor(net/heirs.length)+(heirs.findIndex(r=>r.personId===personId)<net%heirs.length?1:0);const inherit=share(id);
  n.worldId=old.worldId;n.simulationMonth=old.simulationMonth;n.player.birthMonth=old.simulationMonth-child.ageMonths;n.world=structuredClone(old.world);n.revision=old.revision+1;
- n.player.identity.firstName=child.name;n.player.identity.lastName=old.player.identity.lastName;n.player.identity.gender=child.gender??n.player.identity.gender;n.player.identity.currentProvinceId=old.player.identity.currentProvinceId;n.player.identity.birthProvinceId=old.player.identity.currentProvinceId;
+ const childIdentity=splitThaiName(child.name,old.player.identity.lastName);n.player.identity.firstName=childIdentity.firstName;n.player.identity.lastName=childIdentity.lastName;n.player.identity.gender=child.gender??n.player.identity.gender;n.player.identity.currentProvinceId=old.player.identity.currentProvinceId;n.player.identity.birthProvinceId=old.player.identity.currentProvinceId;
  const deceased:RelationshipEdge={personId:'ancestor-'+old.playerId+'-'+old.revision,name:old.player.identity.firstName+' '+old.player.identity.lastName,relation:old.player.identity.gender==='FEMALE'?'MOTHER':'FATHER',ageMonths:old.simulationMonth-old.player.birthMonth,alive:false,affinity:child.affinity,memories:['ครอบครัวรุ่นก่อน'],gender:old.player.identity.gender};
  const otherParent=old.social.relationships.find(r=>r.personId===child.parentId)??old.social.relationships.find(r=>r.relation==='SPOUSE');
  const childPartner=old.social.relationships.find(r=>r.personId===child.familyPartnerId&&r.alive);
