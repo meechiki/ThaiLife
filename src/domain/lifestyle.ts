@@ -13,7 +13,6 @@ export const LIFESTYLE_BALANCE:Record<Lifestyle,LifestyleEffects&{personalHours:
 const tier=(s:GameState)=>s.player.lifestyle??'BASIC';
 const age=(s:GameState)=>s.simulationMonth-s.player.birthMonth;
 const draw=(s:GameState,key:string)=>nextRng(hashSeed(s.seed+':lifestyle:'+key)).value;
-const clamp=(n:number,min:number,max:number)=>Math.max(min,Math.min(max,n));
 const keys=['health','happiness','appearance'] as const;
 export function lifestyleTarget(s:GameState):LifestyleEffects{
  if(age(s)<216)return {health:0,happiness:0,appearance:0};
@@ -46,7 +45,7 @@ const stories:Record<Lifestyle,readonly string[]>={
  ELITE:['ฉันมีงบสำหรับบริการส่วนตัวที่ช่วยจัดการธุระ','ฉันสามารถใช้บริการช่วยทำอาหารและดูแลความเป็นอยู่','ฉันมีทางเลือกด้านการดูแลสุขภาพและรูปลักษณ์มากขึ้น','ฉันลดเวลาที่เสียไปกับงานบ้านและการจัดซื้อของใช้ได้มาก','ฉันสามารถจัดตารางกิจกรรมส่วนตัวได้ยืดหยุ่นขึ้น','ฉันมีงบสำหรับบริการที่ช่วยลดภาระประจำวัน','ฉันมีทางเลือกในการพักผ่อนที่สะดวกสบาย','ฉันมีงบจัดการปัญหาของใช้ชำรุดโดยไม่ต้องเลื่อนนาน','ฉันมีโอกาสทุ่มเวลาให้ทักษะและความสนใจมากขึ้น','ฉันสามารถมอบหมายธุระทั่วไปให้บริการภายนอกได้']
 };
 export function lifestyleJournal(s:GameState){
- const months=age(s);if(months<228)return;const slot=months%12,year=Math.floor(months/12);
+ const months=age(s);if(months<220)return;const slot=months%12,year=Math.floor(months/12);
  if(slot!==0&&slot!==4&&slot!==8)return;
  if(slot!==0&&draw(s,'extra:'+year+':'+slot)>.45)return;
  const id='lifestyle-'+s.playerId+'-'+s.simulationMonth;
