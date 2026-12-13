@@ -2,7 +2,7 @@ import {ROUTES,requiresAdmission,validOffer,routeOpen,canTransferSchool,universi
 import { canTransferPrep } from '../../simulation/educationStage.ts';
 import { householdCanFund } from '../../domain/family.ts';
 import { useState } from 'react';
-import { EDUCATION_PROGRAMS, hasEquivalentDegree, universityType, isUniversityLevel, selectableUniversity, educationTermTuition, usesTermTuition, type UniversityType } from '../../content/education.ts';
+import { EDUCATION_PROGRAMS, hasEquivalentDegree, alreadyCompletedProgram,universityType, isUniversityLevel, selectableUniversity, educationTermTuition, usesTermTuition, type UniversityType } from '../../content/education.ts';
 import { getEffectiveStat } from '../../domain/invariants.ts';
 import { formatThb } from '../../domain/money.ts';
 import { getAgeInYears } from '../../domain/time.ts';
@@ -20,20 +20,21 @@ export function EducationPanel({ state, onEnroll,onLife }: EducationPanelProps) 
   const [useLoan, setUseLoan] = useState(false);
   const [level,setLevel]=useState<typeof levels[number]['id']|null>(null);
   const [kind,setKind]=useState<UniversityType|null>(null);
-  const [funding,setFunding]=useState<'FAMILY'|'SELF'|'SCHOLARSHIP'>('FAMILY');
+  const [funding,setFunding]=useState<'FAMILY'|'SELF'|'SCHOLARSHIP'>(getAgeInYears(state.simulationMonth,state.player.birthMonth)>=18?'SELF':'FAMILY');
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
   const intel = getEffectiveStat(state, 'intelligence');
   const current = state.player.education.currentEnrollment;
 
-  const availablePrograms=EDUCATION_PROGRAMS.filter(p=>ageYears>=p.minAgeYears&&ageYears<=p.maxAgeYears&&p.requiredDegreeIds.every(r=>hasEquivalentDegree(state.player.education.completedDegreeIds,r))&&!hasEquivalentDegree(state.player.education.completedDegreeIds,p.qualificationId??p.id)&&p.id!==current?.programId&&(!current||canTransferPrep(state,p)||canTransferSchool(state,p)));
+  const availablePrograms=EDUCATION_PROGRAMS.filter(p=>ageYears>=p.minAgeYears&&ageYears<=p.maxAgeYears&&p.requiredDegreeIds.every(r=>hasEquivalentDegree(state.player.education.completedDegreeIds,r))&&!alreadyCompletedProgram(state.player.education.completedDegreeIds,p)&&p.id!==current?.programId&&(!current||canTransferPrep(state,p)||canTransferSchool(state,p)));
+  const flexible=availablePrograms.filter(p=>['edu.bachelor_open','edu.bachelor_weekend'].includes(p.id));
   const universities=availablePrograms.filter(selectableUniversity);
-  const shownPrograms=level?(kind?universities.filter(p=>p.level===level&&universityType(p)===kind):[]):availablePrograms.filter(p=>!isUniversityLevel(p));
+  const shownPrograms=level?(kind?universities.filter(p=>p.level===level&&universityType(p)===kind):level==='BACHELOR'?flexible:[]):availablePrograms.filter(p=>!isUniversityLevel(p));
   const canLoan=availablePrograms.some(p=>p.allowsStudentLoan);
   const loan=canLoan&&useLoan;
   const payer=ageYears<15?'FAMILY':funding;
   return (
     <div className="space-y-3">
-      {!current&&<p className="text-sm">ไม่ได้กำลังศึกษา</p>}
+      {!current&&<section className="pixel-card p-3 space-y-1"><h2 className="font-bold">การศึกษา</h2><p className="text-sm">ไม่ได้กำลังศึกษา</p>{state.player.education.completedDegreeIds.length>0&&<details><summary>วุฒิและประวัติการศึกษา</summary>{state.player.education.completedDegreeIds.map(id=><p key={id} className="text-sm">{EDUCATION_PROGRAMS.find(p=>p.id===id)?.nameTh??id}</p>)}</details>}</section>}
       {/* Available Programs */}
       {!current&&availablePrograms.length>0&&<section className="pixel-card p-3 sm:p-4">
         <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
@@ -51,10 +52,10 @@ export function EducationPanel({ state, onEnroll,onLife }: EducationPanelProps) 
 
         <div className="space-y-2">
           {ageYears>=15&&<label className="block text-sm">ผู้รับผิดชอบค่าเรียน <select className="pixel-btn px-2" value={funding} onChange={e=>setFunding(e.target.value as typeof funding)}><option value="FAMILY">ขอผู้ปกครอง</option><option value="SELF">จ่ายเอง</option><option value="SCHOLARSHIP">ทุนเรียนดี</option></select></label>}
-          {!level&&levels.filter(l=>universities.some(p=>p.level===l.id)).map(l=><button key={l.id} type="button" className="menu-row w-full text-left" onClick={()=>{setLevel(l.id);setKind(null);setUseLoan(false)}}><span className="menu-icon">🎓</span><strong className="flex-1">{l.label}</strong>›</button>)}
+          {!level&&levels.filter(l=>(universities.some(p=>p.level===l.id)||l.id==='BACHELOR'&&flexible.length>0)).map(l=><button key={l.id} type="button" className="menu-row w-full text-left" onClick={()=>{setLevel(l.id);setKind(null);setUseLoan(false)}}><span className="menu-icon">🎓</span><strong className="flex-1">{l.id==='BACHELOR'&&hasEquivalentDegree(state.player.education.completedDegreeIds,'edu.bachelor_gov')?'ปริญญาตรีเพิ่มเติม':l.label}</strong>›</button>)}
           {level&&<><button type="button" className="pixel-btn w-full" onClick={()=>{if(kind){setKind(null);setUseLoan(false)}else setLevel(null)}}>‹ {kind?'กลับไปเลือกประเภทมหาวิทยาลัย':'กลับไปเลือกระดับการศึกษา'}</button><h3 className="font-bold">{levels.find(l=>l.id===level)?.label}{kind?' · '+types.find(t=>t.id===kind)?.label:''}</h3>{!kind?types.filter(t=>universities.some(p=>p.level===level&&universityType(p)===t.id)).map(t=><button key={t.id} type="button" className="menu-row w-full text-left" onClick={()=>{setKind(t.id);setUseLoan(false)}}><span className="flex-1"><strong>{t.label}</strong><span className="block text-xs">{t.detail}</span></span>›</button>):<><p className="text-xs">{types.find(t=>t.id===kind)?.detail}</p>{kind==='PUBLIC'&&<p className="text-sm">คะแนน Portfolio สะสม {universityPortfolio(state)}/30 · ผลงาน กิจกรรม ทักษะ และฝึกงาน</p>}<h3 className="font-bold">เลือกสาขาที่ต้องการเรียน</h3></>}</>}
           {shownPrograms.map((prog) => {
-            const done = hasEquivalentDegree(state.player.education.completedDegreeIds,prog.qualificationId??prog.id);
+            const done = alreadyCompletedProgram(state.player.education.completedDegreeIds,prog);
             const ageOk = ageYears >= prog.minAgeYears && ageYears <= prog.maxAgeYears;
             const reqOk = prog.requiredDegreeIds.every((r) =>
               hasEquivalentDegree(state.player.education.completedDegreeIds, r)

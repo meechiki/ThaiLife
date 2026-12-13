@@ -37,7 +37,7 @@ import {specialAction,specialOfferEvent} from '../domain/specialCareers.ts';
 import {entertainmentAction} from '../domain/entertainment.ts';
 import {queueCareerMilestone,nextCareerMilestone,openCareerMilestone} from '../domain/achievementEvents.ts';
 import {acceptSportScholarship} from '../domain/sportsPathway.ts';
-import { EDUCATION_PROGRAMS, hasEquivalentDegree, internationalCareerBonus } from '../content/education.ts';
+import { EDUCATION_PROGRAMS, hasEquivalentDegree, alreadyCompletedProgram,internationalCareerBonus } from '../content/education.ts';
 import { LIFE_EVENTS } from '../content/events.ts';
 import { GOV_EXAMS, GOV_RANK_TREES,governmentOffer,govExamQualified } from '../content/government.ts';
 import { getEffectiveStat } from '../domain/invariants.ts';
@@ -447,7 +447,7 @@ function handleEnrollEducation(
   if(prog.id==='edu.pre_military'&&!transferring)return fail('MISSING_PREREQUISITE','ต้องเรียน ม.4 ครบปีและผ่านเกณฑ์สมัครที่จำลองไว้');
   if(currentState.player.education.currentEnrollment&&!transferring)return fail('INVALID_STATE','กำลังศึกษาอยู่ในหลักสูตรอื่นแล้ว');
 
-  if (hasEquivalentDegree(currentState.player.education.completedDegreeIds,prog.qualificationId??prog.id)) {
+  if (alreadyCompletedProgram(currentState.player.education.completedDegreeIds,prog)) {
     return fail('INVALID_STATE', 'สำเร็จการศึกษาหลักสูตรนี้ไปแล้ว');
   }
 

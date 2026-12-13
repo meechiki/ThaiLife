@@ -348,6 +348,12 @@ export function educationTermTuition(p:EducationProgram){return p.monthlyTuition
 export function usesTermTuition(p:EducationProgram){return isUniversityLevel(p)||p.level==='LOWER_SEC'||p.level==='UPPER_SEC';}
 export function internationalCareerBonus(completedIds:readonly string[]){return completedIds.some(id=>EDUCATION_PROGRAMS.some(p=>p.id===id&&isUniversityLevel(p)&&universityType(p)==='INTERNATIONAL'))?10:0;}
 
+export function alreadyCompletedProgram(completedIds:readonly string[],p:EducationProgram){
+ // A second bachelor in a different subject is allowed; no duplicate identical program.
+ if(p.level==='BACHELOR')return completedIds.includes(p.id);
+ return hasEquivalentDegree(completedIds,p.qualificationId??p.id);
+}
+
 export function hasEquivalentDegree(completedIds: readonly string[], requiredId: string): boolean {
   if (completedIds.includes(requiredId)) return true;
   const equivalent = completedIds.map(id=>EDUCATION_PROGRAMS.find(p=>p.id===id)?.qualificationId ?? id);

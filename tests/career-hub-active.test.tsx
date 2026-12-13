@@ -1,0 +1,12 @@
+import {describe,it,expect} from 'vitest';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
+import {THAI_PROVINCES} from '../src/content/provinces.ts';
+import {CareerHub} from '../src/ui/components/CareerHub.tsx';
+import {EducationPanel} from '../src/ui/components/EducationPanel.tsx';
+import {EDUCATION_PROGRAMS,alreadyCompletedProgram} from '../src/content/education.ts';
+import {specialAction,activeSpecialOffers} from '../src/domain/specialCareers.ts';
+const make=()=>createNewHardcoreLife({seed:'active-hub',provinces:THAI_PROVINCES,startingAgeYears:25});
+const noop=()=>{};
+const render=(state:ReturnType<typeof make>)=>renderToStaticMarkup(<CareerHub state={state} busy={false} onLife={noop} onRelation={noop} onEnroll={noop} onApplyJob={noop} onTakeGovExam={noop} onResign={noop} onCareerAction={noop}/>);
+describe('active career hub',()=>{it('opens athlete directly without discovery or duplicate work buttons',()=>{const s=make();s.player.skills['skill.judo']={xp:10000,level:100};s.player.specialSkills=Object.fromEntries(Array.from({length:5},(_,i)=>['career.athlete_judo:'+i,100]));expect(specialAction(s,'SPECIAL_AUDITION','career.athlete_judo').ok).toBe(true);const offer=activeSpecialOffers(s)[0];expect(offer).toBeDefined();expect(specialAction(s,'SPECIAL_SIGN',offer.id).ok).toBe(true);const html=render(s);expect(html).toContain('นักกีฬายูโด');expect(html).toContain('การศึกษา');expect(html).not.toContain('ค้นหาอาชีพ');expect(html).not.toContain('ตั้งใจทำงาน');expect(html).not.toContain('งานฟรีแลนซ์');s.player.employment=undefined;expect(render(s)).toContain('ค้นหาอาชีพ');});it('keeps graduate study and a second bachelor visible',()=>{const s=make();s.player.education.completedDegreeIds=['edu.upper_sec','edu.bachelor_computer_eng'];const html=renderToStaticMarkup(<EducationPanel state={s} onEnroll={noop}/>);expect(html).toContain('ปริญญาโท');expect(html).toContain('ปริญญาตรีเพิ่มเติม');const p=EDUCATION_PROGRAMS.find(x=>x.id==='edu.bachelor_computer_eng')!;expect(alreadyCompletedProgram(s.player.education.completedDegreeIds,p)).toBe(true);expect(alreadyCompletedProgram(s.player.education.completedDegreeIds,EDUCATION_PROGRAMS.find(x=>x.id==='edu.bachelor_weekend')!)).toBe(false);});});

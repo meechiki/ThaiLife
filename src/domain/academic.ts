@@ -1,5 +1,5 @@
 import type {GameState,EducationProgram,EnrollmentRecord} from './types.ts';
-import {EDUCATION_PROGRAMS,hasEquivalentDegree,universityType,isUniversityLevel,selectableUniversity} from '../content/education.ts';
+import {EDUCATION_PROGRAMS,hasEquivalentDegree,alreadyCompletedProgram,universityType,isUniversityLevel,selectableUniversity} from '../content/education.ts';
 import {getEffectiveStat,clampStat} from './invariants.ts';
 import {getAgeInYears} from './time.ts';
 import {nextRng,hashSeed} from './rng.ts';
@@ -19,7 +19,7 @@ export function routeOpen(s:GameState,id:string){const r=ROUTES.find(x=>x.id===i
 export function validOffer(s:GameState,id:string){const a=s.player.education.admission?.[id];return !!a?.accepted&&s.simulationMonth-a.month<=12;}
 export function admissionAction(s:GameState,route:string,id:string|undefined){
  const fail=(message:string)=>({ok:false,message});const p=EDUCATION_PROGRAMS.find(x=>x.id===id),age=getAgeInYears(s.simulationMonth,s.player.birthMonth);
- if(!p||!requiresAdmission(p)||age<p.minAgeYears||age>p.maxAgeYears||s.player.education.currentEnrollment||!p.requiredDegreeIds.every(x=>hasEquivalentDegree(s.player.education.completedDegreeIds,x))||hasEquivalentDegree(s.player.education.completedDegreeIds,p.id))return fail('ยังไม่ผ่านคุณสมบัติสมัครหลักสูตร');
+ if(!p||!requiresAdmission(p)||age<p.minAgeYears||age>p.maxAgeYears||s.player.education.currentEnrollment||!p.requiredDegreeIds.every(x=>hasEquivalentDegree(s.player.education.completedDegreeIds,x))||alreadyCompletedProgram(s.player.education.completedDegreeIds,p))return fail('ยังไม่ผ่านคุณสมบัติสมัครหลักสูตร');
  if(p.level==='BACHELOR'?(!routeOpen(s,route)||route==='GRAD'):route!=='GRAD')return fail('รอบนี้ยังไม่เปิดรับ');if(validOffer(s,p.id))return fail('มีสิทธิ์เข้าเรียนแล้ว');
  const cycle=Math.floor((s.simulationMonth+3)/12),mark='admission:'+p.id+':'+route+':'+cycle;if(s.triggeredUniqueEvents.includes(mark))return fail('สมัครรอบนี้ไปแล้ว');
  const last=s.player.education.transcripts.filter(t=>t.graduated).slice(-1)[0],gpa=last?.finalGpa??2.5;

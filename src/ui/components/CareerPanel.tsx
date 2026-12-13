@@ -16,6 +16,7 @@ interface CareerPanelProps {
   state: GameState;
   section?: 'current'|'government'|'private'|'special'|'state';
   busy?: boolean;
+  hideResign?: boolean;
   onLife?:(action:string,id?:string)=>void;
   onApplyJob: (careerId: string) => void;
   onTakeGovExam: (examId: string) => void;
@@ -28,7 +29,7 @@ function PromotionProgress({title,requirements,salary}:{title:string;requirement
  return <div className="pixel-card p-3 space-y-2"><h3 className="font-bold">เป้าหมายถัดไป: {title}</h3><p className="text-sm">เงินเดือนตามระดับ {formatThb(salary)} · ความพร้อม {percent}%</p><progress className="w-full" max={100} value={percent} aria-label="ความพร้อมเลื่อนตำแหน่ง"/>{requirements.map(r=><div key={r.label}><div className="flex justify-between text-xs"><span>{r.label}</span><span>{r.value}/{r.target} {r.unit}</span></div><progress className="w-full" max={Math.max(1,r.target)} value={Math.max(0,Math.min(Math.max(1,r.target),r.target<=0?1:r.value))} aria-label={r.label}/></div>)}<p className="text-xs">{percent===100?'ครบเกณฑ์แล้ว รอประเมินเมื่อเดินเวลา':'ต้องผ่านทุกเกณฑ์ก่อนเลื่อนระดับ'}</p></div>;
 }
 
-export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onTakeGovExam, onResign }: CareerPanelProps) {
+export function CareerPanel({ state, section, busy=false, hideResign=false,onLife,onApplyJob, onTakeGovExam, onResign }: CareerPanelProps) {
   const [query,setQuery]=useState('');const [branch,setBranch]=useState('');const [selectedJob,setSelectedJob]=useState('');
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
   const intel = getEffectiveStat(state, 'intelligence');
@@ -45,7 +46,7 @@ export function CareerPanel({ state, section, busy=false, onLife,onApplyJob, onT
       {(!section||section==='current')&&<section className="pixel-card p-3 sm:p-4">
         <div className="flex flex-wrap justify-between items-center gap-2 mb-2">
           <h2 className="text-base font-bold">อาชีพและราชการปัจจุบัน</h2>
-          {(employment || govService) && (
+          {!hideResign&&(employment || govService) && (
             <button
               type="button"
               disabled={busy||state.phase !== 'ACTIVE'}
