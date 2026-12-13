@@ -91,7 +91,7 @@ export async function migrateSaveEnvelope(raw: SaveEnvelope): Promise<SaveEnvelo
 export async function saveGameAtomic(
   state: GameState,
   saveId = ACTIVE_SAVE_ID,
-  expectedRevision?:number
+  expectedRevision?:number|null
 ): Promise<{ ok: true; envelope: SaveEnvelope } | { ok: false; errorTh: string }> {
   try {
     const envelope = await buildSaveEnvelope(state, saveId);
@@ -99,7 +99,7 @@ export async function saveGameAtomic(
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction([STORE_SAVES,STORE_BACKUPS], 'readwrite');
       const store=tx.objectStore(STORE_SAVES),req=store.get(saveId);
-      req.onsuccess=()=>{const previous=req.result as SaveEnvelope|undefined;if(expectedRevision!==undefined&&previous?.revision!==expectedRevision){tx.abort();return;}if(previous)tx.objectStore(STORE_BACKUPS).put({...previous,saveId:saveId+'_previous'});store.put(envelope);};
+      req.onsuccess=()=>{const previous=req.result as SaveEnvelope|undefined;if(expectedRevision!==undefined&&(expectedRevision===null?!!previous:previous?.revision!==expectedRevision)){tx.abort();return;}if(previous)tx.objectStore(STORE_BACKUPS).put({...previous,saveId:saveId+'_previous'});store.put(envelope);};
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error ?? new Error('บันทึกไม่สำเร็จ'));
       tx.onabort = () => reject(tx.error ?? new Error('เซฟมีการเปลี่ยนแปลงจากแท็บอื่นหรือพื้นที่จัดเก็บไม่พอ'));
