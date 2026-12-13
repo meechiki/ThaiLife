@@ -163,6 +163,7 @@ export interface CareerExtras {
   workActions?:string[];
 }
 export type CareerAction = 'START_PARTTIME'|'QUIT_PARTTIME'|'ACCEPT_FREELANCE'|'ACCEPT_RECURRING'|'CANCEL_FREELANCE'|'OPEN_BUSINESS'|'CLOSE_BUSINESS'|'HIRE_MANAGER'|'FIRE_MANAGER'|'HIRE_STAFF'|'FIRE_STAFF'|'EXPAND_BRANCH'|'BUY_STOCK'|'MARKET_BUSINESS'|'WITHDRAW_PROFIT'|'FUND_BUSINESS'|'START_INTERNSHIP'|'QUIT_INTERNSHIP'|'WORK_HARD'|'REST'|'ASK_RAISE';
+export interface SchoolClubMembership {name:string;joinedMonth:number;role:'MEMBER'|'VICE'|'PRESIDENT';level:number}
 export interface EnrollmentRecord {
   programId: string;
   enrolledMonth: number;
@@ -170,6 +171,7 @@ export interface EnrollmentRecord {
   gpa: number;
   attendance: number; // 0-100
   club?:string;
+  clubs?:SchoolClubMembership[];
   academicIssues?:{id:string;term:number;kind:'0'|'ร'|'มส.';resolved:boolean}[];
   termResults?:{term:number;gpa:number;attendance:number}[];
   usesStudentLoan: boolean; // กยศ.
@@ -436,6 +438,7 @@ export interface EventEffect {
   logText: string;
   educationChoice?: string;
   routineOffer?: string;
+  clubAction?:{name:string;trial?:boolean};
   giftAssetId?: string;
   meetPerson?:RelationshipEdge;
   relationshipChange?: {personId:string;delta:number};
