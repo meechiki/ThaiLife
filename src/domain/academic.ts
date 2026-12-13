@@ -4,6 +4,8 @@ import {getEffectiveStat,clampStat} from './invariants.ts';
 import {getAgeInYears} from './time.ts';
 import {nextRng,hashSeed} from './rng.ts';
 import {householdCanFund} from './family.ts';
+import {queueCareerMilestone} from './achievementEvents.ts';
+import {formatThb} from './money.ts';
 export const ROUTES=[{id:'PORTFOLIO',name:'Portfolio',start:10,end:2},{id:'QUOTA',name:'Quota',start:2,end:4},{id:'EXAM',name:'Admission',start:5,end:5},{id:'DIRECT',name:'Direct Admission',start:6,end:9}] as const;
 export function requiresAdmission(p:EducationProgram){return universityType(p)==='PUBLIC'&&(p.level==='BACHELOR'&&!['edu.bachelor_open','edu.bachelor_weekend'].includes(p.id)||isUniversityLevel(p)&&selectableUniversity(p));}
 export function universityPortfolio(s:GameState){
@@ -55,7 +57,7 @@ export function academicAction(s:GameState,action:string,targetId?:string){
  }else if(action==='SCHOLARSHIP'){
  if(e.fundingSource==='SCHOLARSHIP')return fail('มีทุนแล้ว');if(e.gpa<3.25||getEffectiveStat(s,'intelligence')<55||e.attendance<85)return fail('ต้องมี GPA 3.25 ขึ้นไปและเข้าเรียนสม่ำเสมอ');
  const mark='scholarship:'+e.programId+':'+Math.floor(s.simulationMonth/12);if(s.triggeredUniqueEvents.includes(mark))return fail('ปีนี้สมัครทุนแล้ว');
- s.triggeredUniqueEvents.push(mark);const roll=nextRng(hashSeed(s.seed+':'+mark)).value;if(roll<.4+Math.min(.45,(e.gpa-3.25)*.5)){e.fundingSource='SCHOLARSHIP';e.usesStudentLoan=false;message='ได้รับทุนค่าเล่าเรียนสำหรับหลักสูตรปัจจุบัน';}else message='ไม่ผ่านการคัดเลือกทุนรอบนี้';
+ s.triggeredUniqueEvents.push(mark);const roll=nextRng(hashSeed(s.seed+':'+mark)).value;if(roll<.4+Math.min(.45,(e.gpa-3.25)*.5)){e.fundingSource='SCHOLARSHIP';e.usesStudentLoan=false;message='ได้รับทุนค่าเล่าเรียนสำหรับหลักสูตรปัจจุบัน';s.player.stats.primary.happiness.base=clampStat(s.player.stats.primary.happiness.base+5);queueCareerMilestone(s,'scholarship:'+e.programId,'ได้รับทุนการศึกษา!','ผลการเรียนและความตั้งใจของคุณทำให้ได้รับทุนค่าเล่าเรียนในหลักสูตรปัจจุบัน','scholarship',[{label:'หลักสูตร',value:p.nameTh},{label:'GPA',value:e.gpa.toFixed(2)},{label:'ค่าเล่าเรียนที่ทุนรับผิดชอบ/เดือน',value:formatThb(p.monthlyTuitionSatang)}]);}else message='ไม่ผ่านการคัดเลือกทุนรอบนี้';
  }else if(action==='TRANSFER'){
  const next=EDUCATION_PROGRAMS.find(x=>x.id===targetId);if(!next||!canTransferSchool(s,next))return fail('ไม่ผ่านเกณฑ์ย้ายสถานศึกษา');
  s.player.education.transcripts.push({programId:p.id,completedMonth:s.simulationMonth,finalGpa:e.gpa,graduated:false});

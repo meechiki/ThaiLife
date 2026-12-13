@@ -12,6 +12,6 @@ export function meaningfulChoice(e:EventDefinition){return e.choices.some(c=>Obj
 export type EventPriority='IMPORTANT'|'DECISION'|'JOURNAL';
 export function eventPriority(id:string):EventPriority{
  if(['evt.dynamic.npc-birthday','evt.dynamic.reunion','evt.dynamic.sport'].includes(id))return 'JOURNAL';
- if(id==='evt.dynamic.funeral'||id==='evt.dynamic.wedding'||id.includes('milestone')||id.startsWith('school.')||id.startsWith('driving')||id.startsWith('evt.special-career-'))return 'IMPORTANT';
+ if(id==='evt.dynamic.funeral'||id==='evt.dynamic.wedding'||id.includes('milestone')||id.startsWith('school.')||id.startsWith('driving')||id.startsWith('evt.special-career-')||id.startsWith('evt.career-milestone-'))return 'IMPORTANT';
  return 'DECISION';
 }

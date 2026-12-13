@@ -30,6 +30,7 @@ import {advanceCore,applyCoreActivity,payRoutine,ensureCore,settleLifestyle} fro
 import { scheduleLoad } from '../domain/careerLoad.ts';
 import { settleCareerMonth } from './careerEconomy.ts';
 import {scoutSpecialCareers,settleSpecialContract,specialOfferEvent} from '../domain/specialCareers.ts';
+import {queueCareerMilestone,nextCareerMilestone} from '../domain/achievementEvents.ts';
 import { MAX_SKILL_XP, XP_PER_LEVEL, talentMultiplier,discoveryText } from '../domain/skills.ts';
 import { advanceHousehold, householdSpend } from '../domain/family.ts';
 import { schoolMilestone } from './educationStage.ts';
@@ -335,6 +336,7 @@ export function advanceSingleMonth(
       if (meetsTime && meetsPerf && meetsFit && ageYears < 60) {
         const review=nextRng(state.rngStates.npc);state.rngStates.npc=review.nextState;
         if(review.value < Math.min(.95,.25+(gov.performanceScore-nextRank.minPerformance)*.025)) {
+        const oldRank=gov.rankName,oldPay=gov.baseSalarySatang+gov.positionAllowanceSatang;
         gov.rankIndex += 1;
         gov.rankId = nextRank.id;
         gov.rankName = nextRank.nameTh;
@@ -349,6 +351,7 @@ export function advanceSingleMonth(
           detail: `${gov.agencyName} ปรับเงินเดือนเป็น ${formatThb(nextRank.baseSalarySatang)}`,
         });
         domainEvents.push({ type: 'GOVERNMENT', message: `ได้รับการเลื่อนยศ/ระดับเป็น ${nextRank.nameTh}` });
+        state.player.stats.primary.happiness.base=clampStat(state.player.stats.primary.happiness.base+5);queueCareerMilestone(state,'gov-promotion:'+gov.rankId,'ได้รับการเลื่อนยศ/ระดับ!','ผลงานและระยะเวลารับราชการของคุณผ่านเกณฑ์การเลื่อนระดับ','promotion',[{label:'หน่วยงาน',value:gov.agencyName},{label:'ระดับเดิม',value:oldRank},{label:'ระดับใหม่',value:gov.rankName},{label:'รายได้เดิม/เดือน',value:formatThb(oldPay)},{label:'รายได้ใหม่/เดือน',value:formatThb(gov.baseSalarySatang+gov.positionAllowanceSatang)}]);
         }
       }
     }
@@ -400,6 +403,7 @@ export function advanceSingleMonth(
       if (nextLvl && expMonths >= nextLvl.minExperienceMonths && skillLvl >= nextLvl.minSkillLevel && emp.performanceScore >= 70) {
         const review=nextRng(state.rngStates.npc);state.rngStates.npc=review.nextState;
         if(review.value < Math.min(.95,.25+(emp.performanceScore-70)*.025)) {
+        const oldTitle=career.levels[emp.levelIndex].title,oldPay=emp.monthlySalarySatang;
         emp.levelIndex += 1;
         emp.monthlySalarySatang = localSalary(state,nextLvl.monthlySalarySatang);
         state.timeline = appendTimeline(state.timeline, {
@@ -410,6 +414,7 @@ export function advanceSingleMonth(
           detail: `เงินเดือนใหม่ ${formatThb(nextLvl.monthlySalarySatang)}`,
         });
         domainEvents.push({ type: 'CAREER', message: `เลื่อนตำแหน่งเป็น ${nextLvl.title}` });
+        state.player.stats.primary.happiness.base=clampStat(state.player.stats.primary.happiness.base+5);queueCareerMilestone(state,'promotion:'+emp.careerId+':'+emp.levelIndex,'ได้รับการเลื่อนตำแหน่ง!','บริษัทพิจารณาผลงานและอนุมัติการเลื่อนตำแหน่งของคุณ','promotion',[{label:'บริษัท',value:emp.companyName},{label:'ตำแหน่งเดิม',value:oldTitle},{label:'ตำแหน่งใหม่',value:nextLvl.title},{label:'เงินเดือนเดิม',value:formatThb(oldPay)},{label:'เงินเดือนใหม่',value:formatThb(emp.monthlySalarySatang)}]);
         }
       } else if (state.world.economyIndex < 90) {
         const layoffRoll = nextRng(state.rngStates.world);
@@ -585,7 +590,7 @@ export function advanceSingleMonth(
 
   // Step 5: Select & Queue Event (deterministic priority + id sort, seeded selection)
   ensureContextPeople(state);
-  const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??specialOfferEvent(state,undefined,remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??dynamicLifeEvent(state,remainingYearTicksAfter)??clubInvitation(state,remainingYearTicksAfter)??npcFinancialRequest(state,remainingYearTicksAfter)??npcInvitation(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
+  const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??nextCareerMilestone(state,remainingYearTicksAfter)??specialOfferEvent(state,undefined,remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??dynamicLifeEvent(state,remainingYearTicksAfter)??clubInvitation(state,remainingYearTicksAfter)??npcFinancialRequest(state,remainingYearTicksAfter)??npcInvitation(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
   if(school&&eventPriority(school.eventId)==='JOURNAL'){state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EVENT',title:school.title,detail:school.description+' · บันทึกเหตุการณ์ทั่วไป (ไม่มีผลค่าใช้จ่ายหรือการตัดสินใจอัตโนมัติ)'});}
   else if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
   const eventRoll = nextRng(state.rngStates.event);

@@ -121,6 +121,8 @@ export interface Person {
   employment?: EmploymentContract;
   specialSkills?:Record<string,number>;
   specialFame?:Record<string,number>;
+  careerMilestones?:PendingEventInstance[];
+  nationalTeam?:Record<string,{selectedMonth:number;endMonth:number;appearances:number;medals:number}>;
   specialOffers?:SpecialCareerOffer[];
   clubExperience?:Record<string,number>;
   specialNextSigningMonth?:number;
@@ -424,6 +426,7 @@ export interface PendingEventInstance {
   eventInstanceId: string;
   personPreview?:RelationshipEdge;
   specialOfferPreview?:SpecialCareerOffer;
+  milestonePreview?:{kind:'promotion'|'government'|'scholarship'|'national';rows:{label:string;value:string}[]};
   calendarDay?:number;
   eventId: string;
   triggeredMonth: number;
