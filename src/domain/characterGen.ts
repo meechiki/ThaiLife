@@ -1,3 +1,4 @@
+import {givenNames,MALE_NAMES,FEMALE_NAMES,SURNAMES,NICKNAMES,npcFullName} from './thaiNames.ts';
 import {ensureFamilyTree} from './familyTree.ts';
 import {ensureCore,appearanceScore} from './coreStats.ts';
 import { ensureHousehold } from './family.ts';
@@ -13,10 +14,6 @@ import type {
   WealthTier,
 } from './types.ts';
 
-const FIRST_NAMES_MALE = ['กิตติ', 'ธนากร', 'ปวริศ', 'ภานุวัฒน์', 'ณัฐพงษ์', 'วรัญญู', 'ชญานนท์', 'ศิริชัย'];
-const FIRST_NAMES_FEMALE = ['พิมพ์ชนก', 'กัญญา', 'ณัฐธิดา', 'ศศิธร', 'ชลธิชา', 'ปภาวดี', 'อรวรรณ', 'ธัญญ่า'];
-const LAST_NAMES = ['สุขสวัสดิ์', 'เจริญรุ่งเรือง', 'วงศ์สุวรรณ', 'ศรีสมบูรณ์', 'บุญมี', 'พิทักษ์ไทย', 'ใจดี', 'รัตนากร'];
-const NICKNAMES = ['ต้น', 'ฟ้า', 'นนท์', 'เมย์', 'บีม', 'เจ', 'ปัง', 'ออม', 'กล้า', 'มิ้นท์'];
 const TRAITS = ['ขยันอดทน', 'หัวไว', 'รักสงบ', 'กล้าได้กล้าเสีย', 'มีน้ำใจ', 'ช่างสังเกต', 'รักครอบครัว', 'มุ่งมั่น'];
 const SKIN_TONES = ['#F5D0B5', '#E8B896', '#D49E7A', '#B87D58'];
 const HAIR_STYLES = ['short_neat', 'side_part', 'bob_cut', 'long_straight', 'curly'];
@@ -47,10 +44,10 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
   rngNpc = genderPick.nextState;
   const gender: Gender = genderPick.item;
 
-  const firstPool = gender === 'FEMALE' ? FIRST_NAMES_FEMALE : FIRST_NAMES_MALE;
+  const firstPool = givenNames(gender);
   const fnPick = pickOne(rngNpc, firstPool);
   rngNpc = fnPick.nextState;
-  const lnPick = pickOne(rngNpc, LAST_NAMES);
+  const lnPick = pickOne(rngNpc, SURNAMES);
   rngNpc = lnPick.nextState;
   const nnPick = pickOne(rngNpc, NICKNAMES);
   rngNpc = nnPick.nextState;
@@ -112,9 +109,9 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
   const initialCashSatang = startAge < 18 ? 0 : thbToSatang(wealth.initialCashThb);
   const simulationMonth = startAge * 12;
 
-  const fatherNamePick = pickOne(rngNpc, FIRST_NAMES_MALE);
+  const fatherNamePick = pickOne(rngNpc, MALE_NAMES);
   rngNpc = fatherNamePick.nextState;
-  const motherNamePick = pickOne(rngNpc, FIRST_NAMES_FEMALE);
+  const motherNamePick = pickOne(rngNpc, FEMALE_NAMES);
   rngNpc = motherNamePick.nextState;
 
   const state: GameState = {
@@ -239,6 +236,7 @@ export function createNewHardcoreLife(options: CreateLifeOptions): GameState {
       },
     ],
   };
+  for(const p of state.social.relationships){p.gender=p.relation==='FATHER'?'MALE':'FEMALE';p.name=npcFullName(state,p.personId,p.gender,state.player.identity.lastName);}
   if(startAge===0){const variant=rngInt(rngNpc,1,100);if(variant.value<=10){state.social.relationships=state.social.relationships.filter(r=>r.relation!=='FATHER');state.timeline[0].detail+=' · ครอบครัวแม่เลี้ยงเดี่ยว';}else if(variant.value<=15){state.social.relationships=state.social.relationships.filter(r=>r.relation!=='MOTHER');state.timeline[0].detail+=' · ครอบครัวพ่อเลี้ยงเดี่ยว';}}
   ensureHousehold(state);
   ensureFamilyTree(state);
