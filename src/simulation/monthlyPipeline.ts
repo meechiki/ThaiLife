@@ -1,3 +1,4 @@
+import {advanceNpcFinances,npcFinancialRequest} from '../domain/npcFinance.ts';
 import {advanceAnnualEconomy} from '../domain/annualEconomy.ts';
 import {npcInvitation} from '../domain/autonomousNpc.ts';
 import {drivingMilestone} from '../domain/drivingExam.ts';
@@ -166,6 +167,7 @@ export function advanceSingleMonth(
 
   advanceHousehold(state);
   advanceFamilyLife(state);
+  advanceNpcFinances(state);
   settleLegal(state);
   advanceAssets(state);
   const club=clubSkill(state.player.education.currentEnrollment?.club);if(club)state=addSkillXp(state,club,35);
@@ -571,7 +573,7 @@ export function advanceSingleMonth(
 
   // Step 5: Select & Queue Event (deterministic priority + id sort, seeded selection)
   ensureContextPeople(state);
-  const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??npcInvitation(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
+  const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??npcFinancialRequest(state,remainingYearTicksAfter)??npcInvitation(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
   if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
   const eventRoll = nextRng(state.rngStates.event);
   state.rngStates.event = eventRoll.nextState;
