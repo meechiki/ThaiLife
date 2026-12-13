@@ -747,7 +747,7 @@ function handleRelationship(currentState:GameState, command:Extract<GameCommand,
  }
  r.affinity=Math.max(-100,Math.min(100,r.affinity+Math.round(delta*(used===0?1:0.5))));
  r.memories=[message,...r.memories].slice(0,12);
-  r.lifeMemories=[{month:state.simulationMonth,kind:'INTERACTION',text:message},...(r.lifeMemories??[])].slice(0,24);
+  r.lifeMemories=[{month:state.simulationMonth,kind:'INTERACTION' as const,text:message},...(r.lifeMemories??[])].slice(0,24);
  const next=applyStatDelta(state,'happiness',delta>0?(used===0?2:1):0);
  const prev=currentState.social.relationships.find(p=>p.personId===r.personId);
  const affinityDelta=r.affinity-(prev?.affinity??r.affinity);
