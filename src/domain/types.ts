@@ -211,7 +211,7 @@ export interface WorkHistoryRecord {
   organization: string;
   startedMonth: number;
   endedMonth: number;
-  endReason: 'RESIGNED' | 'LAID_OFF' | 'PROMOTED' | 'RETIRED' | 'DECEASED' | 'SWITCHED';
+  endReason: 'RESIGNED' | 'LAID_OFF' | 'PROMOTED' | 'RETIRED' | 'DECEASED' | 'SWITCHED' | 'CONTRACT_ENDED';
 }
 
 export type GovBranch = 'CIVIL' | 'MILITARY' | 'POLICE';
