@@ -23,21 +23,21 @@ export function advanceMacroEconomy(s:GameState){
  const demandIndex=round(clamp((r==='BOOM'?112:r==='RECESSION'?82:r==='RECOVERY'?105:100)+(draw(s,year+':demand')-.5)*10,65,130));
  const regionalShock=draw(s,year+':region')<.35?{provinceId:THAI_PROVINCES[Math.floor(draw(s,year+':province')*THAI_PROVINCES.length)].id,kind:(draw(s,year+':kind')<.5?'FLOOD':'SLOWDOWN') as 'FLOOD'|'SLOWDOWN',year}:null;
  s.world.macroEconomy={year,fuelIndex,utilityIndex,goodsIndex,serviceIndex,demandIndex,regionalShock,employers:{...old.employers},history:[...old.history,{year,inflation,fuelIndex,utilityIndex,goodsIndex,demandIndex}].slice(-40)};
- for(const id of Object.keys(old.employers))employerStatus(s,id);
+ for(const id of Object.keys(old.employers))employerStatus(s,id,true);
  journal(s,'macro-'+year,'ราคาพลังงานและสินค้าเปลี่ยนแปลง','เชื้อเพลิง '+fuelIndex+' · สาธารณูปโภค '+utilityIndex+' · สินค้า '+goodsIndex+' (ดัชนีฐาน 100)');
  if(regionalShock?.provinceId===s.player.identity.currentProvinceId)journal(s,'region-'+year,'เศรษฐกิจจังหวัดได้รับผลกระทบ',regionalShock.kind==='FLOOD'?'น้ำท่วมจำลอง กระทบค่าขนส่งและการจ้างงาน':'ธุรกิจในพื้นที่ชะลอตัว');
 }
 export function regionalFactors(s:GameState,provinceId=s.player.identity.currentProvinceId){const shock=s.world.macroEconomy?.regionalShock;if(shock?.provinceId!==provinceId)return {jobs:1,cost:1,demand:1};return shock.kind==='FLOOD'?{jobs:.8,cost:1.12,demand:.85}:{jobs:.75,cost:1,demand:.82};}
-export function employerStatus(s:GameState,id:string){
+export function employerStatus(s:GameState,id:string,persist=false){
  const m=s.world.macroEconomy,year=Math.floor(s.simulationMonth/12),old=m?.employers[id];if(old?.year===year)return old;
  const r=s.world.annualEconomy?.regime,margin=round(clamp((r==='BOOM'?.15:r==='RECESSION'?.025:.09)+(draw(s,id+':margin:'+year)-.5)*.24,-.2,.4));
  const active=old?.active===false?draw(s,id+':reopen:'+year)<.45:draw(s,id+':closure:'+year)>(r==='RECESSION'?.12:.025);
- const status={active,year,profitMargin:margin};if(m)m.employers[id]=status;return status;
+ const status={active,year,profitMargin:margin};if(m&&persist)m.employers[id]=status;return status;
 }
 export function employerIds(s:GameState,sector:CareerDefinition['sector'],province=s.player.identity.currentProvinceId){return Array.from({length:4},(_,i)=>'firm:'+province+':'+sector+':'+i);}
 export function activeEmployers(s:GameState,sector:CareerDefinition['sector']){return employerIds(s,sector).filter(id=>employerStatus(s,id).active);}
-export function chooseEmployer(s:GameState,sector:CareerDefinition['sector']){const ids=activeEmployers(s,sector);return ids[Math.floor(draw(s,'hire:'+sector+':'+s.simulationMonth)*ids.length)];}
+export function chooseEmployer(s:GameState,sector:CareerDefinition['sector']){const ids=activeEmployers(s,sector);const id=ids[Math.floor(draw(s,'hire:'+sector+':'+s.simulationMonth)*ids.length)];if(id)employerStatus(s,id,true);return id;}
 export function employerName(id:string,sector:string,provinceName:string){return 'บริษัท '+sector+' '+(Number(id.split(':').at(-1)??0)+1)+' · '+provinceName;}
-export function employerBonus(s:GameState){const emp=s.player.employment;if(!emp||!emp.employerId||s.simulationMonth%12!==11||s.simulationMonth-emp.startedMonth<6)return 0;const year=Math.floor(s.simulationMonth/12);if(emp.lastBonusYear===year)return 0;emp.lastBonusYear=year;const firm=employerStatus(s,emp.employerId);if(!firm.active||firm.profitMargin<=.03||emp.performanceScore<60)return 0;return Math.round(emp.monthlySalarySatang*clamp(firm.profitMargin*5,.1,1.5)*emp.performanceScore/100);}
+export function employerBonus(s:GameState){const emp=s.player.employment;if(!emp||!emp.employerId||s.simulationMonth%12!==11||s.simulationMonth-emp.startedMonth<6)return 0;const year=Math.floor(s.simulationMonth/12);if(emp.lastBonusYear===year)return 0;emp.lastBonusYear=year;const firm=employerStatus(s,emp.employerId,true);if(!firm.active||firm.profitMargin<=.03||emp.performanceScore<60)return 0;return Math.round(emp.monthlySalarySatang*clamp(firm.profitMargin*5,.1,1.5)*emp.performanceScore/100);}
 export function householdExpenseQuote(s:GameState){const h=s.social.household;if(!h)return 0;const base=h.baseExpensesSatang??Math.round(h.monthlyExpensesSatang/Math.max(.01,s.world.costOfLivingIndex/100));return Math.round(base*(s.world.costOfLivingIndex/100*.75+macroIndex(s,'utility')/100*.15+macroIndex(s,'fuel')/100*.1));}
 export function businessCostFactor(s:GameState){return (macroIndex(s,'goods')*.55+macroIndex(s,'utility')*.2+macroIndex(s,'fuel')*.15+macroIndex(s,'service')*.1)/100*regionalFactors(s).cost;}
