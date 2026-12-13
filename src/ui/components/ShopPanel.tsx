@@ -1,5 +1,6 @@
 import {useState} from 'react';
-import {assetOffers,PROPERTY} from '../../domain/assetInventory.ts';
+import {PROPERTY} from '../../domain/assetInventory.ts';
+import {availableAssetOffers} from '../ageUnlocks.ts';
 import {creditQuote,creditTerms} from '../../domain/assetCredit.ts';
 import {formatThb} from '../../domain/money.ts';
 import {getAgeInYears} from '../../domain/time.ts';
@@ -42,7 +43,8 @@ export function ShopPanel({state,busy,onBuy,onFinance}:{state:GameState;busy:boo
  const [query,setQuery]=useState(''),[brand,setBrand]=useState('ทั้งหมด');
  const [creditId,setCreditId]=useState<string|null>(null),[down,setDown]=useState(20),[months,setMonths]=useState(60);
  const age=getAgeInYears(state.simulationMonth,state.player.birthMonth);
- const all=assetOffers(state);
+ const all=availableAssetOffers(state);
+ const visibleShelves=shelves.filter(s=>all.some(a=>s.id==='vehicle'?vehicles.some(v=>v.kind===a.kind):s.id==='home'?PROPERTY.includes(a.kind):s.id==='music'?a.id.startsWith('instrument-'):a.kind==='VALUABLE'&&!a.id.startsWith('instrument-')));
  const groups=vehicleGroups(all);
  const offers=all.filter(a=>shelf&&shopCategory(a,shelf,vehicleKind)&&(brand==='ทั้งหมด'||vehicleKind!=='CAR'||a.name.startsWith(brand+' '))&&(a.name+' '+a.detail).toLocaleLowerCase().includes(query.trim().toLocaleLowerCase())).sort((a,b)=>a.priceSatang-b.priceSatang);
  const back=()=>{setCreditId(null);setQuery('');setBrand('ทั้งหมด');if(shelf==='vehicle'&&vehicleKind){setVehicleKind(null);return;}setShelf(null);};
@@ -53,6 +55,6 @@ export function ShopPanel({state,busy,onBuy,onFinance}:{state:GameState;busy:boo
    <p className="text-xs">เรียงจากราคาถูกไปแพง · สินเชื่อและดอกเบี้ยเป็นแบบจำลองในเกม</p>
    {offers.map(a=>{const quote=age>=18?creditQuote(state,a.id):null;const terms=creditTerms(a.kind),plan=creditId===a.id?creditQuote(state,a.id+'|'+down+'|'+months):null,maintenance=estimatedMonthlyMaintenance(a);return <div key={a.id} className="menu-row border-b flex-wrap"><span className="menu-icon"><PixelIcon icon={a.icon} size={40}/></span><div className="flex-1 min-w-0"><strong>{a.name}</strong><p className="text-xs">{a.detail}</p><p>{formatThb(a.priceSatang)}</p>{maintenance>0&&<p className="text-xs">ค่าดูแลในเกมประมาณ {formatThb(maintenance)}/เดือน · ไม่รวมค่าเดินทาง/ประกัน</p>}{a.sourceUrl?<p className="text-xs">ราคาอ้างอิง ณ {a.priceAsOf} · <a href={a.sourceUrl} target="_blank" rel="noopener noreferrer">ดูราคาจากผู้ขาย ↗</a></p>:<p className="text-xs">ราคาประเมินในเกม</p>}{age<a.minAge&&<p className="text-xs">ซื้อได้เมื่ออายุ {a.minAge} ปี</p>}</div><div className="flex flex-col gap-1"><button type="button" className="pixel-btn" disabled={busy||age<a.minAge||state.finance.cashSatang<a.priceSatang} onClick={()=>onBuy(a.id)}>ซื้อสด</button>{quote&&onFinance&&<button type="button" className="pixel-btn" disabled={busy} onClick={()=>creditId===a.id?setCreditId(null):openLoan(a)}>{creditId===a.id?'ปิดแผน':'กู้ซื้อ'}</button>}</div>
    {plan&&<section className="pixel-card p-3 w-full space-y-2"><h4 className="font-bold">แผนกู้ซื้อ {a.name}</h4><label className="block">เงินดาวน์ <select aria-label={'เงินดาวน์ '+a.name} value={down} onChange={e=>setDown(Number(e.target.value))}>{[10,20,30,40,50,60,70,80,90].filter(n=>n>=terms.minDown).map(n=><option key={n} value={n}>{n}%</option>)}</select></label><label className="block">ระยะเวลา <select aria-label={'ระยะเวลาผ่อน '+a.name} value={months} onChange={e=>setMonths(Number(e.target.value))}>{terms.months.map(n=><option key={n} value={n}>{n} เดือน</option>)}</select></label><p>ดาวน์ {formatThb(plan.down)} · กู้ {formatThb(plan.principal)}</p><p>ดอกเบี้ยจำลอง {(plan.rate*100).toFixed(1)}% ต่อปี</p><p className="font-bold">ผ่อน {formatThb(plan.payment)}/เดือน</p>{maintenance>0&&<p>ผ่อน + ค่าดูแลประมาณ {formatThb(plan.payment+maintenance)}/เดือน (ไม่รวมค่าเดินทาง/ประกัน)</p>}<p>จ่ายรวมประมาณ {formatThb(plan.total)} เฉพาะราคาซื้อและดอกเบี้ย</p>{plan.reasons.map(reason=><p key={reason} className="text-xs text-[var(--danger)]">• {reason}</p>)}<button type="button" className="pixel-btn" disabled={busy||!plan.eligible} onClick={()=>{onFinance?.(a.id+'|'+down+'|'+months);setCreditId(null)}}>ยืนยันกู้ซื้อ</button></section>}
-   </div>})}{!offers.length&&<p>ไม่พบสินค้า</p>}</>:<><p className="text-sm">เลือกหมวดเพื่อซื้อของ เงินดาวน์และค่างวดแสดงก่อนยืนยัน ซื้อเครื่องดนตรีแล้วซ้อมเองได้ฟรี</p><CategoryGrid items={shelves} onSelect={id=>setShelf(id as Shelf)}/></>}
+   </div>})}{!offers.length&&<p>ไม่พบสินค้า</p>}</>:<><p className="text-sm">เลือกหมวดเพื่อซื้อของ เงินดาวน์และค่างวดแสดงก่อนยืนยัน ซื้อเครื่องดนตรีแล้วซ้อมเองได้ฟรี</p><CategoryGrid items={visibleShelves} onSelect={id=>setShelf(id as Shelf)}/></>}
  </div>;
 }
