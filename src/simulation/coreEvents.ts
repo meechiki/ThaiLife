@@ -8,7 +8,7 @@ import {thbToSatang} from '../domain/money.ts';
 export const PARENT_HOBBY_IDS=['act.play_music','act.judo','act.science','act.singing','act.draw_art','act.exercise'] as const;
 export function parentHobbyOfferAllowed(s:GameState){
  const age=getAgeInYears(s.simulationMonth,s.player.birthMonth),m=s.simulationMonth;
- return age>=6&&age<18&&m-(s.eventCooldowns['core.parent_hobby']??-100)>=48&&s.social.relationships.some(isGuardian)&&!Object.values(s.player.routines??{}).some(r=>r.familyPaid&&r.days>0&&PARENT_HOBBY_IDS.some(id=>id===r.activityId))&&nextRng(hashSeed(s.seed+':hobby-offer:'+m)).value<.012;
+ return age>=6&&age<18&&s.eventCooldowns['core.parent_hobby']===undefined&&s.social.relationships.some(isGuardian)&&!Object.values(s.player.routines??{}).some(r=>r.days>0&&PARENT_HOBBY_IDS.some(id=>id===r.activityId))&&nextRng(hashSeed(s.seed+':hobby-offer:'+m)).value<.006;
 }
 export function coreLifeEvent(s:GameState,remainingYearTicksAfter:number):PendingEventInstance|undefined{
  const age=getAgeInYears(s.simulationMonth,s.player.birthMonth),m=s.simulationMonth;
