@@ -33,6 +33,12 @@ function resolve(s:GameState):GameState{
  for(const choice of choices){const result=executeCommand(s,{type:'RESOLVE_EVENT_CHOICE',eventInstanceId:e.eventInstanceId,choiceId:choice.id,actorId:s.playerId,expectedRevision:s.revision,commandId:'qa-'+s.revision+'-'+choice.id});if(result.ok)return result.state;}
  throw Error(s.seed+' month '+s.simulationMonth+': no available choice for '+e.eventId);
 }
+// JSON omits optional undefined fields by design; compare the canonical shape, not JS property presence.
+function stripUndefined(value:unknown):unknown{
+ if(Array.isArray(value))return value.map(stripUndefined);
+ if(value&&typeof value==='object')return Object.fromEntries(Object.entries(value).filter(([,v])=>v!==undefined).map(([k,v])=>[k,stripUndefined(v)]));
+ return value;
+}
 function activePolicy(s:GameState,policy:number):GameState{
  if(policy===0)return s;
  const age=Math.floor((s.simulationMonth-s.player.birthMonth)/12);
@@ -73,7 +79,7 @@ describe('Phase 1.6 QA and balancing',()=>{
     if(s.phase==='AWAITING_EVENT'){s=resolve(s);events++;lifeEvents++;}else{s=activePolicy(s,policy);s=advanceSingleMonth(s,0).state;}
     check(s);if(++steps>2400)throw Error(s.seed+' event loop');
     maxPeople=Math.max(maxPeople,s.social.relationships.length);
-    if(s.simulationMonth!==before&&s.simulationMonth%120===0){const restored=JSON.parse(JSON.stringify(s)) as GameState;check(restored);expect(restored).toEqual(s);s=restored;}
+    if(s.simulationMonth!==before&&s.simulationMonth%120===0){const restored=JSON.parse(JSON.stringify(s)) as GameState;check(restored);expect(restored).toEqual(stripUndefined(s));if(s.phase==='ACTIVE'){const originalNext=advanceSingleMonth(s,0).state,reloadedNext=advanceSingleMonth(restored,0).state;expect(stripUndefined(reloadedNext)).toEqual(stripUndefined(originalNext));}s=restored;}
    }
    const age=Math.floor((s.simulationMonth-s.player.birthMonth)/12);months+=s.simulationMonth-start;maxAge=Math.max(maxAge,age);if(s.phase==='DECEASED')deaths++;else completed++;const stats=policies[policy]??={lives:0,months:0,deaths:0,ageTotal:0,events:0};stats.lives++;stats.months+=s.simulationMonth-start;stats.deaths+=Number(s.phase==='DECEASED');stats.ageTotal+=age;stats.events+=lifeEvents;const bucket=Math.floor(age/10)*10;ageBuckets[bucket]=(ageBuckets[bucket]??0)+1;
   }
