@@ -1,3 +1,4 @@
+import {commandAgeAllowed,commandAgeRange} from '../domain/ageGates.ts';
 import {chooseEmployer,employerName} from '../domain/macroEconomy.ts';
 import {lendToNpc,giveNpcBirthdayGift,rememberNpc} from '../domain/dynamicLife.ts';
 import {receiveNpcAid} from '../domain/npcFinance.ts';
@@ -118,6 +119,7 @@ function executeCommandInternal(currentState: GameState, command: GameCommand): 
     return fail('PENDING_EVENT_REQUIRED', 'กรุณาตัดสินใจเหตุการณ์ที่รออยู่ก่อนดำเนินการต่อ');
   }
 
+  if(!commandAgeAllowed(currentState,command)){const range=commandAgeRange(currentState,command);return fail('AGE_REQUIREMENT_NOT_MET','ช่วงอายุที่เหมาะสม: '+range.min+(range.max!==undefined?'–'+range.max:' ขึ้นไป')+' ปี');}
   if(confined(currentState)&&!['ADVANCE_MONTH','ADVANCE_YEAR','ADVANCE_TIME'].includes(command.type))return fail('INVALID_STATE','ขณะนี้อยู่ระหว่างการคุมขังในเกม ต้องเดินเวลาจนพ้นกำหนด');
   switch (command.type) {
     case 'FINANCE_ASSET':{const s=structuredClone(currentState),a=financeAsset(s,command.targetId);if(!a)return fail('INVALID_STATE','ไม่ผ่านเกณฑ์สินเชื่อหรือเงินดาวน์ไม่พอ');logActivity(s,command.commandId,'ผ่อนซื้อ '+a.name);s.revision++;return succeed(s,command.commandId,'ผ่อนซื้อ '+a.name,[{type:'FINANCE',message:'ผ่อนซื้อ '+a.name}]);}
