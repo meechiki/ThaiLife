@@ -1,3 +1,5 @@
+import {advanceAnnualEconomy} from '../domain/annualEconomy.ts';
+import {npcInvitation} from '../domain/autonomousNpc.ts';
 import {drivingMilestone} from '../domain/drivingExam.ts';
 import {applyContextEffect} from '../domain/worldLife.ts';
 import {eventTarget,materializeEvent} from '../domain/eventTargets.ts';
@@ -160,8 +162,7 @@ export function advanceSingleMonth(
   state.rngStates.world = econRoll.nextState;
   const cycleShift = Math.sin(nextMonth / 18) * 1.2 + (econRoll.value - 0.5) * 1.6;
   state.world.economyIndex = Math.max(75, Math.min(135, Math.round((state.world.economyIndex + cycleShift) * 10) / 10));
-  state.world.costOfLivingIndex = Math.max(95, Math.round((100 + nextMonth * 0.12) * 10) / 10);
-  state.world.unemploymentRate = Math.max(0.008, Math.min(0.08, 0.015 + (100 - state.world.economyIndex) * 0.001));
+  advanceAnnualEconomy(state);
 
   advanceHousehold(state);
   advanceFamilyLife(state);
@@ -570,7 +571,7 @@ export function advanceSingleMonth(
 
   // Step 5: Select & Queue Event (deterministic priority + id sort, seeded selection)
   ensureContextPeople(state);
-  const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
+  const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??npcInvitation(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
   if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
   const eventRoll = nextRng(state.rngStates.event);
   state.rngStates.event = eventRoll.nextState;
