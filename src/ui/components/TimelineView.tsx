@@ -1,3 +1,4 @@
+import {localizeJournalDetail} from '../journalText.ts';
 import {useState} from 'react';
 import { getEffectiveStat } from '../../domain/invariants.ts';
 import {scheduleLoad} from '../../domain/careerLoad.ts';
@@ -84,8 +85,8 @@ export function TimelineView({
           {months.map(m=><div key={m.from} className={'journal-month'+(m.current?' journal-month-current':'')} data-current-month={m.current?'true':undefined}>
             <h3 className="journal-month-label">{monthLabel(m,state.player.birthMonth)}{m.current&&<span className="journal-now">ปัจจุบัน</span>}</h3>
             {m.entries.length===0?<p className="journal-quiet">{m.current&&pending?'มีเหตุการณ์รอการตัดสินใจ':m.from===m.to?'ไม่มีเหตุการณ์สำคัญในเดือนนี้':'ไม่มีเหตุการณ์สำคัญในช่วงนี้'}</p>:<>
-              {m.entries.length>15&&<details className="journal-older"><summary>ดู {m.entries.length-15} รายการก่อนหน้า</summary>{m.entries.slice(0,-15).map((item,i)=><div className="journal-entry" key={item.id+'-older-'+i}><p className="journal-title">{item.title}</p>{item.detail&&<p>{item.detail}</p>}</div>)}</details>}
-              {m.entries.slice(-15).map((item,i)=><div className="journal-entry" key={item.id+'-'+i}><p className="journal-title">{item.title}</p>{item.detail&&<p>{item.detail}</p>}</div>)}
+              {m.entries.length>15&&<details className="journal-older"><summary>ดู {m.entries.length-15} รายการก่อนหน้า</summary>{m.entries.slice(0,-15).map((item,i)=><div className="journal-entry" key={item.id+'-older-'+i}><p className="journal-title">{item.title}</p>{item.detail&&<p>{localizeJournalDetail(item.detail)}</p>}</div>)}</details>}
+              {m.entries.slice(-15).map((item,i)=><div className="journal-entry" key={item.id+'-'+i}><p className="journal-title">{item.title}</p>{item.detail&&<p>{localizeJournalDetail(item.detail)}</p>}</div>)}
             </>}
           </div>)}
         </article>)}
