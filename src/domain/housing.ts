@@ -3,7 +3,7 @@ export const RENT_TYPES=[{id:'ROOM',name:'ห้องเช่า',base:2500},{
 export function rentPrice(s:GameState,id:string){const base=RENT_TYPES.find(x=>x.id===id)?.base??2500,e=provinceEconomy(s.player.identity.currentProvinceId);return thbToSatang(Math.round(base*e.cost*s.world.costOfLivingIndex/100/100)*100);}
 export function assetProvince(a:OwnedAsset){return a.provinceId??(a.offerId==='house-bkk'||a.offerId==='condo'?'prov.bkk':a.offerId==='townhouse'?'prov.nonthaburi':undefined);}
 export function isResidence(a:OwnedAsset){return a.kind==='HOUSE'||a.kind==='CONDO';}
-export function familyHome(s:GameState){return s.player.identity.currentProvinceId===s.player.identity.birthProvinceId&&s.social.relationships.some(r=>r.alive&&(r.relation==='FATHER'||r.relation==='MOTHER'));}
+export function familyHome(s:GameState){return s.player.identity.currentProvinceId===s.player.identity.birthProvinceId&&s.social.relationships.some(r=>r.alive&&(r.relation==='FATHER'||r.relation==='MOTHER'||r.caregiver===true));}
 export function housingCost(s:GameState,fullLiving:number){const h=s.finance.housing;if(!h)return fullLiving;const rest=Math.round(fullLiving*.65);
  if(h.mode==='SHELTER')return Math.min(rest,thbToSatang(1800));
  if(h.mode==='OWN'&&s.finance.assets?.some(a=>a.id===h.assetId&&isResidence(a)&&!a.rentedOut&&assetProvince(a)===s.player.identity.currentProvinceId))return rest;
