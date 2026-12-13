@@ -1,3 +1,4 @@
+import {indexedCost} from './macroEconomy.ts';
 import type {GameState} from './types.ts';
 
 // Offer IDs represent physical instruments. Ownership survives save/load and gifts.
@@ -13,7 +14,7 @@ export function ownsInstrumentFor(s:GameState,activityId:string){
  return !!ids&&s.finance.assets?.some(a=>ids.includes(a.offerId))===true;
 }
 export function activitySessionCost(s:GameState,activity:{id:string;costSatang:number}){
- return ownsInstrumentFor(s,activity.id)?0:activity.costSatang;
+ return ownsInstrumentFor(s,activity.id)?0:indexedCost(s,activity.costSatang,'service');
 }
 
 // Shared annual budget for free manual sessions and free recurring practice.
