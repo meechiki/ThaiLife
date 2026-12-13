@@ -38,7 +38,7 @@ export function settleNpcPlayerLoans(s:GameState){
   const f=r.personalFinance!,trait=ensureNpcTrait(s,r),reserve=Math.max(thbToSatang(1000),Math.round(f.monthlyExpensesSatang*(trait==='CAUTIOUS'?1:.5)));
   const amount=Math.min(l.principalSatang,Math.max(0,cash(r)-reserve));
   if(amount>0){r.savingsSatang=cash(r)-amount;l.principalSatang-=amount;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'EVENT',amountSatang:amount,sourceId:r.personId,description:r.name+' คืนเงินยืม',txSeq:111000+i});log(s,r,'repay',r.name+' คืนเงินยืม',formatThb(amount));}
-  if(l.principalSatang===0){l.status='PAID';rememberNpc(s,r,'REPAY','คืนเงินยืมครบตามสัญญา',8);r.affinity=Math.min(100,r.affinity+4);}
+  if(l.principalSatang===0){l.status='PAID';rememberNpc(s,r,'REPAY',s.simulationMonth>l.dueMonth?'คืนเงินยืมครบหลังเกินกำหนด':'คืนเงินยืมครบตามสัญญา',8);r.affinity=Math.min(100,r.affinity+4);}
   else if(l.status!=='OVERDUE'){l.status='OVERDUE';rememberNpc(s,r,'DEFAULT','ผิดนัดคืนเงินยืม',-12);r.affinity=Math.max(-100,r.affinity-5);log(s,r,'overdue',r.name+' ยังคืนเงินไม่ครบ','ยอดค้าง '+formatThb(l.principalSatang)+' · จะพยายามคืนเมื่อมีเงิน');}
  }
 }
