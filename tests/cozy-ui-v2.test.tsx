@@ -1,0 +1,18 @@
+import {describe,it,expect} from 'vitest';
+import {renderToStaticMarkup} from 'react-dom/server';
+import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
+import {THAI_PROVINCES} from '../src/content/provinces.ts';
+import {PixelSprite} from '../src/ui/components/PixelSprite.tsx';
+import {NpcPortrait} from '../src/ui/components/NpcPortrait.tsx';
+import {PixelScene} from '../src/ui/components/PixelScene.tsx';
+import {ProductArt} from '../src/ui/components/ProductArt.tsx';
+import {PixelIcon} from '../src/ui/components/PixelIcon.tsx';
+import {HeaderBar} from '../src/ui/components/HeaderBar.tsx';
+import {FinancePanel} from '../src/ui/components/FinancePanel.tsx';
+const life=()=>createNewHardcoreLife({seed:'cozy-qa',provinces:THAI_PROVINCES});
+describe('Cozy V2 presentation',()=>{
+ it('renders the same saved identity as a portrait or full-body sprite without mutating it',()=>{const s=life(),before=JSON.stringify(s);const portrait=renderToStaticMarkup(<PixelSprite state={s}/>),full=renderToStaticMarkup(<PixelSprite state={s} size={128} full/>);expect(portrait).toContain('2 0 28 28');expect(full).toContain('0 0 32 38');expect(full).toContain(s.player.appearance.skinTone);expect(JSON.stringify(s)).toBe(before);});
+ it('renders stable NPC portraits and distinct animal icons',()=>{const s=life(),r=s.social.relationships[0],before=JSON.stringify(r);expect(renderToStaticMarkup(<NpcPortrait person={r}/>)).not.toEqual(renderToStaticMarkup(<NpcPortrait person={r} full/>));expect(JSON.stringify(r)).toBe(before);expect(renderToStaticMarkup(<PixelIcon icon="🐈"/>)).not.toEqual(renderToStaticMarkup(<PixelIcon icon="🐕"/>));});
+ it('renders location-specific scenes and category-specific original product art',()=>{expect(renderToStaticMarkup(<PixelScene kind="school"/>)).not.toEqual(renderToStaticMarkup(<PixelScene kind="office"/>));expect(renderToStaticMarkup(<ProductArt kind="CAR" icon="🚗"/>)).not.toEqual(renderToStaticMarkup(<ProductArt kind="HOUSE" icon="🏠"/>));});
+ it('keeps all four stat controls and renders the personal cash summary',()=>{const s=life();const header=renderToStaticMarkup(<HeaderBar state={s} saveStatus="บันทึกแล้ว" onOpenSettings={()=>{}}/>);for(const key of ['ความสุข','ความฉลาด','สุขภาพ','รูปลักษณ์'])expect(header).toContain('รายละเอียด'+key);expect(header).toContain('รายละเอียดตัวละคร');const finance=renderToStaticMarkup(<FinancePanel state={s}/>);expect(finance).toContain('เงินสดคงเหลือ');expect(finance).toContain('ดู Dashboard และรายละเอียดทั้งหมด');});
+});
