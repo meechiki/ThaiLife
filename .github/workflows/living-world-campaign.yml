@@ -1,0 +1,41 @@
+name: Living World 10000-life campaign
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/living-world-campaign.yml'
+permissions:
+  contents: read
+jobs:
+  life-shard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Run 500 unique life scenarios
+        env:
+          TL_FULL_LIVES: '500'
+          SHARD: ${{ matrix.shard }}
+        shell: bash
+        run: |
+          set -o pipefail
+          export TL_LIFE_OFFSET=$((SHARD * 500))
+          npx vitest run tests/living-world-phase16.test.ts -t 'plays actual monthly engine' 2>&1 | tee life-shard.log
+          grep 'QA_LIVES' life-shard.log >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: life-shard-${{ matrix.shard }}
+          path: life-shard.log
+          retention-days: 7
