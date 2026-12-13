@@ -1,5 +1,5 @@
 import { THAI_PROVINCES } from '../content/provinces.ts';
-import { createNewHardcoreLife } from '../domain/characterGen.ts';
+import { createNewHardcoreLife, type LifeCustomization } from '../domain/characterGen.ts';
 import type { CommandResult, GameCommand, GameState } from '../domain/types.ts';
 import { parseAndValidateImportedSave, serializeSaveForExport } from '../infrastructure/exportImport.ts';
 import {
@@ -39,11 +39,12 @@ export async function dispatchAndAutosave(
   return { result };
 }
 
-export async function startNewHardcoreLifeAndSave(seed: string, startingAgeYears = 0): Promise<GameState> {
+export async function startNewHardcoreLifeAndSave(seed: string, startingAgeYears = 0, customization?:LifeCustomization): Promise<GameState> {
   const newState = createNewHardcoreLife({
     seed,
     provinces: THAI_PROVINCES,
     startingAgeYears,
+    customization,
   });
   const saved=await saveGameAtomic(newState, ACTIVE_SAVE_ID);
   if(!saved.ok)throw new Error(saved.errorTh);
