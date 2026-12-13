@@ -1,7 +1,8 @@
-import { EDUCATION_PROGRAMS, hasEquivalentDegree } from '../content/education.ts';
+import { EDUCATION_PROGRAMS, hasEquivalentDegree, educationTermTuition, usesTermTuition } from '../content/education.ts';
 import { ensureHousehold, householdCanFund } from '../domain/family.ts';
 import { getEffectiveStat } from '../domain/invariants.ts';
 import { nextRng, pickWeighted } from '../domain/rng.ts';
+import { formatThb } from '../domain/money.ts';
 import { getAgeInYears } from '../domain/time.ts';
 import type { EducationProgram, EventChoice, GameState, PendingEventInstance } from '../domain/types.ts';
 
@@ -39,7 +40,7 @@ export function schoolMilestone(s:GameState,remainingYearTicksAfter:number):Pend
  if(!lower&&!upper)return;
  const id=lower?'school.lower':'school.upper';marks.push(id);
  const ids=lower?['edu.lower_sec','edu.lower_private','edu.lower_ep','edu.lower_gifted','edu.lower_intl','edu.lower_alt']:['edu.upper_sec','edu.upper_iep','edu.upper_gifted','edu.upper_private','edu.upper_intl','edu.vocational','edu.dual_voc','edu.dual_study','edu.military_tech','edu.pre_engineer','edu.sport_school','edu.arts_school','edu.military_music','edu.upper_alt'];
- const choices:EventChoice[]=ids.map(find).filter((p):p is EducationProgram=>Boolean(p)).map(p=>({id:p.id,label:(p.monthlyTuitionSatang?'ขอผู้ปกครอง: ':'')+p.nameTh,effects:{educationChoice:p.id,logText:'เลือก '+p.nameTh}}));
+ const choices:EventChoice[]=ids.map(find).filter((p):p is EducationProgram=>Boolean(p)).map(p=>({id:p.id,label:(p.monthlyTuitionSatang?'ขอผู้ปกครอง: ':'')+p.nameTh+(usesTermTuition(p)?' · '+formatThb(educationTermTuition(p))+'/เทอม':''),effects:{educationChoice:p.id,logText:'เลือก '+p.nameTh}}));
  choices.push({id:'scholarship',label:'ขอทุนการศึกษา',effects:{educationChoice:'scholarship',logText:'สมัครทุนการศึกษา'}},{id:'decline',label:'ไม่อยากเรียนต่อ',effects:{educationChoice:'decline',logText:'ตัดสินใจไม่เรียนต่อ'}});
  return {eventInstanceId:id+'-'+s.simulationMonth,eventId:id,triggeredMonth:s.simulationMonth,title:lower?'ถึงเวลาเรียนต่อมัธยมต้น':'ทางเลือกหลังจบ ม.3',description:'เลือกเส้นทางการเรียน ผู้ปกครองจะพิจารณาค่าใช้จ่ายและคุณสมบัติ หากไม่ผ่านยังมีทางเลือกสำรอง',choices,remainingYearTicksAfter};
 }
@@ -50,7 +51,7 @@ export function resolveSchoolChoice(s:GameState,eventId:string,selection:string)
  if(selection==='scholarship'){
    const preferred=find(lower?'edu.lower_gifted':'edu.upper_gifted')!;
    if(canApplyProgram(s,preferred)){beginEducation(s,preferred,'SCHOLARSHIP');return 'ได้รับทุนเรียนดี: '+preferred.nameTh;}
-   beginEducation(s,fallback,'FAMILY');return 'ไม่ผ่านเกณฑ์ทุนเรียนดี จึงเรียนโรงเรียนรัฐบาล';
+   const affordable=householdCanFund(s,fallback.monthlyTuitionSatang);beginEducation(s,affordable?fallback:find(lower?'edu.lower_alt':'edu.upper_alt')!,'FAMILY');return affordable?'ไม่ผ่านเกณฑ์ทุนเรียนดี จึงเรียนโรงเรียนรัฐบาล':'ไม่ผ่านทุนและเงินไม่พอ จึงเลือกการศึกษาทางเลือกฟรี';
  }
  const p=find(selection);
  if(p&&canApplyProgram(s,p)&&householdCanFund(s,p.monthlyTuitionSatang)){
@@ -58,7 +59,7 @@ export function resolveSchoolChoice(s:GameState,eventId:string,selection:string)
    const parents=s.social.relationships.filter(r=>r.alive&&(r.relation==='FATHER'||r.relation==='MOTHER'));
    const approval=parents.reduce((n,r)=>Math.max(n,r.affinity+(r.personality==='SUPPORTIVE'?15:r.personality==='FRUGAL'?-10:0)),0);
    const roll=nextRng(s.rngStates.npc);s.rngStates.npc=roll.nextState;
-   if(p.monthlyTuitionSatang===0||roll.value*100<Math.max(35,approval)){beginEducation(s,p,'FAMILY');return 'ได้เข้าเรียน '+p.nameTh;}
+   if(p.id===fallback.id||p.monthlyTuitionSatang===0||roll.value*100<Math.max(35,approval)){beginEducation(s,p,'FAMILY');return 'ได้เข้าเรียน '+p.nameTh;}
  }
- beginEducation(s,fallback,'FAMILY');return 'คุณสมบัติหรือเงินสนับสนุนไม่เพียงพอ จึงเลือกโรงเรียนรัฐบาลเป็นทางสำรอง';
+ const affordable=householdCanFund(s,fallback.monthlyTuitionSatang);beginEducation(s,affordable?fallback:find(lower?'edu.lower_alt':'edu.upper_alt')!,'FAMILY');return affordable?'คุณสมบัติหรือเงินสนับสนุนไม่เพียงพอ จึงเลือกโรงเรียนรัฐบาลเป็นทางสำรอง':'ครอบครัวจ่ายค่าเรียนไม่ไหว จึงเลือกการศึกษาทางเลือกฟรี';
 }

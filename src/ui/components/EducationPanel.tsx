@@ -2,14 +2,14 @@ import {ROUTES,requiresAdmission,validOffer,routeOpen,canTransferSchool,universi
 import { canTransferPrep } from '../../simulation/educationStage.ts';
 import { householdCanFund } from '../../domain/family.ts';
 import { useState } from 'react';
-import { EDUCATION_PROGRAMS, hasEquivalentDegree, universityType, isUniversityLevel, selectableUniversity, type UniversityType } from '../../content/education.ts';
+import { EDUCATION_PROGRAMS, hasEquivalentDegree, universityType, isUniversityLevel, selectableUniversity, educationTermTuition, usesTermTuition, type UniversityType } from '../../content/education.ts';
 import { getEffectiveStat } from '../../domain/invariants.ts';
 import { formatThb } from '../../domain/money.ts';
 import { getAgeInYears } from '../../domain/time.ts';
 import type { GameState } from '../../domain/types.ts';
 
 const levels=[{id:'BACHELOR',label:'ปริญญาตรี'},{id:'MASTER',label:'ปริญญาโท'},{id:'DOCTORATE',label:'ปริญญาเอก'}] as const;
-const types=[{id:'PUBLIC',label:'มหาวิทยาลัยรัฐ',detail:'ค่าเรียนต่ำ · คัดเลือกจากความฉลาด ผลการเรียน และ Portfolio'},{id:'PRIVATE',label:'มหาวิทยาลัยเอกชน',detail:'มีวุฒิและเงินค่าเรียนก็สมัครได้ ไม่ต้องสอบหรือยื่นพอร์ต'},{id:'INTERNATIONAL',label:'มหาวิทยาลัยนานาชาติ',detail:'ค่าเรียนสูง · ฝึกภาษาอังกฤษระหว่างเรียนและได้โบนัสสมัครงานหลังจบ'}] as const;
+const types=[{id:'PUBLIC',label:'มหาวิทยาลัยรัฐ',detail:'ประมาณ 19,xxx บาท/เทอม · คัดเลือกจากความฉลาด ผลการเรียน และ Portfolio'},{id:'PRIVATE',label:'มหาวิทยาลัยเอกชน',detail:'30,000–40,000 บาท/เทอม · มีวุฒิและเงินค่าเรียนก็สมัครได้ ไม่ต้องยื่นพอร์ต'},{id:'INTERNATIONAL',label:'มหาวิทยาลัยนานาชาติ',detail:'เริ่ม 300,000 บาท/เทอม · ฝึกภาษาอังกฤษระหว่างเรียนและได้โบนัสสมัครงานหลังจบ'}] as const;
 interface EducationPanelProps {
   state: GameState;
   onLife?:(action:string,id?:string)=>void;
@@ -73,7 +73,7 @@ export function EducationPanel({ state, onEnroll,onLife }: EducationPanelProps) 
                 <div>
                   <div className="text-sm font-bold">{prog.nameTh}</div>
                   <div className="text-xs text-[var(--text-muted)]">
-                    ระยะเวลา {prog.durationMonths%12===0?prog.durationMonths/12+' ปี':prog.durationMonths+' เดือน'} · ค่าเรียน {formatThb(prog.monthlyTuitionSatang)}/เดือน ·
+                    ระยะเวลา {prog.durationMonths%12===0?prog.durationMonths/12+' ปี':prog.durationMonths+' เดือน'} · {usesTermTuition(prog)?'ค่าเทอม '+formatThb(educationTermTuition(prog))+' (ทยอยจ่าย '+formatThb(prog.monthlyTuitionSatang)+'/เดือน)':'ค่าเรียน '+formatThb(prog.monthlyTuitionSatang)+'/เดือน'} ·
                     อายุ {prog.minAgeYears}–{prog.maxAgeYears} ปี · {intelOk?'ผ่านเกณฑ์พื้นฐาน':'ยังไม่ผ่านเกณฑ์พื้นฐาน'}
                     {prog.allowsStudentLoan ? ' · กู้ กยศ. ได้' : ''}
                   </div>
