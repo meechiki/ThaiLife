@@ -11,8 +11,8 @@ export function ensureNpcDimensions(s:GameState,r:RelationshipEdge):NpcDimension
  if(r.dimensions)return r.dimensions;
  const n=(k:string)=>Math.round(20+draw(s,r.personId+':dimension:'+k)*60);
  const d={diligence:n('diligence'),frugality:n('frugality'),ambition:n('ambition'),risk:n('risk'),honesty:n('honesty'),sociability:n('sociability'),responsibility:n('responsibility')};
- if(r.lifeTrait==='SAVER'||r.personality==='FRUGAL')d.frugality=clamp(d.frugality+25);
- if(r.lifeTrait==='SPENDER')d.frugality=clamp(d.frugality-25);
+ if(r.lifeTrait==='SAVER'||r.personality==='FRUGAL')d.frugality=clamp(d.frugality+25,70,100);
+ if(r.lifeTrait==='SPENDER')d.frugality=clamp(d.frugality-25,0,30);
  if(r.lifeTrait==='AMBITIOUS')d.ambition=clamp(d.ambition+25);
  if(r.lifeTrait==='CAUTIOUS'){d.risk=clamp(d.risk-20);d.responsibility=clamp(d.responsibility+15);}
  if(r.lifeTrait==='SOCIABLE'||r.personality==='SUPPORTIVE')d.sociability=clamp(d.sociability+25);
