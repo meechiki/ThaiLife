@@ -1,3 +1,4 @@
+import {useState} from 'react';
 import { getProvinceById } from '../../content/provinces.ts';
 import { EDUCATION_PROGRAMS } from '../../content/education.ts';
 import { PRIVATE_CAREERS } from '../../content/careers.ts';
@@ -8,6 +9,7 @@ import { PixelSprite } from './PixelSprite.tsx';
 
 interface HeaderBarProps {state:GameState;saveStatus:string;onOpenSettings:()=>void;onStat?:(key:CoreStatKey)=>void;}
 export function HeaderBar({state,saveStatus,onOpenSettings,onStat}:HeaderBarProps){
+ const [expanded,setExpanded]=useState(false);
  const p=state.player;
  const age=getAgeInYears(state.simulationMonth,p.birthMonth);
  const province=getProvinceById(p.identity.currentProvinceId);
@@ -20,17 +22,17 @@ export function HeaderBar({state,saveStatus,onOpenSettings,onStat}:HeaderBarProp
  <div className="life-identity">
   <button className="life-avatar" onClick={onOpenSettings} title={'ตั้งค่า · '+saveStatus} aria-label="ตั้งค่าและจัดการเซฟ"><PixelSprite state={state} size={64}/><span className="avatar-gear" aria-hidden="true">⚙</span></button>
   <div className="life-person"><h1>{prefix} {p.identity.firstName} {p.identity.lastName}</h1><p>อาศัยอยู่ที่ {province.nameTh}</p><p>อาชีพ : {status}</p></div>
-  <div className="life-balance"><strong>THB {money}</strong><span>{age} ปี{(state.simulationMonth-p.birthMonth)%12>0?' '+((state.simulationMonth-p.birthMonth)%12)+' เดือน':''}</span></div>
+  <div className="life-balance"><strong>฿{money}</strong><span>{age} ปี{(state.simulationMonth-p.birthMonth)%12>0?' '+((state.simulationMonth-p.birthMonth)%12)+' เดือน':''}</span></div>
  </div>
  <div className="life-stats">
   <Meter onClick={()=>onStat?.('happiness')} kind="happy" label="ความสุข" value={getEffectiveStat(state,'happiness')}/>
   <Meter onClick={()=>onStat?.('intelligence')} kind="brain" label="ความฉลาด" value={getEffectiveStat(state,'intelligence')}/>
   <Meter onClick={()=>onStat?.('health')} kind="health" label="สุขภาพ" value={getEffectiveStat(state,'health')}/>
   <Meter onClick={()=>onStat?.('appearance')} kind="looks" label="รูปลักษณ์" value={getEffectiveStat(state,'appearance')}/>
- </div></header>;
+ </div><button type="button" className="cozy-header-toggle" aria-expanded={expanded} onClick={()=>setExpanded(v=>!v)}>{expanded?'ย่อข้อมูล ▲':'รายละเอียดตัวละคร ▼'}</button>{expanded&&<div className="cozy-header-details"><p>ชื่อเล่น {p.identity.nickname} · {province.nameTh}</p><p>{status}</p><p>{saveStatus}</p></div>}</header>;
 }
 function Meter({kind,label,value,onClick}:{kind:'happy'|'brain'|'health'|'looks';label:string;value:number;onClick:()=>void}){
- return <button type="button" className="life-stat stat-button" title={label} aria-label={"รายละเอียด"+label} onClick={onClick}>
+ return <button type="button" className="life-stat stat-button" data-kind={kind} title={label} aria-label={"รายละเอียด"+label} onClick={onClick}>
  <svg viewBox="0 0 16 16" className="life-stat-icon" aria-hidden="true" shapeRendering="crispEdges">
  {kind==='happy'&&<><path fill="#f4cf72" d="M4 1h8v2h2v3h1v5h-2v3H3v-2H1V5h2V3h1Z"/><path fill="#514136" d="M4 5h2v2H4z M10 5h2v2h-2z M4 9h2v2h4V9h2v3H4z"/></>}
  {kind==='brain'&&<><path fill="#e99a91" d="M4 2h4v1h4v2h3v6h-3v2H9v2H6v-3H3v-2H1V5h3Z"/><path fill="#ac625e" d="M7 3h1v9H7z M3 6h3v1H3z M10 5h3v1h-3z M9 9h4v1H9z"/></>}
@@ -38,5 +40,5 @@ function Meter({kind,label,value,onClick}:{kind:'happy'|'brain'|'health'|'looks'
  {kind==='looks'&&<><path fill="#e6bd94" d="M3 2h10v2h2v8h-3v3H4v-3H1V4h2Z"/><path fill="#514136" d="M3 1h10v2h2v4h-3V4H4v3H1V3h2z M4 8h2v2H4z M10 8h2v2h-2z M6 12h4v1H6z"/></>}
  </svg>
  <div className="life-meter" role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.max(0,Math.min(100,value))}><div style={{width:Math.max(0,Math.min(100,value))+'%'}}/></div>
- </button>;
+ <span className="cozy-stat-number">{Math.round(value)}%</span></button>;
 }
