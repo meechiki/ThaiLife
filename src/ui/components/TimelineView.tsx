@@ -2,7 +2,7 @@ import {localizeJournalDetail} from '../journalText.ts';
 import {useState} from 'react';
 import { getEffectiveStat } from '../../domain/invariants.ts';
 import {scheduleLoad} from '../../domain/careerLoad.ts';
-import { getAgeInYears,lifeCalendar,npcBirthdays } from '../../domain/time.ts';
+import { getAgeInYears } from '../../domain/time.ts';
 import type { GameState } from '../../domain/types.ts';
 import {journalYears,exactAge,monthLabel} from '../journalMonths.ts';
 
@@ -65,7 +65,7 @@ export function TimelineView({
   const [visibleYears,setVisibleYears]=useState(8);
   const pending = state.pendingEvents[0];
   const advice = getNextStepAdvice(state);
-  const years=journalYears(state);const calendar=lifeCalendar(state.simulationMonth,state.player.birthMonth),load=scheduleLoad(state),birthdays=npcBirthdays(state.social.relationships);
+  const years=journalYears(state);const load=scheduleLoad(state);
 
   return (
     <div className="space-y-3">
@@ -97,7 +97,7 @@ export function TimelineView({
             </>}
           </div>)}
         </article>)}
-        <details className="pixel-card p-2"><summary className="font-bold">{calendar.monthNameTh} พ.ศ. {calendar.buddhistYear} · {calendar.season}</summary><p className="text-sm">{[...calendar.holidays,...(calendar.birthday?["เดือนเกิดของคุณ"]:[])].join(" · ")||"ไม่มีเทศกาลหลักในเดือนนี้"}</p>{birthdays.length>0&&<p className="text-sm">เดือนเกิดคนรู้จัก: {birthdays.map(p=>p.name).join(" · ")}</p>}<p className="text-sm">ภาระประจำ {load.total} ชม./สัปดาห์ · เวลาว่างประมาณ {load.freeHours.toFixed(1)} ชม./สัปดาห์</p><p className="text-xs">หักเวลานอน {load.sleep} และกิจวัตรส่วนตัว {load.personal} ชม./สัปดาห์แล้ว (ประมาณการ)</p></details><p className="journal-quiet journal-current-age">อายุปัจจุบัน {exactAge(state.simulationMonth,state.player.birthMonth)}</p>
+        <details className="pixel-card p-2"><summary className="font-bold">ตารางชีวิตและเวลาว่าง</summary><p className="text-sm">ภาระประจำ {load.total} ชม./สัปดาห์ · เวลาว่างประมาณ {load.freeHours.toFixed(1)} ชม./สัปดาห์</p><p className="text-xs">หักเวลานอน {load.sleep} และกิจวัตรส่วนตัว {load.personal} ชม./สัปดาห์แล้ว (ประมาณการ)</p></details><p className="journal-quiet journal-current-age">อายุปัจจุบัน {exactAge(state.simulationMonth,state.player.birthMonth)}</p>
       </section>
     </div>
   );
