@@ -1,4 +1,4 @@
-import {ROUTES,requiresAdmission,validOffer,routeOpen,openIssues,canTransferSchool} from '../../domain/academic.ts';
+import {ROUTES,requiresAdmission,validOffer,routeOpen,canTransferSchool} from '../../domain/academic.ts';
 import { canTransferPrep } from '../../simulation/educationStage.ts';
 import { householdCanFund } from '../../domain/family.ts';
 import { useState } from 'react';
@@ -21,7 +21,6 @@ export function EducationPanel({ state, onEnroll,onLife }: EducationPanelProps) 
   const ageYears = getAgeInYears(state.simulationMonth, state.player.birthMonth);
   const intel = getEffectiveStat(state, 'intelligence');
   const current = state.player.education.currentEnrollment;
-  const currentProg = current ? EDUCATION_PROGRAMS.find((p) => p.id === current.programId) : undefined;
 
   const availablePrograms=EDUCATION_PROGRAMS.filter(p=>ageYears>=p.minAgeYears&&ageYears<=p.maxAgeYears&&p.requiredDegreeIds.every(r=>hasEquivalentDegree(state.player.education.completedDegreeIds,r))&&!hasEquivalentDegree(state.player.education.completedDegreeIds,p.qualificationId??p.id)&&p.id!==current?.programId&&(!current||canTransferPrep(state,p)||canTransferSchool(state,p)));
   const bachelorPrograms=availablePrograms.filter(p=>p.level==='BACHELOR');
