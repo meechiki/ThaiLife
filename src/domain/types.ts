@@ -307,7 +307,7 @@ export interface FinanceState {
 export interface RelationshipEdge {
   personId: string;
   name: string;
-  relation: 'FATHER' | 'MOTHER' | 'SIBLING' | 'FRIEND' | 'PARTNER' | 'COLLEAGUE' | 'PET' | 'SPOUSE' | 'CHILD' | 'GRANDCHILD' | 'EX_PARTNER';
+  relation: 'FATHER' | 'MOTHER' | 'SIBLING' | 'FRIEND' | 'PARTNER' | 'COLLEAGUE' | 'PET' | 'SPOUSE' | 'CHILD' | 'GRANDCHILD' | 'EX_PARTNER' | 'RELATIVE';
   ageMonths: number;
   affinity: number; // -100 to 100
   memories: string[];
@@ -330,6 +330,11 @@ export interface RelationshipEdge {
   health?: number;
   educationStage?:string;
   parentId?:string;
+  kinship?:'PATERNAL_GRANDFATHER'|'PATERNAL_GRANDMOTHER'|'MATERNAL_GRANDFATHER'|'MATERNAL_GRANDMOTHER'|'AUNT_UNCLE'|'COUSIN'|'STEP_PARENT'|'SIBLING_SPOUSE'|'NIECE_NEPHEW';
+  familyParentIds?:string[];
+  familyPartnerId?:string;
+  familyPartnerSince?:number;
+  caregiver?:boolean;
   datingPreference?:'MALE'|'FEMALE'|'ANY';
   cohabiting?:boolean;
   childPath?:'UNIVERSITY'|'VOCATIONAL'|'WORK';
@@ -349,6 +354,9 @@ export type RelationshipAction = 'TALK' | 'ADVICE' | 'OUTING' | 'ASK_MONEY' | 'H
 export interface SocialState {
   relationships: RelationshipEdge[];
   household?: HouseholdState;
+  familyTreeVersion?:number;
+  familyBonds?:Record<string,number>;
+  caregiverId?:string;
   parentRelationship?: {status:'TOGETHER'|'SEPARATED'; changedMonth:number};
 }
 
