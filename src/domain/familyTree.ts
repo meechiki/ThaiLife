@@ -14,7 +14,7 @@ export const kinshipLabel:Record<Kin,string>={PATERNAL_GRANDFATHER:'ปู่',P
 export function familyLabel(s:GameState,r:RelationshipEdge){
  if(r.kinship==='STEP_PARENT')return r.gender==='MALE'?'พ่อเลี้ยง':r.gender==='FEMALE'?'แม่เลี้ยง':'ผู้ปกครองใหม่';
  if(r.kinship==='AUNT_UNCLE'){const parent=s.social.relationships.find(p=>biological(p)&&p.familyParentIds?.some(id=>r.familyParentIds?.includes(id)));return parent&&r.ageMonths>parent.ageMonths?(r.gender==='MALE'?'ลุง':'ป้า'):parent?.relation==='FATHER'?'อา':'น้า';}
- if(r.relation==='SIBLING'&&r.familyParentIds?.length===2){const parents=s.social.relationships.filter(biological).map(p=>p.personId);if(parents.length===2&&r.familyParentIds.filter(id=>parents.includes(id)).length===1)return 'พี่น้องต่างพ่อแม่';}
+ if(r.relation==='SIBLING'&&r.familyParentIds?.length===2){const parents=s.social.relationships.filter(biological).map(p=>p.personId);if(r.familyParentIds.some(id=>s.social.relationships.some(p=>p.personId===id&&p.kinship==='STEP_PARENT'))||parents.length===2&&r.familyParentIds.filter(id=>parents.includes(id)).length===1)return 'พี่น้องต่างพ่อแม่';}
  return r.kinship?kinshipLabel[r.kinship]:undefined;
 }
 const log=(s:GameState,key:string,title:string,detail:string)=>s.timeline.unshift({id:'family-tree-'+s.simulationMonth+'-'+key,month:s.simulationMonth,ageYears:playerAge(s),type:'LIFE',title,detail});
@@ -22,7 +22,7 @@ const memory=(r:RelationshipEdge,text:string)=>{r.memories=[text,...r.memories].
 const find=(s:GameState,id?:string)=>s.social.relationships.find(r=>r.personId===id);
 function create(s:GameState,id:string,kinship:Kin|undefined,ageMonths:number,gender:Gender,parents:string[]=[],relation:RelationshipEdge['relation']='RELATIVE',historical=false){
  const prior=find(s,id);if(prior)return prior;
- const years=Math.floor(ageMonths/12),alive=!historical||years<65||draw(s,id+':survival')>Math.min(.98,(years-60)*.019);
+ const years=Math.floor(ageMonths/12),alive=years<115&&(!historical||years<65||draw(s,id+':survival')>Math.min(.98,(years-60)*.019));
  const r:RelationshipEdge={personId:id,name:names[gender][n(s,id+':name',0,names[gender].length-1)],relation,kinship,gender,ageMonths:Math.max(0,ageMonths),affinity:n(s,id+':affinity',45,85),alive,health:years>=65?65:85,memories:[],familyParentIds:parents};
  if(years>=18&&alive){r.monthlyIncomeSatang=thbToSatang(years>=60?n(s,id+':pension',4000,18000):n(s,id+':income',12000,36000));r.occupation=years>=60?'เกษียณ':'พนักงาน / ค้าขาย';r.savingsSatang=thbToSatang(n(s,id+':savings',10000,160000));r.autonomousLife={employment:years>=60?'RETIRED':'EMPLOYED',educationPath:'WORK'};}
  if(!alive){r.monthlyIncomeSatang=0;r.savingsSatang=0;}
@@ -97,11 +97,11 @@ export function selectCaregiver(s:GameState){
  if(current?.alive)return;
  if(current)current.caregiver=false;s.social.caregiverId=undefined;
  const options=s.social.relationships.filter(r=>r.alive&&r.ageMonths>=216&&r.ageMonths<900&&r.affinity>=40&&(r.relation==='SIBLING'||r.kinship==='AUNT_UNCLE'||r.kinship==='STEP_PARENT'||(r.kinship&&grandparents.includes(r.kinship)))).sort((a,b)=>b.affinity-a.affinity||a.personId.localeCompare(b.personId));
- const p=options.find(r=>draw(s,r.personId+':caregiver')<.85);if(!p)return;
+ const p=options.find(r=>draw(s,r.personId+':caregiver:'+Math.floor(s.simulationMonth/12))<.85);if(!p)return;
  p.caregiver=true;s.social.caregiverId=p.personId;memory(p,'รับหน้าที่ดูแลผู้เล่น');log(s,p.personId+'-care','ญาติรับดูแล '+s.player.identity.firstName,p.name+' รับหน้าที่เป็นผู้ดูแล ไม่ใช่การรับบุตรบุญธรรมตามกฎหมาย');
 }
 export function advanceFamilyTree(s:GameState){
- ensureFamilyTree(s);makeSiblingFamily(s);parentMarriage(s);selectCaregiver(s);syncFamilyLinks(s);
+ ensureFamilyTree(s);makeSiblingFamily(s);parentMarriage(s);selectCaregiver(s);syncFamilyLinks(s);for(const r of s.social.relationships)if(!r.alive&&r.familyPartnerId)unlink(s,r);
  if(s.simulationMonth%12!==0)return;
  const couples=s.social.relationships.filter(r=>r.alive&&r.familyPartnerId&&r.personId<r.familyPartnerId);
  for(const a of couples){const b=find(s,a.familyPartnerId);if(!b?.alive)continue;const key=pairKey(a.personId,b.personId),value=familyBond(s,a.personId,b.personId);const delta=n(s,key+':'+s.simulationMonth,-5,5);bond(s,a.personId,b.personId,value+delta);
