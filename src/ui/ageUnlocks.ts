@@ -18,7 +18,7 @@ export function careerVisible(s:GameState,id:string){const a=lifeAge(s),p=s.play
  case 'licenses':return a>=18||!!p.licenses?.length;
  case 'history':return p.workHistory.length>0;
  default:return false;}}
-export function jobVisible(s:GameState,id:string){const a=lifeAge(s);return id==='current'?!!(s.player.employment||s.player.govService):id==='private'?a>=18:id==='government'?GOV_EXAMS.some(x=>a>=x.minAgeYears&&a<=x.maxAgeYears):false;}
+export function jobVisible(s:GameState,id:string){const a=lifeAge(s);return id==='current'?!!(s.player.employment||s.player.govService):(id==='private'||id==='special')?a>=18:id==='government'?GOV_EXAMS.some(x=>a>=x.minAgeYears&&a<=x.maxAgeYears):false;}
 export function peopleVisible(s:GameState,id:string){const a=lifeAge(s);return id==='relationships'||id==='social'&&(a>=AGE.creator||!!Object.keys(s.player.creator??{}).length)||id==='dating'&&a>=AGE.adult;}
 export function assetVisible(s:GameState,id:string){const a=lifeAge(s),f=s.finance,owned=(f.assets??[]);switch(id){
  case 'finance':return true;

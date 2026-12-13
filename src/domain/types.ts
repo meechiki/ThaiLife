@@ -210,6 +210,7 @@ export type GovBranch = 'CIVIL' | 'MILITARY' | 'POLICE';
 export type GovTrack = 'CIVIL_GENERAL' | 'NON_COMMISSIONED' | 'COMMISSIONED';
 
 export interface GovernmentServiceRecord {
+  rankTreeId?:string;
   branch: GovBranch;
   subBranch?: 'ARMY' | 'NAVY' | 'AIR_FORCE' | 'POLICE' | 'CIVIL';
   agencyId: string;
@@ -536,6 +537,9 @@ export interface GovExamDefinition {
   minFitness: number;
   openSlots: number;
   applicantPoolSize: number;
+  requiredField?:string;
+  flexibleField?:string;
+  requiredLicense?:string;
   rankTreeId: string;
 }
 

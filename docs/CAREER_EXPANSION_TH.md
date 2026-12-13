@@ -1,0 +1,5 @@
+# Career expansion — simulated game balance
+- Ordinary and special careers separated in menu; 30 new ordinary jobs; existing special jobs use club/agency contracts with current employment engine, not yet full sports leagues or entertainment contracts. Remove duplicate musician catalog entry.
+- Reduce new hiring and promotion pay; no retroactive reduction of existing signed salaries. Existing government records without rankTreeId use prior rank-tree defaults. 
+- Add 36 exam definitions across civilian, military and police, including teachers and support staff. Seeded 3-month annual application windows, vacancy count and applicant pool; some broad civilian roles alternate all bachelor fields and specific fields. One exam attempt per year; pass/fail journal and happiness. Teacher and support rank tracks. Qualifications and salaries are fictional balancing, not actual recruitment notices. Navy and air force use shared military rank tracks for now.
+- Future: differentiated navy/air ranks, independent professional sports/artist contracts and variable income, multi-business, international employment, politics, full justice and release acceptance remain separate.

@@ -33,7 +33,7 @@ import {activitySessionCost,ownsInstrumentFor,homePracticeRemaining,takeHomePrac
 import { PRIVATE_CAREERS } from '../content/careers.ts';
 import { EDUCATION_PROGRAMS, hasEquivalentDegree, internationalCareerBonus } from '../content/education.ts';
 import { LIFE_EVENTS } from '../content/events.ts';
-import { GOV_EXAMS, GOV_RANK_TREES } from '../content/government.ts';
+import { GOV_EXAMS, GOV_RANK_TREES,governmentOffer,govExamQualified } from '../content/government.ts';
 import { getEffectiveStat } from '../domain/invariants.ts';
 import { formatThb, recordLedgerTransaction, thbToSatang } from '../domain/money.ts';
 import { nextRng } from '../domain/rng.ts';
@@ -619,8 +619,11 @@ function handleTakeGovExam(
 ): CommandResult {
   const side=careerExtras(currentState);
   if(side.partTime||side.freelance||side.business)return fail('INVALID_STATE','กรุณาจัดการงานเสริมและกิจการก่อนสมัครรับราชการ ระบบยังไม่รองรับการขออนุญาตทำงานควบคู่');
-  const exam = GOV_EXAMS.find((e) => e.id === command.examId);
-  if (!exam) return fail('NOT_FOUND', 'ไม่พบประกาศสอบราชการที่เลือก');
+  const definition=GOV_EXAMS.find(e=>e.id===command.examId);if(!definition)return fail('NOT_FOUND','ไม่พบประกาศสอบราชการที่เลือก');
+  const exam=governmentOffer(currentState,definition);if(!exam)return fail('INVALID_STATE','รอบนี้ยังไม่เปิดรับสมัคร');
+  const attempt='gov-exam:'+exam.id+':'+Math.floor(currentState.simulationMonth/12);if(currentState.triggeredUniqueEvents.includes(attempt))return fail('INVALID_STATE','สอบตำแหน่งนี้แล้วในปีนี้');
+  if(currentState.player.govService)return fail('INVALID_STATE','ต้องลาออกจากตำแหน่งเดิมก่อนสมัครสอบ');
+  if(!govExamQualified(currentState,exam))return fail('MISSING_PREREQUISITE','วุฒิ สาขา หรือใบอนุญาตไม่ตรงตามประกาศ');
 
   const ageYears = getAgeInYears(currentState.simulationMonth, currentState.player.birthMonth);
   if (ageYears < exam.minAgeYears || ageYears > exam.maxAgeYears) {
@@ -643,13 +646,15 @@ function handleTakeGovExam(
   }
 
   const state = structuredClone(currentState);
+  state.triggeredUniqueEvents.push(attempt);
   const disc = getEffectiveStat(state, 'discipline');
   const lawSkill = state.player.skills['skill.law']?.level ?? 0;
 
   const roll = nextRng(state.rngStates.npc);
   state.rngStates.npc = roll.nextState;
 
-  const playerScore = intel * 0.4 + disc * 0.2 + fitness * 0.25 + lawSkill * 0.15 + roll.value * 15;
+  const subject=exam.requiredField==='TECH'?'skill.programming':exam.requiredField==='EDUCATION'?'skill.study':exam.requiredField==='BUSINESS'?'skill.accounting':exam.requiredField==='ENGINEERING'||exam.requiredField==='SCIENCE'?'skill.science':'skill.law';
+  const playerScore = exam.branch==='CIVIL'?intel*.5+disc*.25+(state.player.skills[subject]?.level??0)*.2+roll.value*15:intel*.4+disc*.2+fitness*.25+lawSkill*.15+roll.value*15;
 
   // Simulate NPC applicant pool deterministically
   let betterApplicants = 0;
@@ -664,6 +669,8 @@ function handleTakeGovExam(
 
   const playerRank = betterApplicants + 1;
   if (playerRank > exam.openSlots) {
+    state.player=applyStatDelta(state,'happiness',-3).player;
+    state.timeline=prependTimeline(state.timeline,{id:attempt,month:state.simulationMonth,ageYears,type:'GOVERNMENT',title:'สอบไม่ผ่าน: '+exam.positionTitle,detail:exam.agencyName+' · อันดับ '+playerRank+' / รับ '+exam.openSlots+' อัตรา'});
     state.revision += 1;
     return succeed(state, command.commandId, `สอบไม่ติดอันดับที่รับ (${playerRank}/${exam.openSlots})`, [
       {
@@ -676,8 +683,11 @@ function handleTakeGovExam(
   const rankTree = GOV_RANK_TREES[exam.rankTreeId];
   const initialRank = rankTree[0];
 
+  if(state.player.employment){const old=state.player.employment;state.player.workHistory.push({title:old.careerId,organization:old.companyName,startedMonth:old.startedMonth,endedMonth:state.simulationMonth,endReason:'SWITCHED'});}
+  state.player=applyStatDelta(state,'happiness',5).player;
   state.player.employment = undefined;
   state.player.govService = {
+    rankTreeId:exam.rankTreeId,
     branch: exam.branch,
     subBranch: exam.subBranch,
     agencyId: exam.agencyId,

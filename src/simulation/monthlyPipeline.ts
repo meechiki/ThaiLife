@@ -35,7 +35,7 @@ import { schoolMilestone } from './educationStage.ts';
 import { PRIVATE_CAREERS } from '../content/careers.ts';
 import { EDUCATION_PROGRAMS, universityType, isUniversityLevel } from '../content/education.ts';
 import { LIFE_EVENTS } from '../content/events.ts';
-import { GOV_RANK_TREES } from '../content/government.ts';
+import { govRankTree } from '../content/government.ts';
 import { getProvinceById } from '../content/provinces.ts';
 import { clampStat, getEffectiveStat, verifyStateInvariants } from '../domain/invariants.ts';
 import {
@@ -323,17 +323,7 @@ export function advanceSingleMonth(
     }
 
     // Check eligibility and seeded monthly promotion opportunity
-    const treeKey =
-      gov.branch === 'CIVIL'
-        ? 'tree.civil_general'
-        : gov.branch === 'MILITARY'
-        ? gov.track === 'COMMISSIONED'
-          ? 'tree.army_officer'
-          : 'tree.army_nco'
-        : gov.track === 'COMMISSIONED'
-        ? 'tree.police_officer'
-        : 'tree.police_nco';
-    const tree = GOV_RANK_TREES[treeKey];
+    const tree=govRankTree(gov);
     const nextRank = tree?.[gov.rankIndex + 1];
     if (nextRank) {
       const fitness = getEffectiveStat(state, 'fitness');

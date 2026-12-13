@@ -349,6 +349,8 @@ export function hasEquivalentDegree(completedIds: readonly string[], requiredId:
   if (completedIds.includes(requiredId)) return true;
   const equivalent = completedIds.map(id=>EDUCATION_PROGRAMS.find(p=>p.id===id)?.qualificationId ?? id);
   if(equivalent.includes(requiredId))return true;
+  const specific=EDUCATION_PROGRAMS.find(p=>p.id===requiredId);
+  if(specific?.level==='BACHELOR'&&specific.field&&requiredId!=='edu.bachelor_gov'&&completedIds.some(id=>{const p=EDUCATION_PROGRAMS.find(x=>x.id===id);return p?.level==='BACHELOR'&&p.field===specific.field&&(p.id.endsWith('_'+requiredId.replace('edu.bachelor_',''))||p.id===requiredId);}))return true;
   if(requiredId==='edu.upper_sec' && equivalent.includes('edu.vocational'))return true;
   // Bachelor equivalent: rajabhat/private counts as bachelor_gov for jobs/master if needed
   if (requiredId === 'edu.bachelor_gov' && completedIds.some(id=>EDUCATION_PROGRAMS.find(p=>p.id===id)?.level==='BACHELOR')) {
