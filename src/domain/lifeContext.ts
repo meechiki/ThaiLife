@@ -1,10 +1,12 @@
+import {schoolPopularity,clubAcceptanceChance} from './popularity.ts';
 import {isPersonalContact} from './friendship.ts';
 import {rememberNpc} from './dynamicLife.ts';
 import {npcFullName} from './thaiNames.ts';
 import {receiveNpcAid} from './npcFinance.ts';
 import {canDate} from './familyLife.ts';
-import {clubSkill,joinSchoolClub,leaveSchoolClub,memberships} from './clubs.ts';
+import {clubSkill,joinSchoolClub,leaveSchoolClub,memberships,offeredClubs,clubFee} from './clubs.ts';
 import {scheduleLoad} from './careerLoad.ts';
+import {MAX_SKILL_XP,XP_PER_LEVEL,talentMultiplier} from './skills.ts';
 import {ACTIVITIES} from '../content/activities.ts';
 import type {GameState,RelationshipEdge,PendingEventInstance} from './types.ts';
 import {getEffectiveStat,clampStat} from './invariants.ts';
@@ -12,7 +14,7 @@ import {getAgeInYears} from './time.ts';
 import {hashSeed,nextRng} from './rng.ts';
 import {recordLedgerTransaction} from './money.ts';
 import {ASSET_OFFERS,acquireAsset} from './assetInventory.ts';
-import {householdSpend,isGuardian} from './family.ts';
+import {householdSpend,isGuardian,householdCanFund} from './family.ts';
 export function contextKey(s:GameState,school:boolean){const e=s.player.education.currentEnrollment,j=s.player.employment,g=s.player.govService;return school?(e?'school:'+e.programId+':'+e.enrolledMonth:undefined):j?'work:'+j.careerId+':'+j.startedMonth:g?'gov:'+g.agencyId+':'+g.joinedMonth:undefined;}
 function makePerson(s:GameState,id:string,role:RelationshipEdge['contextRole'],context:string,months:number):RelationshipEdge{
  const rnd=(key:string)=>nextRng(hashSeed(s.seed+':'+id+':'+key)).value;
@@ -26,7 +28,7 @@ export function ensureContextPeople(s:GameState){
  for(let i=0;i<5;i++){const role=school?(i===4?'TEACHER':'CLASSMATE'):(i===4?'BOSS':'COWORKER');s.social.relationships.push(makePerson(s,k+':'+i,role,k,i===4?Math.max(300,age+120):Math.max(school?0:216,age+i*3)));}
  }
 }
-export function contextPopularity(s:GameState,school:boolean){const k=contextKey(s,school);const p=s.social.relationships.filter(r=>r.alive&&r.contextId===k&&k);return clampStat(getEffectiveStat(s,'appearance')*.25+getEffectiveStat(s,'communication')*.25+(p.length?p.reduce((n,r)=>n+Math.max(0,r.affinity),0)/p.length:40)*.5);}
+export function contextPopularity(s:GameState,school:boolean){if(school)return schoolPopularity(s);const k=contextKey(s,school);const p=s.social.relationships.filter(r=>r.alive&&r.contextId===k&&k);return clampStat(getEffectiveStat(s,'appearance')*.25+getEffectiveStat(s,'communication')*.25+(p.length?p.reduce((n,r)=>n+Math.max(0,r.affinity),0)/p.length:40)*.5);}
 export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boolean;message:string}{
  if(action==='GIFT_ASSET'){
  const split=targetId?.split('|')??[],r=s.social.relationships.find(x=>x.personId===split[0]&&x.alive&&x.relation!=='PET'),a=s.finance.assets?.find(x=>x.id===split[1]&&x.kind==='VALUABLE');
@@ -38,7 +40,7 @@ export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boole
  const age=getAgeInYears(s.simulationMonth,s.player.birthMonth),e=s.player.education.currentEnrollment,j=s.player.employment,g=s.player.govService,job=j??g;
  const r=s.social.relationships.find(x=>x.alive&&x.personId===targetId);
  const bad=(message:string)=>({ok:false,message});
- const year=Math.floor((s.simulationMonth-s.player.birthMonth)/12),mark='life-action:'+action+':'+(targetId??'')+':'+year;
+ const year=Math.floor((s.simulationMonth-s.player.birthMonth)/12),mark='life-action:'+action+':'+(targetId??'')+':'+(['CLUB_PRACTICE','CLUB','LEAVE_CLUB'].includes(action)?'month-'+s.simulationMonth:year);
  if(s.triggeredUniqueEvents.includes(mark))return bad('ปีนี้ทำรายการนี้แล้ว');
  const p=s.player.stats.primary,delta=(key:'stress'|'happiness'|'health'|'intelligence',n:number)=>{p[key].base=clampStat(p[key].base+n)};
  const pay=(n:number)=>{if(s.finance.cashSatang<n)return false;s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'EVENT',amountSatang:-n,sourceId:action,description:'กิจกรรม '+action,txSeq:95000+s.revision});return true};
@@ -47,8 +49,11 @@ export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boole
  switch(action){
  case 'SCHOOL_PEOPLE':case 'WORK_PEOPLE':if(action==='SCHOOL_PEOPLE'?!e:!job)return bad('ไม่มีสถานศึกษา/งาน');ensureContextPeople(s);msg='ทำความรู้จักคนในสถานที่ปัจจุบัน';break;
  case 'STUDY':if(!e)return bad('ไม่ได้เรียน');e.gpa=Math.min(4,e.gpa+.15);e.attendance=clampStat(e.attendance+4);delta('stress',4);msg='ตั้งใจเรียน ผลการเรียนดีขึ้น';break;
- case 'SKIP':if(!e)return bad('ไม่ได้เรียน');e.attendance=clampStat(e.attendance-10);e.gpa=Math.max(0,e.gpa-.15);delta('stress',-3);msg='ขาดเรียน ผลการเรียนลดลง';break;
- case 'CLUB':case 'CLUB_TRIAL':{const result=joinSchoolClub(s,targetId??'',scheduleLoad(s).total,action==='CLUB_TRIAL');if(!result.ok)return result;delta('happiness',action==='CLUB'?4:1);msg=result.message;break;}
+ case 'SKIP':if(!e)return bad('ไม่ได้เรียน');e.attendance=clampStat(e.attendance-10);e.gpa=Math.max(0,e.gpa-.15);delta('stress',-3);delta('happiness',5);e.popularityBonus=Math.min(15,(e.popularityBonus??0)+3);msg='โดดเรียน · ความสุขและความนิยมเพิ่ม แต่ GPA และการเข้าเรียนลดลง';break;
+ case 'CLUB':case 'CLUB_TRIAL':{
+ if(action==='CLUB'){const club=offeredClubs(s).find(c=>c.name===targetId);if(!e||!club||memberships(s).some(m=>m.name===targetId))return bad('ชมรมไม่เปิดรับหรือเป็นสมาชิกอยู่แล้ว');if(scheduleLoad(s).total+club.hours>70)return bad('ตารางชีวิตแน่นเกินไป');const fee=clubFee(s,club,true);if(fee>0&&(age<18?!householdCanFund(s,fee):s.finance.cashSatang<fee))return bad('เงินค่าอุปกรณ์ไม่พอ');const draw=nextRng(s.rngStates.npc);s.rngStates.npc=draw.nextState;if(draw.value>=clubAcceptanceChance(schoolPopularity(s))){msg='สมัครชมรม '+club.name+' ไม่ผ่านการคัดเลือก';break;}}
+ const result=joinSchoolClub(s,targetId??'',scheduleLoad(s).total,action==='CLUB_TRIAL');if(!result.ok)return result;delta('happiness',action==='CLUB'?4:1);msg=result.message;break;}
+ case 'CLUB_PRACTICE':{const member=memberships(s).find(m=>m.name===targetId),skill=clubSkill(targetId);if(!e||!member||!skill)return bad('ต้องเป็นสมาชิกชมรมก่อน');const prev=s.player.skills[skill]??{xp:0,level:0};const xp=Math.min(MAX_SKILL_XP,prev.xp+Math.max(1,Math.round(35*talentMultiplier(s,skill))));s.player.skills[skill]={...prev,xp,level:Math.floor(xp/XP_PER_LEVEL),peakXp:Math.max(prev.peakXp??prev.xp,xp),lastPracticeMonth:s.simulationMonth};delta('happiness',3);delta('stress',2);msg='ฝึกซ้อมกับชมรม '+member.name;break;}
  case 'LEAVE_CLUB':if(!leaveSchoolClub(s,targetId))return bad('ไม่ได้อยู่ชมรม');msg='ออกจากชมรม '+(targetId??'');break;
  case 'COMPETE':{const membership=memberships(s).find(m=>m.name===(targetId??e?.club));if(!e||!membership)return bad('ต้องเข้าชมรมก่อน');e.clubs=memberships(s);const m=e.clubs.find(x=>x.name===membership.name)!;const tier=Math.min(3,m.level),skillId=clubSkill(m.name)??'skill.science',skill=s.player.skills[skillId]?.level??0;const levels=['โรงเรียน','จังหวัด','ประเทศ','นานาชาติ'];if(skill<10+tier*20)return bad('ทักษะยังไม่ถึงเกณฑ์แข่งขันระดับ'+levels[tier]);const chance=nextRng(hashSeed(s.seed+':competition:'+m.name+':'+year)).value;const score=skill*.75+getEffectiveStat(s,'health')*.1+chance*15-tier*5;const result=score>=65?'ชนะเลิศ':score>=45?'ได้รับรางวัล':'เข้าร่วม';if(score>=65)m.level=Math.min(3,tier+1);(s.player.achievements??=[]).push({month:s.simulationMonth,name:'การแข่งขันชมรม'+m.name+' ระดับ'+levels[tier],skillId,result});delta('stress',4);delta('happiness',score>=65?8:2);msg=result+' การแข่งขันชมรม'+m.name+' ระดับ'+levels[tier];break;}
  case 'NURSE':if(!e)return bad('ไม่ได้เรียน');delta('health',3);msg='เข้าห้องพยาบาล';break;

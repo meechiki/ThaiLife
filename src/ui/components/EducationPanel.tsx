@@ -31,45 +31,9 @@ export function EducationPanel({ state, onEnroll,onLife }: EducationPanelProps) 
   const payer=ageYears<15?'FAMILY':funding;
   return (
     <div className="space-y-3">
-      {/* Current Study Quest */}
-      <section className="pixel-card p-3 sm:p-4">
-        <h2 className="text-base font-bold mb-2">สถานะการศึกษาปัจจุบัน</h2>
-        {current && currentProg ? (
-          <div className="p-3 rounded bg-[var(--bg-surface-alt)] border border-[var(--border-pixel)]">
-            <div className="font-bold text-sm">{currentProg.nameTh}</div>
-            <div className="text-xs text-[var(--text-muted)] mt-1">
-              ชั้นปี {Math.min(Math.ceil(currentProg.durationMonths/12),Math.floor(current.monthsCompleted/12)+1)} · ภาคเรียน {Math.floor(current.monthsCompleted/6)%2+1} · {current.monthsCompleted}/{currentProg.durationMonths} เดือน · GPA ปัจจุบัน:{' '}
-              <strong>{current.gpa.toFixed(2)}</strong> ·{' '}
-              {current.usesStudentLoan ? 'ใช้สิทธิ์ กยศ.' : current.fundingSource === 'FAMILY' ? 'ครอบครัวจ่าย' : current.fundingSource==='SCHOLARSHIP' ? 'ทุนการศึกษา' : `ค่าเทอม ${formatThb(currentProg.monthlyTuitionSatang)}/เดือน`}
-            </div>
-          </div>
-        ) : (
-          <p className="text-sm text-[var(--text-muted)]">ไม่ได้ลงทะเบียนเรียนในขณะนี้</p>
-        )}
-
-        {current&&onLife&&ageYears>=12&&<div className="space-y-2 mt-3"><h3 className="font-bold">ผลการเรียนและทุน</h3>{openIssues(current).length?openIssues(current).map(i=><div key={i.id} className="menu-row"><span className="flex-1 text-sm">ภาคเรียน {i.term} · {i.kind}</span><button className="pixel-btn" disabled={state.phase!=='ACTIVE'} onClick={()=>onLife('RETAKE',i.id)}>แก้ผลการเรียน</button></div>):<p className="text-sm">ไม่มีผลการเรียนค้าง</p>}{current.fundingSource!=='SCHOLARSHIP'&&<button className="pixel-btn" disabled={state.phase!=='ACTIVE'||current.gpa<3.25||current.attendance<85||intel<55} onClick={()=>onLife('SCHOLARSHIP')}>สมัครทุนค่าเล่าเรียน</button>}{current.termResults?.length? <details><summary>ผลรายภาคเรียน</summary>{current.termResults.map(t=><p key={t.term} className="text-xs">ภาคเรียน {t.term} · GPA {t.gpa.toFixed(2)} · เข้าเรียน {Math.round(t.attendance)}%</p>)}</details>:null}</div>}
-        {state.player.education.completedDegreeIds.length > 0 && (
-          <div className="mt-3">
-            <div className="text-xs font-semibold text-[var(--text-muted)] mb-1">วุฒิการศึกษาที่ได้รับแล้ว:</div>
-            <div className="flex flex-wrap gap-1.5">
-              {state.player.education.completedDegreeIds.map((id) => {
-                const p = EDUCATION_PROGRAMS.find((e) => e.id === id);
-                return (
-                  <span
-                    key={id}
-                    className="text-xs px-2 py-0.5 rounded bg-[var(--accent-green)] text-white font-semibold"
-                  >
-                    ✓ {p?.nameTh ?? id}
-                  </span>
-                );
-              })}
-            </div>
-          </div>
-        )}
-      </section>
-
+      {!current&&<p className="text-sm">ไม่ได้กำลังศึกษา</p>}
       {/* Available Programs */}
-      {availablePrograms.length>0&&<section className="pixel-card p-3 sm:p-4">
+      {!current&&availablePrograms.length>0&&<section className="pixel-card p-3 sm:p-4">
         <div className="flex flex-wrap justify-between items-center gap-2 mb-3">
           <h2 className="text-base font-bold">สมัครเรียนต่อ</h2>
           {canLoan&&<label className="flex items-center gap-2 text-xs font-semibold cursor-pointer">
@@ -127,6 +91,7 @@ export function EducationPanel({ state, onEnroll,onLife }: EducationPanelProps) 
         </div>
       </section>}
 
+      {!current&&!availablePrograms.length&&<p className="text-sm">ยังไม่มีหลักสูตรที่สมัครได้ตามวุฒิและช่วงวัย</p>}
     </div>
   );
 }
