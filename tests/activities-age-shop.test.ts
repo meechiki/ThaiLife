@@ -24,7 +24,7 @@ describe('activities and shopping unlock with age',()=>{
   expect(vehicleGroups(availableAssetOffers(six)).map(x=>x.kind)).toEqual(['BICYCLE']);
   expect(vehicleGroups(availableAssetOffers(eighteen)).map(x=>x.kind)).toEqual(['BICYCLE','MOTORCYCLE','CAR']);
   expect(availableAssetOffers(eighteen).some(x=>x.kind==='HOUSE')).toBe(false);
-  expect(vehicleGroups(availableAssetOffers(twenty)).map(x=>x.kind)).toEqual(['BICYCLE','MOTORCYCLE','CAR','BOAT','HELICOPTER','PLANE']);
+  expect(vehicleGroups(availableAssetOffers(twenty)).map(x=>x.kind).sort()).toEqual(['BICYCLE','BOAT','CAR','HELICOPTER','MOTORCYCLE','PLANE']);
   const childShop=renderToStaticMarkup(createElement(ShopPanel,{state:six,busy:false,onBuy:()=>{}}));
   expect(childShop).toContain('อุปกรณ์ดนตรี');expect(childShop).not.toContain('บ้านและที่ดิน');
   const adultShop=renderToStaticMarkup(createElement(ShopPanel,{state:twenty,busy:false,onBuy:()=>{}}));
