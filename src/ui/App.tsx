@@ -1,3 +1,5 @@
+import {StartLifePanel} from './components/StartLifePanel.tsx';
+import type {LifeCustomization} from '../domain/characterGen.ts';
 import { defaults, readAudio, setAudio, playCue, startMusic, stopMusic, setMusicAge } from './audio.ts';
 import {lifeAge} from './ageUnlocks.ts';
 import {PixelIcon} from './components/PixelIcon.tsx';
@@ -40,6 +42,8 @@ export function App() {
   const [audio, setAudioState] = useState(readAudio);
   const changeAudio = (next: typeof audio) => { setAudio(next); setAudioState(next); void startMusic(); };
   const [state, setState] = useState<GameState | null>(null);
+  const [startMenu,setStartMenu]=useState(false);
+  const [creationError,setCreationError]=useState<string|null>(null);
   const [loadError,setLoadError]=useState<string|null>(null);
   const [activeTab, setActiveTab] = useState<MainTabKey>('LIFE');
   const [saveStatus, setSaveStatus] = useState('กำลังโหลด...');
@@ -81,12 +85,11 @@ export function App() {
       const loaded = await loadGameAtomic(ACTIVE_SAVE_ID);
       if (loaded.ok && loaded.envelope) {
         setState(loaded.envelope.snapshot);
+        setStartMenu(true);
         setSaveStatus('บันทึกแล้ว ✓');
       } else if(!loaded.ok){setLoadError(loaded.errorTh);return;} else {
-        const seed = `seed-${Date.now()}`;
-        const fresh = await startNewHardcoreLifeAndSave(seed, 0);
-        setState(fresh);
-        setSaveStatus('บันทึกแล้ว ✓');
+        setStartMenu(true);
+        setSaveStatus('ยังไม่มีเซฟ');
       }
     })().catch(e=>setLoadError(e instanceof Error?e.message:'โหลดหรือสร้างเซฟไม่สำเร็จ'));
 
@@ -146,13 +149,16 @@ export function App() {
 
   const nextCmdId = () => `ui-${Date.now()}-${cmdSeq.current++}`;
 
-  const handleStartNewLife = async () => {
+  const handleStartNewLife = () => {
     if (readOnlyTab || commandInFlight.current) { showToast('แท็บนี้เป็นแบบอ่านอย่างเดียว'); return; }
-    const fresh = await startNewHardcoreLifeAndSave(`seed-${Date.now()}`, 0);
-    setState(fresh);
-    setSkillResult(null);resetNavigation();
-    setSaveStatus('บันทึกแล้ว ✓');
-    showToast('สุ่มชีวิตใหม่เรียบร้อยแล้ว!');
+    setCreationError(null);setStartMenu(true);
+  };
+  const createLife=async(customization?:LifeCustomization)=>{
+    if(readOnlyTab||commandInFlight.current)return;
+    commandInFlight.current=true;setBusy(true);setCreationError(null);
+    try{const fresh=await startNewHardcoreLifeAndSave('seed-'+crypto.randomUUID(),0,customization,state?.revision??(loadError?undefined:null));setState(fresh);setLoadError(null);setStartMenu(false);setSkillResult(null);setStat(null);resetNavigation();setSaveStatus('บันทึกแล้ว ✓');showToast('เริ่มชีวิตใหม่เรียบร้อยแล้ว!');}
+    catch(e){setCreationError(e instanceof Error?e.message:'สร้างชีวิตใหม่ไม่สำเร็จ');}
+    finally{commandInFlight.current=false;setBusy(false);}
   };
 
   useEffect(() => {
@@ -164,7 +170,8 @@ export function App() {
     else el.scrollTo(0,pageScroll.current[activeTab]??0);
   }, [activeTab,state?.simulationMonth,state?.pendingEvents[0]?.eventInstanceId,state?.timeline.length]);
 
-  if(loadError&&!state)return <main className="game-shell p-6 space-y-4"><h1 className="text-lg font-bold">ไม่สามารถเปิดไฟล์เซฟได้</h1><p>{loadError}</p><p>เกมยังไม่ได้เขียนทับเซฟเดิม</p><button className="pixel-btn" onClick={()=>location.reload()}>ลองโหลดใหม่</button><label>นำเข้าไฟล์สำรอง JSON <input type="file" accept=".json,application/json" onChange={async e=>{const file=e.target.files?.[0];if(file&&confirm('นำเข้าไฟล์สำรองแทนเซฟปัจจุบัน?')){const res=await importSaveJsonSafely(await file.text());if(res.ok){setState(res.state);setLoadError(null);setSaveStatus('บันทึกแล้ว ✓');}else setLoadError(res.errorTh);}}}/></label><button className="pixel-btn" onClick={async()=>{if(confirm('ยืนยันเริ่มชีวิตใหม่แทนเซฟที่อ่านไม่ได้?')){try{await handleStartNewLife();setLoadError(null);}catch{setLoadError('บันทึกชีวิตใหม่ไม่สำเร็จ');}}}}>เริ่มชีวิตใหม่</button></main>;
+  if(startMenu)return <StartLifePanel existing={state} busy={busy} readOnly={readOnlyTab} error={creationError} onContinue={()=>{setStartMenu(false);setCreationError(null);resetNavigation();}} onStart={custom=>void createLife(custom)} onCancel={loadError?()=>setStartMenu(false):undefined}/>;
+  if(loadError&&!state)return <main className="game-shell p-6 space-y-4"><h1 className="text-lg font-bold">ไม่สามารถเปิดไฟล์เซฟได้</h1><p>{loadError}</p><p>เกมยังไม่ได้เขียนทับเซฟเดิม</p><button className="pixel-btn" onClick={()=>location.reload()}>ลองโหลดใหม่</button><label>นำเข้าไฟล์สำรอง JSON <input type="file" accept=".json,application/json" onChange={async e=>{const file=e.target.files?.[0];if(file&&confirm('นำเข้าไฟล์สำรองแทนเซฟปัจจุบัน?')){const res=await importSaveJsonSafely(await file.text());if(res.ok){setState(res.state);setLoadError(null);setSaveStatus('บันทึกแล้ว ✓');}else setLoadError(res.errorTh);}}}/></label><button className="pixel-btn" onClick={async()=>{if(confirm('ยืนยันเริ่มชีวิตใหม่แทนเซฟที่อ่านไม่ได้?')){handleStartNewLife();}}}>เริ่มชีวิตใหม่</button></main>;
   if (!state) return <div className="min-h-screen flex items-center justify-center">กำลังเตรียมโลกจำลอง…</div>;
   const current = DESTINATIONS.find((d) => d.key === activeTab);
   const selected = activeTab === 'EDUCATION' ? 'CAREER' : activeTab === 'FINANCE' || activeTab === 'SKILLS' || activeTab === 'HEALTH' || activeTab==='PROFILE' ? 'MENU' : activeTab;
