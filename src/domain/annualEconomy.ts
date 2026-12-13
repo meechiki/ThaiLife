@@ -25,6 +25,11 @@ export function advanceAnnualEconomy(s:GameState){
  }
  const e=w.annualEconomy!;
  e.wageIndex=marketIndex(s,'wage');e.vehicleIndex=marketIndex(s,'vehicle');e.propertyIndex=marketIndex(s,'property');
- w.costOfLivingIndex=round(bound(100+(bound(w.costOfLivingIndex,85,125)-100)*.985+e.inflation/12,85,125));
+ // Initialize missing annual data without resetting a legacy cost index.
+ // Once annual data exists, enforce contemporary-baht bounds on monthly ticks.
+ const previousCost=w.costOfLivingIndex;
+ if(old || (previousCost>=85 && previousCost<=125)){
+  w.costOfLivingIndex=round(bound(100+(bound(previousCost,85,125)-100)*.985+e.inflation/12,85,125));
+ }
  w.unemploymentRate=bound(.015+(100-w.economyIndex)*.001+(e.regime==='RECESSION'?.012:0),.008,.10);
 }
