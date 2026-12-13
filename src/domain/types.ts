@@ -118,6 +118,7 @@ export interface Person {
   pregnancy?:{partnerId:string;dueMonth:number;carrier:'PLAYER'|'PARTNER'};
   achievements?:{month:number;name:string;skillId:string;result:string}[];
   lifestyle?: Lifestyle;
+  lifestyleEffects?:{health:number;happiness:number;appearance:number};
   employment?: EmploymentContract;
   careerExtras?: CareerExtras;
   licenses?:string[];
