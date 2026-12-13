@@ -85,7 +85,7 @@ export function TimelineView({
         )}
       </div>}
 
-      <section className="life-journal" aria-label="บันทึกชีวิต">
+      <section className="life-journal" aria-label="บันทึกชีวิต"><h2 className="text-lg font-bold">บันทึกชีวิต</h2>
         {years.length>visibleYears&&<button className="pixel-btn w-full" onClick={()=>setVisibleYears(v=>v+10)}>แสดงบันทึกก่อนหน้า ({years.length-visibleYears} ปี)</button>}
         {years.slice(-visibleYears).map(({age,months}) => <article className="journal-year" key={age}>
           <h2>อายุ {age} ปี</h2>

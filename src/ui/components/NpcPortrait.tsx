@@ -1,7 +1,8 @@
+import {CozyCharacter} from './CozyCharacter.tsx';
 import {PixelIcon} from './PixelIcon.tsx';
 import type {RelationshipEdge} from '../../domain/types.ts';import {hashSeed} from '../../domain/rng.ts';import {petSpec} from '../../domain/pets.ts';
-export function NpcPortrait({person,size=48}:{person:RelationshipEdge;size?:number}){
+export function NpcPortrait({person,size=48,full=false}:{person:RelationshipEdge;size?:number;full?:boolean}){
  const n=hashSeed(person.personId),skin=['#e7b88b','#c58c61','#a96d49','#edc8a0'][n%4],hair=person.ageMonths>=720?'#c2bcb0':['#3d2923','#594136','#2d2928'][Math.floor(n/4)%3],shirt=['#507b95','#6a975e','#b96f5c','#d4a44f'][Math.floor(n/12)%4],long=(n%3===0);
  if(person.relation==='PET')return <PixelIcon icon={petSpec(person).icon} size={size}/>;
- return <svg width={size} height={size} viewBox="0 0 24 24" shapeRendering="crispEdges" className="pixel-icon" aria-hidden="true"><rect width="24" height="24" fill={person.alive?'#d6e7d3':'#c3bcb2'}/><rect x="6" y="3" width="12" height="14" fill="#45352d"/><rect x="5" y="6" width="14" height="7" fill={hair}/>{long&&<rect x="5" y="12" width="14" height="6" fill={hair}/>}<rect x="7" y="6" width="10" height="10" fill={skin}/><rect x="7" y="4" width="10" height="3" fill={hair}/><rect x="8" y="9" width="2" height="2" fill="#40322b"/><rect x="14" y="9" width="2" height="2" fill="#40322b"/><rect x="11" y="13" width="2" height="1" fill="#a86156"/><rect x="10" y="16" width="4" height="2" fill={skin}/><rect x="4" y="18" width="16" height="6" fill={shirt}/><rect x="10" y="18" width="4" height="2" fill="#f9ecd2"/></svg>;
+ return <CozyCharacter skin={skin} hair={hair} style={long?'long_straight':n%2?'side_part':'short_neat'} shirt={person.contextRole==='CLASSMATE'?'#fff9eb':shirt} age={Math.floor(person.ageMonths/12)} size={size} full={full} alive={person.alive} build={n%3-1}/>;
 }

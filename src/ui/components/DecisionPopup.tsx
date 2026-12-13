@@ -1,3 +1,5 @@
+import {PixelScene} from './PixelScene.tsx';
+import {eventPriority} from '../../domain/eventPacing.ts';
 import {getEffectiveStat} from '../../domain/invariants.ts';
 import {NpcPortrait} from './NpcPortrait.tsx';
 import { useEffect, useRef } from 'react';
@@ -20,15 +22,17 @@ export function DecisionPopup({ state, busy, onResolveChoice }: Props) {
     if (!dialog || !pending) return;
     if (!dialog.open) dialog.showModal();
     dialog.scrollTop = 0;
-    return () => { if (dialog.open) dialog.close(); };
+  return () => { if (dialog.open) dialog.close(); };
   }, [pending?.eventInstanceId]);
   if (!pending || state.phase !== 'AWAITING_EVENT') return null;
+  const important=eventPriority(pending.eventId)==='IMPORTANT'||/birthday|school-club|driving|graduat|marriage|birth|death/i.test(pending.eventId);
+  const scene=/school|club|graduat/i.test(pending.eventId)?'school':/birthday|marriage|birth/i.test(pending.eventId)?'celebration':/work|job|career/i.test(pending.eventId)?'office':/health|illness/i.test(pending.eventId)?'hospital':'home';
   return (
     <dialog ref={ref} className="decision-popup" aria-labelledby="decision-title"
       onCancel={e => e.preventDefault()}>
       <div className="decision-inner">
-        <div className="decision-meta"><span>เหตุการณ์สำคัญ</span><span>{formatThaiDate(pending.triggeredMonth)}</span></div>
-        <h2 id="decision-title">{pending.title}</h2>
+        <div className="decision-meta"><span>{important?'เหตุการณ์สำคัญ':'เหตุการณ์ชีวิต'}</span><span>{formatThaiDate(pending.triggeredMonth)}</span></div>
+        {important&&<PixelScene kind={scene}/>}<h2 id="decision-title">{pending.title}</h2>
         <p className="decision-description">{pending.description}</p>
         {pending.personPreview&&<div className="space-y-2"><div className="flex items-center gap-3"><NpcPortrait person={pending.personPreview} size={72}/><strong>{pending.personPreview.name}</strong></div><p>{Math.floor(pending.personPreview.ageMonths/12)} ปี · {pending.personPreview.gender==='MALE'?'ชาย':pending.personPreview.gender==='FEMALE'?'หญิง':pending.personPreview.gender==='NON_BINARY'?'นอนไบนารี':'ไม่ระบุเพศ'} · {pending.personPreview.occupation}</p>{[['รูปลักษณ์',pending.personPreview.looks],['ความฉลาด',pending.personPreview.smarts],['ความเข้ากันได้',pending.personPreview.compatibility]].map(([label,value])=><div key={label}><p className="text-sm">{label}</p><div className="skill-bar"><div className="skill-bar-fill" style={{width:Number(value??0)+'%'}}/></div></div>)}</div>}<div className="decision-choices">
           {pending.choices.map(choice => {

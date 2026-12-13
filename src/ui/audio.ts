@@ -45,6 +45,8 @@ export async function playCue(cue: Cue) {
 let musicGain: GainNode | undefined;
 let timer: ReturnType<typeof setInterval> | undefined;
 let age = 0, step = 0, next = 0;
+let scene:'menu'|'school'|'work'|'life'|'event'|'ending'='menu';
+export function setMusicScene(value:typeof scene){if(value!==scene){scene=value;step=0;}}
 const melodies = [
  [60,64,67,72,67,64,62,67,65,69,72,69,67,64,62,60],
  [60,67,69,64,65,72,69,67,62,65,69,74,67,65,64,62],
@@ -60,7 +62,7 @@ function tickMusic() {
  if (!context || !musicGain || context.state !== 'running' || document.hidden || settings.muted || !settings.music || !settings.master) return;
  const now = context.currentTime;
  if(next < now) next = now + .04;
- const band = age < 13 ? 0 : age < 18 ? 1 : age < 23 ? 2 : age < 60 ? 3 : 4;
+ const band = scene==='menu'?0:scene==='school'?1:scene==='event'?2:scene==='work'?3:scene==='ending'?4:age < 13 ? 0 : age < 18 ? 1 : age < 23 ? 2 : age < 60 ? 3 : 4;
  const beat = [.36,.29,.43,.4,.55][band];
  while(next < now + .15) {
    const note = melodies[band][step % 16];

@@ -1,6 +1,7 @@
+import {PixelScene} from './components/PixelScene.tsx';
 import {StartLifePanel} from './components/StartLifePanel.tsx';
 import type {LifeCustomization} from '../domain/characterGen.ts';
-import { defaults, readAudio, setAudio, playCue, startMusic, stopMusic, setMusicAge } from './audio.ts';
+import { defaults, readAudio, setAudio, playCue, startMusic, stopMusic, setMusicAge, setMusicScene } from './audio.ts';
 import {lifeAge} from './ageUnlocks.ts';
 import {PixelIcon} from './components/PixelIcon.tsx';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -104,7 +105,7 @@ export function App() {
     document.addEventListener('visibilitychange',visibility);
     return ()=>{document.removeEventListener('click',unlock,true);document.removeEventListener('visibilitychange',visibility);stopMusic();};
   },[]);
-  useEffect(()=>{if(state)setMusicAge(lifeAge(state));},[state]);
+  useEffect(()=>{if(state)setMusicAge(lifeAge(state));setMusicScene(startMenu||!state?'menu':state.phase==='DECEASED'?'ending':state.phase==='AWAITING_EVENT'?'event':activeTab==='EDUCATION'||activeTab==='CAREER'&&!!state.player.education.currentEnrollment?'school':activeTab==='CAREER'?'work':'life');},[state,activeTab,startMenu]);
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -182,7 +183,7 @@ export function App() {
     <div className="game-shell" onClickCapture={e=>{const button=(e.target as Element).closest?.("button");if(button&&!button.disabled&&!button.closest("[data-audio-settings]"))void playCue(button.textContent?.includes("กลับ")?"back":"tap");}}>
       <HeaderBar state={state} saveStatus={saveStatus} onOpenSettings={() => navigate('SETTINGS')} onStat={setStat} />
       {toast && <div role="status" className="game-toast">{toast}</div>}
-      <main ref={scrollRef} className={'game-content'+(activeTab==='LIFE'?' game-journal-content':'')}>
+      <div className="cozy-workspace"><aside className="cozy-desktop-aside" aria-label="ข้อมูลชีวิต"><PixelScene kind={state.player.employment||state.player.govService?'office':state.player.education.currentEnrollment?'school':'home'}/><h2 className="font-bold">ชีวิตของคุณ</h2><p>{state.player.identity.firstName} {state.player.identity.lastName}</p><p>อายุ {lifeAge(state)} ปี</p><p className="text-xs">บันทึกชีวิตและการตัดสินใจทั้งหมดอยู่ด้านขวา</p></aside><main ref={scrollRef} className={'game-content'+(activeTab==='LIFE'?' game-journal-content':'')}>
         {(current || activeTab === 'SETTINGS') && <div className="flex items-center gap-3 mb-4">
           <button type="button" className="pixel-btn px-3 text-sm" onClick={() => navigate(current ? 'MENU' : 'LIFE')}>‹ กลับ</button>
           <h2 className="text-lg font-bold">{current?.label ?? 'ตั้งค่า'}</h2>
@@ -213,7 +214,7 @@ export function App() {
             return res;
           }}
           onResetNewLife={handleStartNewLife} />}
-      </main>
+      </main></div>
       {activeTab==='LIFE'&&lastPage&&state.phase!=='DECEASED'&&<div className="recent-page-strip" style={{flexShrink:0,position:'relative',zIndex:10,padding:'6px 12px',display:'flex',justifyContent:'flex-end'}}><button type="button" className="pixel-btn recent-page-button" style={{minHeight:44,width:"auto",padding:"0 12px"}} aria-label="กลับหน้าล่าสุด" disabled={busy} onClick={()=>navigate(lastPage)}><span aria-hidden="true">↶</span> กลับหน้าล่าสุด</button></div>}
       <footer className="game-footer life-footer">
         <nav className="life-nav" aria-label="เมนูหลัก">
