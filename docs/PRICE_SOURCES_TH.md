@@ -19,3 +19,5 @@
 ## อุปกรณ์ดนตรีในร้านกิจกรรม
 
 ราคาแนะนำจาก Yamaha Thailand ตรวจ 13 ธ.ค. 2569: [กีตาร์ F310 4,850 บาท](https://th.yamaha.com/th/musical-instruments/guitars-basses-amps/products/acoustic-guitars/f-fx/lineup.html), [เบส TRBX174 9,200 บาท](https://th.yamaha.com/th/musical-instruments/guitars-basses-amps/products/electric-basses/trbx/lineup.html), [กลองไฟฟ้า DTX452K 33,000 บาท](https://th.yamaha.com/th/musical-instruments/drums/explore/dtx402-series-products.html), [คีย์บอร์ด PSR-E383 12,000 บาท](https://th.yamaha.com/en/musical-instruments/keyboards/products/portable-keyboards/psr-e383/), [เปียโนดิจิทัล P-145 21,900 บาท](https://th.yamaha.com/th/musical-instruments/pianos/products/p-series/p-145/), และ [ไวโอลิน V3SKA 19,000 บาท](https://th.yamaha.com/th/musical-instruments/strings/products/acoustic-strings/). มีเครื่องชนิดตรงกับทักษะแล้วซ้อมเองและตั้งกิจวัตรได้โดยไม่คิดค่าเรียน; คีย์บอร์ดกับเปียโนใช้ฝึกทักษะเปียโนได้ทั้งคู่
+
+การซ้อมฟรีทั้งแบบกดเองและฝึกประจำแชร์เพดานผลทักษะ 600 XP ต่อปีชีวิต ต่อชนิดเครื่องดนตรี เมื่อครบแล้วยังซ้อมเล่นได้แต่ไม่เพิ่มทักษะหรือค่าสถานะจากการซ้อมฟรี และเพดานรีเซ็ตเมื่อขึ้นปีชีวิตถัดไป

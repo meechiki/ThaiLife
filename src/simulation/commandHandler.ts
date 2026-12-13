@@ -23,7 +23,7 @@ import { SKILL_DEFINITIONS } from '../content/education.ts';
 import { ensureHousehold, householdCanFund, householdSpend, isGuardian } from '../domain/family.ts';
 import { beginEducation, canTransferPrep, resolveSchoolChoice } from './educationStage.ts';
 import { ACTIVITIES, activityEffectMultiplier, isActivityHardLimited, scaleActivityDelta } from '../content/activities.ts';
-import {activitySessionCost,ownsInstrumentFor} from '../domain/instrumentPractice.ts';
+import {activitySessionCost,ownsInstrumentFor,homePracticeRemaining,takeHomePracticeXp} from '../domain/instrumentPractice.ts';
 import { PRIVATE_CAREERS } from '../content/careers.ts';
 import { EDUCATION_PROGRAMS, hasEquivalentDegree } from '../content/education.ts';
 import { LIFE_EVENTS } from '../content/events.ts';
@@ -317,7 +317,9 @@ function handleApplyActivity(
   }
 
   const usedCount = activityCount(currentState,act);
-  const multiplier = activityEffectMultiplier(act, usedCount);
+  const homePractice=ownsInstrumentFor(currentState,act.id);
+  let multiplier = activityEffectMultiplier(act, usedCount);
+  if(homePractice&&act.skillXp)multiplier=Math.min(multiplier,homePracticeRemaining(currentState,act.id)/annualSkillGain(act));
   if (multiplier === 0 && isActivityHardLimited(act)) {
     return fail('MONTHLY_LIMIT_REACHED', `ทำกิจกรรม "${act.nameTh}" ครบโควตา ${act.maxPerMonth} ครั้ง/เดือนแล้ว`);
   }
@@ -375,7 +377,9 @@ function handleApplyActivity(
 
   if (act.skillXp) {
     const id=act.skillXp.skillId;
-    state = addSkillXp(state, id, scaleActivityDelta(annualSkillGain(act), multiplier));
+    const requestedXp=scaleActivityDelta(annualSkillGain(act),multiplier);
+    const earnedXp=homePractice?takeHomePracticeXp(state,act.id,requestedXp):requestedXp;
+    state = addSkillXp(state, id, earnedXp);
     const marker='skill.discovered:'+id;
     if(!state.triggeredUniqueEvents.includes(marker)){
       state.triggeredUniqueEvents.push(marker);
