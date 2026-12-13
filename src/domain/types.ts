@@ -170,6 +170,7 @@ export interface EnrollmentRecord {
   monthsCompleted: number;
   gpa: number;
   attendance: number; // 0-100
+  popularityBonus?:number;
   club?:string;
   clubs?:SchoolClubMembership[];
   academicIssues?:{id:string;term:number;kind:'0'|'ร'|'มส.';resolved:boolean}[];
