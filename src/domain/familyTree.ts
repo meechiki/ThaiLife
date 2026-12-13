@@ -71,7 +71,8 @@ function makeSiblingFamily(s:GameState){
  for(const r of s.social.relationships.slice().filter(x=>x.alive&&x.relation==='SIBLING')){
   const life=r.autonomousLife;if(!life?.married)continue;
   let spouse=find(s,r.familyPartnerId);
-  if(!spouse){const id='kin-'+r.personId+'-spouse';spouse=create(s,id,'SIBLING_SPOUSE',Math.max(216,r.ageMonths+n(s,id+':age',-4,5)*12),r.gender==='FEMALE'?'MALE':'FEMALE');pair(s,r,spouse,s.simulationMonth);}
+  if(!spouse){const id='kin-'+r.personId+'-spouse';spouse=create(s,id,'SIBLING_SPOUSE',Math.max(216,r.ageMonths+n(s,id+':age',-4,5)*12),r.gender==='FEMALE'?'MALE':'FEMALE');if(spouse.alive)pair(s,r,spouse,s.simulationMonth);}
+  if(!spouse.alive)continue;
   const count=Math.min(3,life.children??0);
   for(let i=0;i<count;i++){const id='kin-'+r.personId+'-child-'+i;if(find(s,id))continue;const child=create(s,id,'NIECE_NEPHEW',0,draw(s,id+':gender')<.5?'MALE':'FEMALE',[r.personId,spouse.personId]);child.parentId=r.personId;}
  }
