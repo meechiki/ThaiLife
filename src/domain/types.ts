@@ -127,7 +127,7 @@ export interface Person {
   legalCase?:{kind:'CIVIL'|'CRIMINAL';dueMonth:number;lawyer:boolean;claimSatang:number};
   custodyUntil?:number;
   transport?:{mode:'PUBLIC'|'WALK'|'OWN';assetId?:string};
-  creator?: Record<string,{followers:number;posts:number;lastPostYear:number;incomeSatang:number;lastPostMonth?:number;topic?:string;sponsorUntil?:number;reputation?:number}>;
+  creator?: Record<string,{followers:number;posts:number;lastPostYear:number;incomeSatang:number;lastPostMonth?:number;topic?:string;sponsorUntil?:number;reputation?:number;verified?:boolean;lastReplyMonth?:number;inactive?:boolean;lastStatusMonth?:number;lastResult?:string}>;
   workHistory: WorkHistoryRecord[];
   govService?: GovernmentServiceRecord;
   health: {
@@ -312,7 +312,7 @@ export interface FinanceState {
 export interface NpcLoan {assetId:string;principalSatang:number;annualRate:number;paymentSatang:number;missed:number}
 export interface NpcPlayerLoan {principalSatang:number;originalSatang:number;issuedMonth:number;dueMonth:number;lastPaymentMonth?:number;status:'ACTIVE'|'OVERDUE'|'PAID'|'WRITTEN_OFF'}
 export type NpcTrait='SAVER'|'SPENDER'|'AMBITIOUS'|'SOCIABLE'|'CAUTIOUS';
-export interface NpcMemory {month:number;kind:'HELP'|'LOAN'|'REPAY'|'DEFAULT'|'CELEBRATION'|'VISIT'|'DECLINE';text:string}
+export interface NpcMemory {month:number;kind:'HELP'|'LOAN'|'REPAY'|'DEFAULT'|'CELEBRATION'|'VISIT'|'DECLINE'|'INTERACTION';text:string}
 export interface NpcPersonalFinance {
   lastSettledMonth?:number;
   monthlyExpensesSatang:number;
@@ -584,7 +584,7 @@ export type GameCommand =
   | { type:'MOVE_PROVINCE'; commandId:string; actorId:string; expectedRevision:number; provinceId:string }
   | { type:'ASSET_TRADE'; commandId:string; actorId:string; expectedRevision:number; action:'BUY'|'SELL'; targetId:string }
   | { type:'MARKET_TRADE'; commandId:string; actorId:string; expectedRevision:number; action:'BUY'|'SELL'; targetId:string;units:number }
-  | { type:'CREATOR_ACTION'; commandId:string; actorId:string; expectedRevision:number; platform:string; action:'CREATE'|'POST'|'SPONSOR';topic?:string }
+  | { type:'CREATOR_ACTION'; commandId:string; actorId:string; expectedRevision:number; platform:string; action:'CREATE'|'POST'|'SPONSOR'|'REPLY'|'VERIFY'|'DEACTIVATE';topic?:string }
   | { type:'LIFE_ACTION'; commandId:string;actorId:string;expectedRevision:number;action:string;targetId?:string }
   | { type:'SOCIAL_ACTION'; commandId:string; actorId:string; expectedRevision:number; action:'MEET'|'ADOPT'|'DATE'|'MARRY'|'BREAKUP'|'CHILD';targetId?:string }
   | { type:'BANK_TRANSFER'; commandId:string; actorId:string; expectedRevision:number; direction:'DEPOSIT'|'WITHDRAW'; amountSatang:number }
