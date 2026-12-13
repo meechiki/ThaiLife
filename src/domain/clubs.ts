@@ -4,6 +4,7 @@ import {getAgeInYears} from './time.ts';
 import {thbToSatang,formatThb,recordLedgerTransaction} from './money.ts';
 import {householdCanFund,householdSpend} from './family.ts';
 import {randomEventAllowed} from './eventPacing.ts';
+import {scheduleLoad} from './careerLoad.ts';
 type Club={name:string;skill:string;category:string;minAge:number;hours:number;fee:number;equipment:number;rarity:number};
 const c=(name:string,skill:string,category:string,minAge=6,hours=3,fee=0,equipment=0,rarity=.65):Club=>({name,skill:'skill.'+skill,category,minAge,hours,fee,equipment,rarity});
 export const CLUBS:readonly Club[]=[
@@ -64,14 +65,16 @@ export function clubInvitation(s:GameState,remainingYearTicksAfter?:number):Pend
  const key=schoolClubKey(s),e=school(s);if(!key||!e||age(s)<6||!randomEventAllowed(s)||![4,5,6,10].includes(s.simulationMonth%12))return;
  const year=academicClubYear(s),mark='club-invite:'+key+':'+year;
  if(s.triggeredUniqueEvents.includes(mark)||draw(s,mark+':chance')>.6)return;
- const candidates=offeredClubs(s).filter(c=>!memberships(s).some(m=>m.name===c.name));
+ const total=scheduleLoad(s).total;
+ const candidates=offeredClubs(s).filter(c=>total+c.hours<=70&&!memberships(s).some(m=>m.name===c.name));
  const peers=s.social.relationships.filter(r=>r.alive&&r.contextRole==='CLASSMATE'&&r.contextId===key).sort((a,b)=>b.affinity-a.affinity||a.personId.localeCompare(b.personId));
  if(!candidates.length||!peers.length)return;
  const peer=peers[Math.floor(draw(s,mark+':peer')*peers.length)];
  const ranked=candidates.map(c=>({c,score:(s.player.skills[c.skill]?.level??0)*.6+draw(s,mark+':'+peer.personId+':'+c.name)*45})).sort((a,b)=>b.score-a.score);
  const c=ranked[0].c,fee=clubFee(s,c,true),monthly=clubFee(s,c);
  s.triggeredUniqueEvents.push(mark);s.eventCooldowns['evt.dynamic.school-club']=s.simulationMonth;
- const choices:PendingEventInstance['choices']=[{id:'trial',label:'ทดลองเข้าชมรม (ฟรี)',effects:{clubAction:{name:c.name,trial:true},logText:'ทดลองชมรม'+c.name}},{id:'decline',label:'ยังไม่สนใจ',effects:{logText:'ปฏิเสธคำชวนเข้าชมรม'}}];
+ const choices:PendingEventInstance['choices']=[{id:'decline',label:'ยังไม่สนใจ',effects:{logText:'ปฏิเสธคำชวนเข้าชมรม'}}];
+ if(!s.triggeredUniqueEvents.includes('club-trial:'+key+':'+year+':'+c.name))choices.unshift({id:'trial',label:'ทดลองเข้าชมรม (ฟรี)',effects:{clubAction:{name:c.name,trial:true},logText:'ทดลองชมรม'+c.name}});
  if(age(s)<18?householdCanFund(s,fee):s.finance.cashSatang>=fee)choices.unshift({id:'join',label:(age(s)<18&&fee?'ขอผู้ปกครองสนับสนุนและสมัคร':'สมัครเข้าชมรม')+(fee?' '+formatThb(fee):' (ฟรี)'),...(age(s)>=18&&fee?{minCashSatang:fee}:{}),effects:{clubAction:{name:c.name},relationshipChange:{personId:peer.personId,delta:3},statDeltas:{happiness:2},logText:'สมัครชมรม'+c.name}});
  return {eventId:'evt.dynamic.school-club',eventInstanceId:'club-invite-'+s.simulationMonth,triggeredMonth:s.simulationMonth,title:'เพื่อนชวนเข้าชมรม'+c.name,description:peer.name+' ชวนสมัครชมรมที่เปิดในปีการศึกษานี้ · '+c.hours+' ชม./สัปดาห์ · ค่าอุปกรณ์ '+formatThb(fee)+' · ค่าสมาชิก '+formatThb(monthly)+'/เดือน',personPreview:peer,remainingYearTicksAfter,choices};
 }
