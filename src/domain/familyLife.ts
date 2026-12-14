@@ -11,6 +11,13 @@ const log=(s:GameState,title:string,detail='')=>s.timeline.unshift({id:'family-l
 export function familyLifeAction(s:GameState,action:string,id?:string):{ok:boolean;message:string}{
  const bad=(message:string)=>({ok:false,message}),p=partner(s),a=age(s),child=s.social.relationships.find(r=>r.alive&&r.relation==='CHILD'&&r.personId===id);let message='';
  const mark='family-action:'+action+':'+(id??'')+':'+Math.floor((s.simulationMonth-s.player.birthMonth)/12);
+ if(action==='CHILD_NAME'||action==='CHILD_SCHOOL'){
+ const [childId,value]= (id??'').split('|');const kid=s.social.relationships.find(r=>r.alive&&r.relation==='CHILD'&&r.personId===childId);
+ if(!kid||a<18)return bad('ไม่พบลูก');
+ if(action==='CHILD_NAME'){const name=value?.trim();if(kid.ageMonths>=12||!name||name.length>60||/[<>]/.test(name))return bad('ตั้งชื่อได้ในปีแรก');kid.name=name;message='ตั้งชื่อลูกเป็น '+name;}
+ else{if(kid.ageMonths<36||kid.ageMonths>=216||!['PUBLIC','PRIVATE','INTERNATIONAL'].includes(value))return bad('ยังเลือกโรงเรียนไม่ได้');kid.educationStage=value;message='เลือกโรงเรียนให้ '+kid.name;}
+ log(s,message);return {ok:true,message};
+ }
  if(action==='DATING_PREF'){if(a<15||!['MALE','FEMALE','ANY'].includes(id??''))return bad('ยังตั้งค่าการหาคู่ไม่ได้');s.player.datingPreference=id as 'MALE'|'FEMALE'|'ANY';return {ok:true,message:'บันทึกความสนใจในการหาคู่'};}
  if(action==='DATING_APP'){
  if(a<18||p)return bad('แอปหาคู่สำหรับผู้ใหญ่ที่ยังไม่มีคู่');const key='dating-app:'+s.simulationMonth;if(s.triggeredUniqueEvents.includes(key))return bad('เดือนนี้ค้นหาคู่แล้ว');
@@ -61,6 +68,8 @@ export function advanceFamilyLife(s:GameState){
  if(s.simulationMonth>=preg.dueMonth){const id='birth-'+s.simulationMonth;const child:RelationshipEdge={personId:id,name:npcFullName(s,id,rng(s,id+':gender')<.5?'MALE':'FEMALE',s.player.identity.lastName),relation:'CHILD',ageMonths:0,affinity:80,memories:[],alive:true,health:90,gender:rng(s,id+':gender')<.5?'MALE':'FEMALE',parentId:preg.partnerId,custody:'PLAYER'};s.social.relationships.push(child);book(-800000,id,'ค่าคลอดและเตรียมของใช้เด็ก (จำลอง)');s.player.pregnancy=undefined;log(s,'ลูก '+child.name+' เกิดแล้ว');}}
  const children=s.social.relationships.filter(r=>r.alive&&r.relation==='CHILD');
  for(const r of children){
+ if(r.ageMonths<216){const years=r.ageMonths/12;const school=years>=3?(r.educationStage==='INTERNATIONAL'?18000:r.educationStage==='PRIVATE'?4000:500):0;const cost=(years<3?3500:years<12?3000:4500)+school;book(-thbToSatang(cost*(r.custody==='SHARED'?.5:1)),r.personId,'ค่าเลี้ยงดู '+r.name);if(rng(s,r.personId+':parenting:'+s.simulationMonth)<.08){const events=years<3?['เริ่มพูดคำใหม่','นอนหลับยาก','เริ่มเดินได้']:years<12?['ได้คำชมจากครู','ทะเลาะกับเพื่อน','สนใจงานอดิเรกใหม่']:['ขอคำปรึกษาเรื่องเรียน','เริ่มสนใจอาชีพใหม่','มีปัญหากับเพื่อน'];const event=events[Math.floor(rng(s,r.personId+':parenting-choice:'+s.simulationMonth)*events.length)];log(s,r.name+' '+event);}}
+
  if(r.ageMonths>=216&&!r.childPath){const x=rng(s,r.personId+':path'),score=(r.smarts??Math.round(rng(s,r.personId+':talent')*100))+(r.childSupport?15:0);r.childPath=score>=65&&x>.2?'UNIVERSITY':x<.45?'VOCATIONAL':'WORK';r.memories.unshift('เลือกเส้นทางชีวิตด้วยตัวเอง');log(s,r.name+' เลือก'+(r.childPath==='UNIVERSITY'?'เรียนมหาวิทยาลัย':r.childPath==='VOCATIONAL'?'เรียนสายอาชีพ':'เริ่มทำงาน'));}
  if(r.childPath){const years=r.ageMonths/12,working=r.childPath==='WORK'||years>=(r.childPath==='VOCATIONAL'?20:22);if(working){r.childCareer??=['พนักงานบริษัท','ช่างเทคนิค','ค้าขาย','นักพัฒนาซอฟต์แวร์'][Math.floor(rng(s,r.personId+':career')*4)];if(!r.autonomousLife?.employment){r.occupation=r.childCareer;r.monthlyIncomeSatang??=thbToSatang(12000+Math.round(rng(s,r.personId+':salary')*18000));}advanceAutonomousNpc(s,r);}else{r.occupation=r.childPath==='UNIVERSITY'?'นักศึกษามหาวิทยาลัย':'นักเรียนสายอาชีพ';r.monthlyIncomeSatang=0;}}
  if(r.ageMonths>=300&&r.ageMonths<480&&r.ageMonths%12===0&&!s.social.relationships.some(x=>x.relation==='GRANDCHILD'&&x.parentId===r.personId)&&rng(s,r.personId+':grandchild:'+r.ageMonths)<.12){const id='grandchild-'+r.personId;const n:RelationshipEdge={personId:id,name:npcFullName(s,id,rng(s,id+':gender')<.5?'MALE':'FEMALE',inheritedSurname(s,[r.personId],s.player.identity.lastName)),relation:'GRANDCHILD',ageMonths:0,affinity:65,memories:[],alive:true,health:90,parentId:r.personId,gender:rng(s,id+':gender')<.5?'MALE':'FEMALE'};s.social.relationships.push(n);log(s,'มีหลานชื่อ '+n.name);}
