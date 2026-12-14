@@ -63,6 +63,18 @@ import type {
   TimelineEntry,
 } from '../domain/types.ts';
 
+/** Monthly game tuning, not an actuarial model. First critical month allows intervention. */
+export function monthlyMortalityRisk(age: number, health: number, criticalMonths: number): number {
+  if (health <= 0) {
+    if (criticalMonths < 2) return 0;
+    const ageFactor = age < 40 ? .2 : age < 60 ? .4 : age < 75 ? .7 : 1;
+    return (criticalMonths < 6 ? .08 : .25) * ageFactor;
+  }
+  if (age >= 75) return Math.min(.95, (age - 70) * .004 + (health < 30 ? .03 : 0));
+  if (age >= 60 && health < 15) return .05;
+  return 0;
+}
+
 function appendTimeline(
   timeline: readonly TimelineEntry[],
   entry: Omit<TimelineEntry, 'id'>
@@ -574,16 +586,7 @@ export function advanceSingleMonth(
   }
   const healthVal = getEffectiveStat(state, 'health');
   state.player.health.criticalMonths = healthVal <= 0 ? (state.player.health.criticalMonths??0)+1 : 0;
-  let deathChance = 0;
-  if (healthVal <= 0) {
-    // A single bad tick must leave time to rest or seek care. Sustained critical health is dangerous.
-    deathChance = state.player.health.criticalMonths < 2 ? 0 : state.player.health.criticalMonths < 6 ? .08 : .25;
-  } else if (ageYears >= 75) {
-    deathChance = (ageYears - 70) * 0.004 + (healthVal < 30 ? 0.03 : 0);
-  } else if (ageYears >= 60 && healthVal < 15) {
-    deathChance = 0.05;
-  }
-
+  const deathChance = monthlyMortalityRisk(ageYears, healthVal, state.player.health.criticalMonths);
   if (deathChance > 0) {
     const deathRoll = nextRng(state.rngStates.world);
     state.rngStates.world = deathRoll.nextState;

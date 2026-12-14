@@ -134,3 +134,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## P0 legacy cost index regression — 14 ธ.ค. 2569
 - Main e487feec: CI 49139439585 failed (225/226); contemporary cost cap reset legacy 143 to 124.75. Proposed fix preserves out-of-band legacy index at initialization and clamps to the supported 85–125 range on the next monthly update, retains 85–125 for in-band worlds, no cash or schema changes. Added regression; PR #51 merged into main bc3756c. GitHub Actions run 49169717887 succeeded on retry: tests/typecheck, build, mobile browser smoke and GitHub Pages deployment all passed. https://github.com/meechiki/ThaiLife/actions/runs/49169717887 . Physical-device QA and broader backlog 2/22 remain open.
+
+
+## Backlog 1 — mortality tuning candidate (14 ธ.ค. 2569)
+- ลดความเสี่ยงเสียชีวิตจากสุขภาพ 0 ต่อเนื่องตามช่วงวัย โดยคงเดือนแรกให้มีโอกาสรักษาและเพิ่มความเสี่ยงเมื่อวิกฤตยืดเยื้อ; ไม่เปลี่ยน schema หรือค่าเซฟตอนโหลด. ค่าปรับเป็นสมมติฐานเกม ยังต้องตรวจ long-run simulation และ CI/mobile smoke; ยังไม่ปิดข้อ 1/23.
