@@ -13,9 +13,17 @@ export function familyLifeAction(s:GameState,action:string,id?:string):{ok:boole
  const mark='family-action:'+action+':'+(id??'')+':'+Math.floor((s.simulationMonth-s.player.birthMonth)/12);
  if(action==='DATING_PREF'){if(a<15||!['MALE','FEMALE','ANY'].includes(id??''))return bad('ยังตั้งค่าการหาคู่ไม่ได้');s.player.datingPreference=id as 'MALE'|'FEMALE'|'ANY';return {ok:true,message:'บันทึกความสนใจในการหาคู่'};}
  if(action==='DATING_APP'){
- if(a<18||p)return bad('แอปหาคู่สำหรับผู้ใหญ่ที่ยังไม่มีคู่');const key='dating-app:'+s.simulationMonth;if(s.triggeredUniqueEvents.includes(key))return bad('เดือนนี้ค้นหาคู่แล้ว');
- s.triggeredUniqueEvents.push(key);const roll=rng(s,key),gender=s.player.datingPreference==='MALE'?'MALE':s.player.datingPreference==='FEMALE'?'FEMALE':roll<.5?'MALE':'FEMALE';const diff=Math.round(rng(s,key+':age')*72)-36;
- const r:RelationshipEdge={personId:'dating-'+s.simulationMonth,name:npcFullName(s,'dating-'+s.simulationMonth,gender),relation:'FRIEND',gender,ageMonths:Math.max(216,s.simulationMonth-s.player.birthMonth+diff),alive:true,affinity:60,memories:['ทำความรู้จักผ่านแอปหาคู่'],health:80,looks:Math.round(35+rng(s,key+':looks')*65),smarts:Math.round(30+rng(s,key+':smart')*70),compatibility:Math.round(rng(s,key+':compat')*100),datingPreference:s.player.identity.gender==='NON_BINARY'?'ANY':s.player.identity.gender,occupation:'พนักงานทั่วไป',monthlyIncomeSatang:thbToSatang(12000+Math.round(rng(s,key+':income')*18000))};
+ if(a<18||p)return bad('แอปหาคู่สำหรับผู้ใหญ่ที่ยังไม่มีคู่');
+ const swipe=id!==undefined;
+ const index=swipe?Number(id?.split('|')[1]):0;
+ if(!Number.isInteger(index)||index<0||index>=5||(swipe&&!['LIKE','PASS'].includes(id?.split('|')[0]??'')))return bad('ไม่พบโปรไฟล์');
+ const key='dating-app:'+s.simulationMonth;
+ const used=key+':'+index;
+ if(s.triggeredUniqueEvents.includes(key)||s.triggeredUniqueEvents.includes(used))return bad('ดูโปรไฟล์นี้แล้ว');
+ const r=datingProfile(s,index);
+ s.triggeredUniqueEvents.push(swipe?used:key);
+ if(id?.startsWith('PASS|'))return {ok:true,message:'ข้ามโปรไฟล์'};
+ if(swipe&&rng(s,used+':match')>Math.min(.85,.25+(r.compatibility??50)*.004)){log(s,'ยังไม่แมตช์กับ '+r.name);return {ok:true,message:'ยังไม่แมตช์'};}
  s.social.relationships.push(r);message='แมตช์กับ '+r.name;log(s,message,'เริ่มจากทำความรู้จัก ไม่ได้เป็นแฟนโดยอัตโนมัติ');return {ok:true,message};
  }
  if(action==='INTIMACY'){
@@ -67,4 +75,8 @@ export function advanceFamilyLife(s:GameState){
  if(r.childPath){const years=r.ageMonths/12,working=r.childPath==='WORK'||years>=(r.childPath==='VOCATIONAL'?20:22);if(working){r.childCareer??=['พนักงานบริษัท','ช่างเทคนิค','ค้าขาย','นักพัฒนาซอฟต์แวร์'][Math.floor(rng(s,r.personId+':career')*4)];if(!r.autonomousLife?.employment){r.occupation=r.childCareer;r.monthlyIncomeSatang??=thbToSatang(12000+Math.round(rng(s,r.personId+':salary')*18000));}advanceAutonomousNpc(s,r);}else{r.occupation=r.childPath==='UNIVERSITY'?'นักศึกษามหาวิทยาลัย':'นักเรียนสายอาชีพ';r.monthlyIncomeSatang=0;}}
  if(r.ageMonths>=300&&r.ageMonths<480&&r.ageMonths%12===0&&!s.social.relationships.some(x=>x.relation==='GRANDCHILD'&&x.parentId===r.personId)&&rng(s,r.personId+':grandchild:'+r.ageMonths)<.12){const id='grandchild-'+r.personId;const n:RelationshipEdge={personId:id,name:npcFullName(s,id,rng(s,id+':gender')<.5?'MALE':'FEMALE',inheritedSurname(s,[r.personId],s.player.identity.lastName)),relation:'GRANDCHILD',ageMonths:0,affinity:65,memories:[],alive:true,health:90,parentId:r.personId,gender:rng(s,id+':gender')<.5?'MALE':'FEMALE'};s.social.relationships.push(n);log(s,'มีหลานชื่อ '+n.name);}
  }
+}
+
+export function datingProfile(s:GameState,index:number):RelationshipEdge{const key='dating-'+s.simulationMonth+'-'+index;const roll=rng(s,key),gender=s.player.datingPreference==='MALE'?'MALE':s.player.datingPreference==='FEMALE'?'FEMALE':roll<.5?'MALE':'FEMALE';const diff=Math.round(rng(s,key+':age')*72)-36;
+ return {personId:key,name:npcFullName(s,key,gender),relation:'FRIEND',gender,ageMonths:Math.max(216,s.simulationMonth-s.player.birthMonth+diff),alive:true,affinity:60,memories:['ทำความรู้จักผ่านแอปหาคู่'],health:80,looks:Math.round(35+rng(s,key+':looks')*65),smarts:Math.round(30+rng(s,key+':smart')*70),compatibility:Math.round(rng(s,key+':compat')*100),datingPreference:s.player.identity.gender==='NON_BINARY'?'ANY':s.player.identity.gender,occupation:'พนักงานทั่วไป',monthlyIncomeSatang:thbToSatang(12000+Math.round(rng(s,key+':income')*18000))};
 }
