@@ -150,3 +150,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Fame header — 14 ธ.ค. 2569
 - PR #59 merged at bae8499d45a27bdbf3d52a2978139ee9a249500f: แถบทองเต็มแถวใต้ 4 stat เมื่อ fame >=10, ใช้สูตรเดียวกับ PeopleHub ณ เวอร์ชันนี้ ไม่เปลี่ยนเซฟ. PR CI ผ่าน https://github.com/meechiki/ThaiLife/actions/runs/49216312180 ; รอตรวจ main deploy และมือถือจริง. ยังต้องรวมสูตรเป็น selector กลางและพัฒนา Fame Engine เต็ม.
+
+## Fame shared selector and social feedback — candidate 14 ธ.ค.
+- ยืนยัน main deploy แถบทองผ่าน https://github.com/meechiki/ThaiLife/actions/runs/49223614311 (build, tests/typecheck, mobile browser smoke, deploy). รอบใหม่รวมสูตรชื่อเสียงเป็น selector เดียว และให้ชื่อเสียงเพิ่มยอดผู้ติดตามจากการโพสต์สูงสุด 2 เท่า ไม่เพิ่มบัญชีหรือยอดอัตโนมัติจากการคำนวณ selector; ยังไม่ใช่ระบบคนดังเต็ม. รอ CI และมือถือจริง.

@@ -1,3 +1,4 @@
+import {fameSummary} from '../../domain/fame.ts';
 import { getProvinceById } from '../../content/provinces.ts';
 import { EDUCATION_PROGRAMS } from '../../content/education.ts';
 import { PRIVATE_CAREERS } from '../../content/careers.ts';
@@ -9,9 +10,7 @@ import { PixelSprite } from './PixelSprite.tsx';
 interface HeaderBarProps {state:GameState;saveStatus:string;onOpenSettings:()=>void;onStat?:(key:CoreStatKey)=>void;}
 export function HeaderBar({state,saveStatus,onOpenSettings,onStat}:HeaderBarProps){
  const p=state.player;
- // Match the current PeopleHub fame summary until the shared Fame Engine lands.
- const followers=Math.max(0,...Object.values(p.creator??{}).filter(a=>!a.inactive).map(a=>a.followers));
- const fame=Math.min(100,Math.max(0,...Object.values(p.specialFame??{}),100*Math.min(1,Math.pow(followers/5000000,.25)),p.employment?.specialContract?10:0));
+ const {fame}=fameSummary(state);
  const age=getAgeInYears(state.simulationMonth,p.birthMonth);
  const province=getProvinceById(p.identity.currentProvinceId);
  const program=EDUCATION_PROGRAMS.find(e=>e.id===p.education.currentEnrollment?.programId);
