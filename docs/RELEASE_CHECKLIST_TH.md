@@ -147,3 +147,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 - QA local: 10,000 โปรไฟล์แรกเกิดผ่าน, 100 เศรษฐกิจ x 1,200 เดือนผ่าน, 48 ชีวิตผ่าน monthly engine (อายุสูงสุด 83 ปี). ยังไม่ใช่แคมเปญ 10,000 ชีวิตเต็ม 20 shard.
 - ส่งมอบผ่าน PR #58 และ squash merge เข้า `main` ที่ commit `5b2cf096c5d73fb9f179d27d9222bb0a3518f0bf`; ปิด PR #54–#57 ที่ถูกแทนด้วยชุดรวมเพื่อป้องกัน merge ซ้ำ.
 - GitHub Actions run #241 (`49213657753`) ผ่านครบ: dependency audit, 72 test files / 259 tests, typecheck, production build, mobile browser smoke, screenshots, artifact และ GitHub Pages deploy. ยังเหลือการทดสอบบนอุปกรณ์มือถือจริงและแคมเปญ 10,000 ชีวิตเต็ม 20 shard จึงยังไม่ถือว่า Master Handoff ทั้งหมดเสร็จ.
+
+## Fame header — 14 ธ.ค. 2569
+- PR #59 merged at bae8499d45a27bdbf3d52a2978139ee9a249500f: แถบทองเต็มแถวใต้ 4 stat เมื่อ fame >=10, ใช้สูตรเดียวกับ PeopleHub ณ เวอร์ชันนี้ ไม่เปลี่ยนเซฟ. PR CI ผ่าน https://github.com/meechiki/ThaiLife/actions/runs/49216312180 ; รอตรวจ main deploy และมือถือจริง. ยังต้องรวมสูตรเป็น selector กลางและพัฒนา Fame Engine เต็ม.
