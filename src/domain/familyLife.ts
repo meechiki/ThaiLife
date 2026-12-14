@@ -31,8 +31,8 @@ export function familyLifeAction(s:GameState,action:string,id?:string):{ok:boole
  const methods={CONDOM:'ใช้ถุงยาง',PILL:'ใช้ยาคุม',BOTH:'ใช้ถุงยางและยาคุม',NONE:'ไม่ได้คุมกำเนิด'} as const;
  const female=s.player.identity.gender==='FEMALE',male=s.player.identity.gender==='MALE';
  const carrierAge=female?a:Math.floor(person.ageMonths/12);
- const risk=method==='NONE'?.18:method==='CONDOM'?.025:method==='PILL'?.015:.003;
- const pregnant=!s.player.pregnancy&&carrierAge>=18&&carrierAge<=45&&((female&&person.gender==='MALE')||(male&&person.gender==='FEMALE'))&&rng(s,key+':pregnancy')<risk;
+ const risk=ageFertility(carrierAge)*(method==='NONE'?1:method==='CONDOM'?.025/.18:method==='PILL'?.015/.18:.003/.18);
+ const pregnant=!s.player.pregnancy&&carrierAge>=18&&carrierAge<50&&((female&&person.gender==='MALE')||(male&&person.gender==='FEMALE'))&&rng(s,key+':pregnancy')<risk;
  if(pregnant)s.player.pregnancy={partnerId:person.personId,carrier:female?'PLAYER':'PARTNER',dueMonth:s.simulationMonth+9};
  log(s,message,(person.relation==='SPOUSE'?'คู่สมรส':'คนรัก')+' · ยินยอมทั้งสองฝ่าย · '+methods[method as keyof typeof methods]+(pregnant?' · ตั้งครรภ์ (จำลอง)':''));
  return {ok:true,message};
@@ -45,8 +45,8 @@ export function familyLifeAction(s:GameState,action:string,id?:string):{ok:boole
  const playerFemale=s.player.identity.gender==='FEMALE',partnerFemale=p.gender==='FEMALE';
  if(!(playerFemale&&p.gender==='MALE'||partnerFemale&&s.player.identity.gender==='MALE'))return bad('คู่รักนี้สามารถวางแผนรับเลี้ยงลูกบุญธรรมได้');
  const carrier=playerFemale?'PLAYER':'PARTNER';const carrierAge=carrier==='PLAYER'?a:Math.floor(p.ageMonths/12);
- if(carrierAge<18||carrierAge>45||s.finance.cashSatang<500000)return bad('อายุผู้ตั้งครรภ์หรือเงินเตรียมตัวไม่ผ่านเกณฑ์จำลอง');
- if(rng(s,mark)<.7){s.player.pregnancy={partnerId:p.personId,carrier,dueMonth:s.simulationMonth+9};message='เริ่มตั้งครรภ์ · กำหนดคลอดประมาณ 9 เดือน';}else message='ยังไม่ตั้งครรภ์ในรอบนี้';
+ if(carrierAge<18||carrierAge>=50||s.finance.cashSatang<500000)return bad('อายุผู้ตั้งครรภ์หรือเงินเตรียมตัวไม่ผ่านเกณฑ์จำลอง');
+ if(rng(s,mark)<Math.min(.7,.7*ageFertility(carrierAge)/.18)){s.player.pregnancy={partnerId:p.personId,carrier,dueMonth:s.simulationMonth+9};message='เริ่มตั้งครรภ์ · กำหนดคลอดประมาณ 9 เดือน';}else message='ยังไม่ตั้งครรภ์ในรอบนี้';
  }
  else if(action==='CHILD_SUPPORT'){if(!child||child.ageMonths<180||child.ageMonths>=300)return bad('ยังไม่อยู่ในวัยวางแผนเรียนหรือทำงาน');if(child.childSupport)return bad('สนับสนุนอยู่แล้ว');if(s.finance.cashSatang<300000)return bad('เงินไม่พอ');s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'EDUCATION',amountSatang:-300000,sourceId:child.personId,description:'สนับสนุนการเรียนและอาชีพของลูก',txSeq:98000+s.revision});child.childSupport=true;child.affinity=Math.min(100,child.affinity+6);message='สนับสนุนแผนชีวิตของ '+child.name;}
  else if(action==='CHILD_CUSTODY'){if(!child||child.ageMonths>=216||!s.social.relationships.some(r=>r.alive&&r.personId===child.parentId&&r.relation==='EX_PARTNER'))return bad('ไม่มีเงื่อนไขการดูแลร่วมหลังแยกทาง');child.custody='SHARED';message='ตกลงแบ่งภาระดูแลลูกกับอดีตคู่รัก';}
@@ -66,3 +66,6 @@ export function advanceFamilyLife(s:GameState){
  if(r.ageMonths>=300&&r.ageMonths<480&&r.ageMonths%12===0&&!s.social.relationships.some(x=>x.relation==='GRANDCHILD'&&x.parentId===r.personId)&&rng(s,r.personId+':grandchild:'+r.ageMonths)<.12){const id='grandchild-'+r.personId;const n:RelationshipEdge={personId:id,name:npcFullName(s,id,rng(s,id+':gender')<.5?'MALE':'FEMALE',inheritedSurname(s,[r.personId],s.player.identity.lastName)),relation:'GRANDCHILD',ageMonths:0,affinity:65,memories:[],alive:true,health:90,parentId:r.personId,gender:rng(s,id+':gender')<.5?'MALE':'FEMALE'};s.social.relationships.push(n);log(s,'มีหลานชื่อ '+n.name);}
  }
 }
+
+// Game balance only; not a clinical probability model.
+export function ageFertility(a:number):number{return a<18?0:a<20?.18:a<25?.20:a<30?.18:a<35?.14:a<40?.09:a<45?.04:a<46?.01:a<50?Math.max(.001,.005-(a-46)*.004/3):0;}
