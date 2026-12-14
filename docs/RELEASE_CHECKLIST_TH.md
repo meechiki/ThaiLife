@@ -153,3 +153,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Fame shared selector and social feedback — candidate 14 ธ.ค.
 - ยืนยัน main deploy แถบทองผ่าน https://github.com/meechiki/ThaiLife/actions/runs/49223614311 (build, tests/typecheck, mobile browser smoke, deploy). รอบใหม่รวมสูตรชื่อเสียงเป็น selector เดียว และให้ชื่อเสียงเพิ่มยอดผู้ติดตามจากการโพสต์สูงสุด 2 เท่า ไม่เพิ่มบัญชีหรือยอดอัตโนมัติจากการคำนวณ selector; ยังไม่ใช่ระบบคนดังเต็ม. รอ CI และมือถือจริง.
+
+## Creator inactivity candidate — 14 ธ.ค. 2569
+- PR #60 main deploy verified: https://github.com/meechiki/ThaiLife/actions/runs/49249845449 (build, tests/typecheck, mobile browser smoke, deploy).
+- Candidate: six-month activity window for new posts, legacy annual fallback until next post; inactive posting cadence loses 0.5–2.5% followers per month (minimum one for positive counts), affecting shared social fame. No schema changes. Four regression tests added; pending CI. Career fame decay and full celebrity systems remain open; physical-device QA pending.
