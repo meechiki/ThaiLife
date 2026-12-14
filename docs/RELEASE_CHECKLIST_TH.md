@@ -145,4 +145,5 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 - ย้าย “ชีวิตคนดัง” เป็นเมนูในหมวดผู้คนและซ่อนเมื่อชื่อเสียงต่ำกว่า 10%; รอบนี้ยังเป็น Phase 1 แบบอ่านค่าชื่อเสียงเดิม ยังไม่ใช่ Fame Engine เต็มหรือเหตุการณ์คนดัง 100 แบบ.
 - แก้ Vitest ให้รันทั้ง `.test.ts` และ `.test.tsx`; ก่อนหน้านี้ UI tests แบบ TSX ไม่ถูกนับในคำสั่ง test หลัก. ผล local หลังแก้: 72 test files, 259 tests ผ่าน; TypeScript typecheck ผ่าน; production build ผ่าน; dependency audit พบ 0 vulnerabilities.
 - QA local: 10,000 โปรไฟล์แรกเกิดผ่าน, 100 เศรษฐกิจ x 1,200 เดือนผ่าน, 48 ชีวิตผ่าน monthly engine (อายุสูงสุด 83 ปี). ยังไม่ใช่แคมเปญ 10,000 ชีวิตเต็ม 20 shard.
-- ยังไม่ปิด Definition of Done: ต้อง commit/push, ให้ GitHub Actions และ mobile smoke ผ่านบน commit รวม, merge เข้า main, ตรวจ GitHub Pages deploy และทดสอบมือถือจริง.
+- ส่งมอบผ่าน PR #58 และ squash merge เข้า `main` ที่ commit `5b2cf096c5d73fb9f179d27d9222bb0a3518f0bf`; ปิด PR #54–#57 ที่ถูกแทนด้วยชุดรวมเพื่อป้องกัน merge ซ้ำ.
+- GitHub Actions run #241 (`49213657753`) ผ่านครบ: dependency audit, 72 test files / 259 tests, typecheck, production build, mobile browser smoke, screenshots, artifact และ GitHub Pages deploy. ยังเหลือการทดสอบบนอุปกรณ์มือถือจริงและแคมเปญ 10,000 ชีวิตเต็ม 20 shard จึงยังไม่ถือว่า Master Handoff ทั้งหมดเสร็จ.
