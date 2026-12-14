@@ -9,6 +9,9 @@ import { PixelSprite } from './PixelSprite.tsx';
 interface HeaderBarProps {state:GameState;saveStatus:string;onOpenSettings:()=>void;onStat?:(key:CoreStatKey)=>void;}
 export function HeaderBar({state,saveStatus,onOpenSettings,onStat}:HeaderBarProps){
  const p=state.player;
+ // Match the current PeopleHub fame summary until the shared Fame Engine lands.
+ const followers=Math.max(0,...Object.values(p.creator??{}).filter(a=>!a.inactive).map(a=>a.followers));
+ const fame=Math.min(100,Math.max(0,...Object.values(p.specialFame??{}),100*Math.min(1,Math.pow(followers/5000000,.25)),p.employment?.specialContract?10:0));
  const age=getAgeInYears(state.simulationMonth,p.birthMonth);
  const province=getProvinceById(p.identity.currentProvinceId);
  const program=EDUCATION_PROGRAMS.find(e=>e.id===p.education.currentEnrollment?.programId);
@@ -27,6 +30,7 @@ export function HeaderBar({state,saveStatus,onOpenSettings,onStat}:HeaderBarProp
   <Meter onClick={()=>onStat?.('intelligence')} kind="brain" label="ความฉลาด" value={getEffectiveStat(state,'intelligence')}/>
   <Meter onClick={()=>onStat?.('health')} kind="health" label="สุขภาพ" value={getEffectiveStat(state,'health')}/>
   <Meter onClick={()=>onStat?.('appearance')} kind="looks" label="รูปลักษณ์" value={getEffectiveStat(state,'appearance')}/>
+ {fame>=10&&<div style={{gridColumn:'1 / -1',minWidth:0,display:'flex',alignItems:'center',gap:8,borderTop:'1px solid #d9c9a8',paddingTop:8}}><span aria-hidden="true" style={{color:'#b8860b',fontSize:22}}>★</span><span style={{fontWeight:700,color:'#8a641c',fontSize:12}}>ชื่อเสียง</span><div role="progressbar" aria-label="ชื่อเสียง" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(fame)} style={{flex:1,minWidth:0,height:10,borderRadius:8,background:'#e5d8b6',overflow:'hidden'}}><div style={{height:'100%',width:fame+'%',background:'#eab308',borderRadius:8}}/></div><span className="cozy-stat-number">{Math.floor(fame)}%</span></div>}
  </div></header>;
 }
 function Meter({kind,label,value,onClick}:{kind:'happy'|'brain'|'health'|'looks';label:string;value:number;onClick:()=>void}){
