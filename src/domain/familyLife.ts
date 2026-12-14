@@ -22,12 +22,10 @@ export function familyLifeAction(s:GameState,action:string,id?:string):{ok:boole
  const person=s.social.relationships.find(r=>r.personId===id?.split('|')[0]&&r.alive&&['PARTNER','SPOUSE'].includes(r.relation));
  if(a<18||!person||person.ageMonths<216)return bad('กิจกรรมนี้สำหรับคู่รักที่เป็นผู้ใหญ่ทั้งสองคน');
  const method=id?.split('|')[1]??'CONDOM';if(!['CONDOM','PILL','BOTH','NONE'].includes(method))return bad('ไม่พบวิธีคุมกำเนิด');
- const key='intimacy:'+person.personId+':'+s.simulationMonth;
- if(s.triggeredUniqueEvents.includes(key))return bad('เดือนนี้ทำกิจกรรมนี้แล้ว');
- s.triggeredUniqueEvents.push(key);
+ const key='intimacy:'+person.personId+':'+s.simulationMonth+':'+s.revision;
  if(person.affinity<65||rng(s,key)>.95){message=person.name+' ยังไม่พร้อมมีเพศสัมพันธ์';log(s,message,'เคารพการตัดสินใจของคู่รัก');return {ok:true,message};}
- person.affinity=Math.min(100,person.affinity+3);
- s.player.stats.primary.happiness.base=clampStat(s.player.stats.primary.happiness.base+2);
+ const rewardKey='intimacy-reward:'+person.personId+':'+s.simulationMonth;
+ if(!s.triggeredUniqueEvents.includes(rewardKey)){s.triggeredUniqueEvents.push(rewardKey);person.affinity=Math.min(100,person.affinity+3);s.player.stats.primary.happiness.base=clampStat(s.player.stats.primary.happiness.base+2);}
  message='มีเพศสัมพันธ์กับ '+person.name;
  person.memories=[message,...person.memories].slice(0,12);
  const methods={CONDOM:'ใช้ถุงยาง',PILL:'ใช้ยาคุม',BOTH:'ใช้ถุงยางและยาคุม',NONE:'ไม่ได้คุมกำเนิด'} as const;
