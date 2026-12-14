@@ -12,6 +12,19 @@ export function familyLifeAction(s:GameState,action:string,id?:string):{ok:boole
  const bad=(message:string)=>({ok:false,message}),p=partner(s),a=age(s),child=s.social.relationships.find(r=>r.alive&&r.relation==='CHILD'&&r.personId===id);let message='';
  const mark='family-action:'+action+':'+(id??'')+':'+Math.floor((s.simulationMonth-s.player.birthMonth)/12);
  if(action==='DATING_PREF'){if(a<15||!['MALE','FEMALE','ANY'].includes(id??''))return bad('ยังตั้งค่าการหาคู่ไม่ได้');s.player.datingPreference=id as 'MALE'|'FEMALE'|'ANY';return {ok:true,message:'บันทึกความสนใจในการหาคู่'};}
+ if(action==='DATING_MEET'){
+ if(a<15||p)return bad('สำหรับคนโสดอายุ 15 ปีขึ้นไป');
+ const place=datingPlaces(s).find(x=>x.id===id);if(!place)return bad('สถานที่ไม่เหมาะสม');
+ const key='dating-meet:'+s.simulationMonth;
+ if(s.triggeredUniqueEvents.includes(key))return bad('เดือนนี้ออกไปทำความรู้จักแล้ว');
+ s.triggeredUniqueEvents.push(key);
+ const r=datingProfile(s,0,'dating-meet-'+s.simulationMonth);
+ r.ageMonths=a<18?Math.max(180,Math.min(215,s.simulationMonth-s.player.birthMonth+Math.round(rng(s,key+':age')*24)-12)):Math.max(216,r.ageMonths);
+ r.occupation=a<18?'นักเรียน':place.id==='university'?'นักศึกษา':'พนักงานทั่วไป';
+ r.affinity=35;r.memories=['พบกันที่'+place.label];
+ if(rng(s,key+':meet')<.65){s.social.relationships.push(r);message='ได้รู้จัก '+r.name+' ที่'+place.label;}else message='ยังไม่ได้พบคนที่สนใจที่'+place.label;
+ log(s,message);return {ok:true,message};
+ }
  if(action==='DATING_APP'){
  if(a<18||p)return bad('แอปหาคู่สำหรับผู้ใหญ่ที่ยังไม่มีคู่');
  const swipe=id!==undefined;
@@ -77,6 +90,8 @@ export function advanceFamilyLife(s:GameState){
  }
 }
 
-export function datingProfile(s:GameState,index:number):RelationshipEdge{const key='dating-'+s.simulationMonth+'-'+index;const roll=rng(s,key),gender=s.player.datingPreference==='MALE'?'MALE':s.player.datingPreference==='FEMALE'?'FEMALE':roll<.5?'MALE':'FEMALE';const diff=Math.round(rng(s,key+':age')*72)-36;
+export function datingProfile(s:GameState,index:number,profileKey?:string):RelationshipEdge{const key=profileKey??('dating-'+s.simulationMonth+'-'+index);const roll=rng(s,key),gender=s.player.datingPreference==='MALE'?'MALE':s.player.datingPreference==='FEMALE'?'FEMALE':roll<.5?'MALE':'FEMALE';const diff=Math.round(rng(s,key+':age')*72)-36;
  return {personId:key,name:npcFullName(s,key,gender),relation:'FRIEND',gender,ageMonths:Math.max(216,s.simulationMonth-s.player.birthMonth+diff),alive:true,affinity:60,memories:['ทำความรู้จักผ่านแอปหาคู่'],health:80,looks:Math.round(35+rng(s,key+':looks')*65),smarts:Math.round(30+rng(s,key+':smart')*70),compatibility:Math.round(rng(s,key+':compat')*100),datingPreference:s.player.identity.gender==='NON_BINARY'?'ANY':s.player.identity.gender,occupation:'พนักงานทั่วไป',monthlyIncomeSatang:thbToSatang(12000+Math.round(rng(s,key+':income')*18000))};
 }
+
+export function datingPlaces(s:GameState){const a=age(s);return [{id:'park',label:'สวนสาธารณะ',min:15},{id:'mall',label:'ห้างสรรพสินค้า',min:15},{id:'cafe',label:'ร้านกาแฟ',min:15},{id:'sport',label:'สนามกีฬา',min:15},{id:'game',label:'ร้านเกม',min:15},{id:'gym',label:'ฟิตเนส',min:15},{id:'school',label:'โรงเรียน',min:15,max:17},{id:'university',label:'มหาวิทยาลัย',min:18},{id:'work',label:'ที่ทำงาน',min:15},{id:'event',label:'งานสังคม',min:18},{id:'night',label:'สถานบันเทิงกลางคืน',min:20}].filter(x=>a>=x.min&&(x.max===undefined||a<=x.max)&&(!['school','university'].includes(x.id)||!!s.player.education.currentEnrollment)&&(x.id!=='work'||!!(s.player.employment||s.player.careerExtras?.partTime)));}
