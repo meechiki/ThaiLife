@@ -157,3 +157,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 ## Creator inactivity candidate — 14 ธ.ค. 2569
 - PR #60 main deploy verified: https://github.com/meechiki/ThaiLife/actions/runs/49249845449 (build, tests/typecheck, mobile browser smoke, deploy).
 - Candidate: six-month activity window for new posts, legacy annual fallback until next post; inactive posting cadence loses 0.5–2.5% followers per month (minimum one for positive counts), affecting shared social fame. No schema changes. Four regression tests added; pending CI. Career fame decay and full celebrity systems remain open; physical-device QA pending.
+
+## Tinder access candidate — 15 ธ.ค. 2569
+- Main eca8f0a5: Actions 49290927425 ผ่าน build, tests/typecheck, mobile browser smoke และ Pages deploy. แก้เงื่อนไขปิด Tinder สำหรับผู้มีคู่ทั้ง engine และ UI ให้ผู้ใหญ่ 18+ ปัดได้ทุกสถานะคู่รัก โดยคง Match เป็นเพื่อนและไม่เปลี่ยนคู่เดิมอัตโนมัติ. เพิ่ม regression สำหรับ PARTNER/SPOUSE, ปัดซ้ำและอายุต่ำกว่า 18. ยังไม่รวมคบซ้อน/ผลการนอกใจ; รอ CI และมือถือจริง.

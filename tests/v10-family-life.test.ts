@@ -28,6 +28,17 @@ describe("family life", () => {
     expect(familyLifeAction(s, "DATING_APP").ok).toBe(false);
   });
 
+  it.each(["PARTNER", "SPOUSE"] as const)("allows adult Tinder swipes with an existing %s", (relation) => {
+    const s = life("dating-with-" + relation);
+    s.social.relationships.push({personId:"existing-partner",name:"คู่รัก",relation,gender:"MALE",ageMonths:300,alive:true,affinity:90,memories:[],health:90});
+    expect(familyLifeAction(s,"DATING_APP","PASS|0").ok).toBe(true);
+    expect(familyLifeAction(s,"DATING_APP","LIKE|1").ok).toBe(true);
+    expect(s.social.relationships.find(r=>r.personId==="existing-partner")?.relation).toBe(relation);
+    expect(familyLifeAction(s,"DATING_APP","LIKE|1").ok).toBe(false);
+    s.player.birthMonth=s.simulationMonth-215;
+    expect(familyLifeAction(s,"DATING_APP","PASS|2").ok).toBe(false);
+  });
+
   it("birth is a persistent child not an immediate reward", () => {
     const s = life("birth");
     s.player.pregnancy = {
