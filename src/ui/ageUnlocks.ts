@@ -19,7 +19,7 @@ export function careerVisible(s:GameState,id:string){const a=lifeAge(s),p=s.play
  case 'history':return p.workHistory.length>0;
  default:return false;}}
 export function jobVisible(s:GameState,id:string){const a=lifeAge(s);return id==='current'?!!(s.player.employment||s.player.govService):id==='special'?a>=12:(id==='private'||id==='state')?a>=18:id==='government'?GOV_EXAMS.some(x=>a>=x.minAgeYears&&a<=x.maxAgeYears):false;}
-export function peopleVisible(s:GameState,id:string){const a=lifeAge(s);return id==='relationships'||id==='social'&&(a>=AGE.creator||!!Object.keys(s.player.creator??{}).length)||id==='dating'&&a>=AGE.adult;}
+export function peopleVisible(s:GameState,id:string){const a=lifeAge(s);return id==='relationships'||id==='social'&&(a>=AGE.creator||!!Object.keys(s.player.creator??{}).length)||id==='dating'&&a>=15||id==='tinder'&&a>=AGE.adult;}
 export function assetVisible(s:GameState,id:string){const a=lifeAge(s),f=s.finance,owned=(f.assets??[]);switch(id){
  case 'finance':return true;
  case 'invest':return a>=15||f.bankDepositSatang>0||Object.values(f.holdings??{}).some(n=>n>0);
