@@ -1,6 +1,8 @@
+import {datingProfile} from '../../domain/familyLife.ts';
+import {NpcPortrait} from './NpcPortrait.tsx';
 import {SocialMediaPanel,type CreatorAction} from './SocialMediaPanel.tsx';
 import {peopleVisible} from '../ageUnlocks.ts';
-import { useState } from 'react';
+import { useState,useRef } from 'react';
 import type { GameState, RelationshipEdge, RelationshipAction,GameCommand } from '../../domain/types.ts';
 import { CategoryGrid, CategoryPage } from './CategoryGrid.tsx';
 import { RelationshipsPanel } from './RelationshipsPanel.tsx';
@@ -12,7 +14,22 @@ export function belongsTo(r:RelationshipEdge,group:string):boolean{
 export function PeopleHub({state,busy,onAction,onSocial,onCreator,onLife,onJournal}:{onJournal?:()=>void;state:GameState;busy:boolean;onLife?:(action:string,id?:string)=>void;onCreator?:(platform:string,action:CreatorAction,topic?:string)=>void;onSocial?:(action:Extract<GameCommand,{type:'SOCIAL_ACTION'}>['action'],targetId?:string)=>void;onAction:(id:string,action:RelationshipAction,amountSatang?:number)=>void}){
  const [section,setSection]=useState<string|null>(null);
  if(section==='social'&&peopleVisible(state,'social'))return <SocialMediaPanel onJournal={onJournal} state={state} busy={busy} onAction={onCreator} onBack={()=>setSection(null)}/>;
- if(section==='dating'&&peopleVisible(state,'dating'))return <CategoryPage onJournal={onJournal} title="ทำความรู้จักคนใหม่" onBack={()=>setSection(null)}><p className="text-sm">ตั้งความสนใจเพื่อค้นหาคู่ที่เหมาะสมในเกม</p><select disabled={busy} value={state.player.datingPreference??'ANY'} onChange={e=>onLife?.('DATING_PREF',e.target.value)}><option value="ANY">ทุกเพศ</option><option value="MALE">ผู้ชาย</option><option value="FEMALE">ผู้หญิง</option></select><button className="pixel-btn w-full" disabled={busy||state.simulationMonth-state.player.birthMonth<216||state.social.relationships.some(r=>r.alive&&['PARTNER','SPOUSE'].includes(r.relation))} onClick={()=>onLife?.('DATING_APP')}>ค้นหาแมตช์</button><p className="text-xs">แมตช์แล้วไปที่การศึกษา / อาชีพ › คนรู้จัก เพื่อทำความรู้จักและชวนคบ ไม่เชื่อมแอปจริง</p></CategoryPage>;
+ if(section==='dating'&&peopleVisible(state,'dating'))return <DatingDeck state={state} busy={busy} onLife={onLife} onJournal={onJournal} onBack={()=>setSection(null)} onMatches={()=>setSection('dating-matches')}/>;
+ if(section==='dating-matches')return <RelationshipsPanel state={state} busy={busy} onAction={onAction} onSocial={onSocial} onLife={onLife} onJournal={onJournal} onBack={()=>setSection('dating')} title="แมตช์ของคุณ" personIds={state.social.relationships.filter(r=>r.personId.startsWith('dating-')&&r.alive).map(r=>r.personId)}/>;
  if(section==='relationships')return <RelationshipsPanel onJournal={onJournal} onBack={()=>setSection(null)} state={state} busy={busy} onAction={onAction} onSocial={onSocial} onLife={onLife}/>;
  return <CategoryPage onJournal={onJournal} title="ผู้คน"><CategoryGrid items={[{id:'social',label:'โซเชียลมีเดีย',icon:'📱'},{id:'relationships',label:'ความสัมพันธ์',icon:'👥'},{id:'dating',label:'หาคู่',icon:'❤️'}].filter(x=>peopleVisible(state,x.id))} onSelect={setSection}/></CategoryPage>;
+}
+
+function DatingDeck({state,busy,onLife,onJournal,onBack,onMatches}:{state:GameState;busy:boolean;onLife?:(action:string,id?:string)=>void;onJournal?:()=>void;onBack:()=>void;onMatches:()=>void}){
+ const start=useRef<number|null>(null),[dx,setDx]=useState(0);
+ const key='dating-app:'+state.simulationMonth;
+ const index=state.triggeredUniqueEvents.includes(key)?-1:Array.from({length:5},(_,i)=>i).find(i=>!state.triggeredUniqueEvents.includes(key+':'+i))??-1;
+ const blocked=busy||!onLife||state.simulationMonth-state.player.birthMonth<216||state.social.relationships.some(r=>r.alive&&['PARTNER','SPOUSE'].includes(r.relation));
+ const profile=index<0?null:datingProfile(state,index);
+ const choose=(like:boolean)=>{setDx(0);if(!blocked&&profile)onLife?.('DATING_APP',(like?'LIKE':'PASS')+'|'+index)};
+ return <CategoryPage onJournal={onJournal} title="หาคู่" onBack={onBack}>
+ <label>สนใจ<select className="w-full" disabled={busy} value={state.player.datingPreference??'ANY'} onChange={e=>onLife?.('DATING_PREF',e.target.value)}><option value="ANY">ทุกเพศ</option><option value="MALE">ผู้ชาย</option><option value="FEMALE">ผู้หญิง</option></select></label>
+ <button className="pixel-btn w-full" onClick={onMatches}>แมตช์ของคุณ</button>
+ {blocked?<p>แอปหาคู่สำหรับผู้ใหญ่ที่ยังไม่มีคู่</p>:profile?<><p className="text-xs">โปรไฟล์ {index+1}/5 · ปัดซ้ายเพื่อข้าม ขวาเพื่อถูกใจ</p><section className="pixel-card p-4 space-y-3" style={{touchAction:'pan-y',transform:'translateX('+dx+'px) rotate('+dx/18+'deg)'}} onPointerDown={e=>{start.current=e.clientX;e.currentTarget.setPointerCapture(e.pointerId)}} onPointerMove={e=>{if(start.current!==null)setDx(Math.max(-90,Math.min(90,e.clientX-start.current)))}} onPointerUp={e=>{const delta=start.current===null?0:e.clientX-start.current;start.current=null;setDx(0);if(Math.abs(delta)>60)choose(delta>0)}} onPointerCancel={()=>{start.current=null;setDx(0)}}><div className="flex justify-center"><NpcPortrait person={profile} size={120}/></div><h2 className="font-bold text-lg">{profile.name} · {Math.floor(profile.ageMonths/12)} ปี</h2><p>{profile.occupation}</p><p>รูปลักษณ์ {profile.looks}%</p><progress className="w-full" max={100} value={profile.looks}/></section><div className="grid grid-cols-2 gap-3"><button className="pixel-btn" disabled={busy} onClick={()=>choose(false)}>✕ ข้าม</button><button className="pixel-btn" disabled={busy} onClick={()=>choose(true)}>♥ ถูกใจ</button></div></>:<p>ดูครบแล้ว กลับมาใหม่เดือนหน้า</p>}
+ </CategoryPage>;
 }
