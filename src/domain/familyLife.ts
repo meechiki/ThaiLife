@@ -33,7 +33,7 @@ export function familyLifeAction(s:GameState,action:string,id?:string):{ok:boole
  log(s,message);return {ok:true,message};
  }
  if(action==='DATING_APP'){
- if(a<18||p)return bad('แอปหาคู่สำหรับผู้ใหญ่ที่ยังไม่มีคู่');
+ if(a<18)return bad('แอปหาคู่สำหรับผู้ใหญ่อายุ 18 ปีขึ้นไป');
  const swipe=id!==undefined;
  const index=swipe?Number(id?.split('|')[1]):0;
  if(!Number.isInteger(index)||index<0||index>=5||(swipe&&!['LIKE','PASS'].includes(id?.split('|')[0]??'')))return bad('ไม่พบโปรไฟล์');
