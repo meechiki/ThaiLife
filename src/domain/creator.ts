@@ -1,3 +1,4 @@
+import {fameSummary} from './fame.ts';
 import type {GameState,GameCommand} from './types.ts';
 import {getAgeInYears} from './time.ts';
 import {getEffectiveStat} from './invariants.ts';
@@ -22,7 +23,7 @@ export function creatorAction(s:GameState,c:Extract<GameCommand,{type:'CREATOR_A
  if(a.lastPostMonth===month)return {ok:false,message:'เดือนนี้โพสต์ไปแล้ว'};
  const topics:Record<string,string>={LIFE:'communication',TECH:'technicalSkill',SPORT:'fitness',ART:'creativity',DANCE:'fitness',MUSIC:'creativity',GAME:'technicalSkill',REVIEW:'communication',STORY:'communication',EDUCATION:'technicalSkill'};
  const topic=c.topic??'LIFE';if(!topics[topic])return {ok:false,message:'ไม่พบประเภทเนื้อหา'};a.topic=topic;
- const r=nextRng(s.rngStates.npc);s.rngStates.npc=r.nextState;const viral=r.value>.985,backlash=r.value<.025;const quality=getEffectiveStat(s,topics[topic] as 'communication'|'technicalSkill'|'fitness'|'creativity');const fit=(CREATOR_FORMATS[c.platform] as readonly string[]).includes(topic)?1.15:.85;const gained=backlash?-Math.floor(a.followers*.06):Math.floor((10+quality+getEffectiveStat(s,'communication'))*(.2+r.value*2)*(viral?12:1)*fit*(a.verified?1.1:1));a.followers=Math.max(0,a.followers+gained);a.posts++;a.lastPostYear=year;a.lastPostMonth=month;a.reputation=Math.max(0,Math.min(100,(a.reputation??50)+(backlash?-10:viral?6:1)));
+ const r=nextRng(s.rngStates.npc);s.rngStates.npc=r.nextState;const viral=r.value>.985,backlash=r.value<.025;const quality=getEffectiveStat(s,topics[topic] as 'communication'|'technicalSkill'|'fitness'|'creativity');const fit=(CREATOR_FORMATS[c.platform] as readonly string[]).includes(topic)?1.15:.85;const fameBoost=1+fameSummary(s).fame/100;const gained=backlash?-Math.floor(a.followers*.06):Math.floor((10+quality+getEffectiveStat(s,'communication'))*(.2+r.value*2)*(viral?12:1)*fit*(a.verified?1.1:1)*fameBoost);a.followers=Math.max(0,a.followers+gained);a.posts++;a.lastPostYear=year;a.lastPostMonth=month;a.reputation=Math.max(0,Math.min(100,(a.reputation??50)+(backlash?-10:viral?6:1)));
  const message=(viral?'โพสต์เป็นไวรัล! ':backlash?'กระแสตอบรับไม่ดี · ':'')+(gained<0?'ผู้ติดตามลดลง ':'ผู้ติดตามเพิ่ม ')+Math.abs(gained)+' คน';
  s.timeline.unshift({id:'creator-'+c.commandId,month,ageYears:age,type:'LIFE',title:'โพสต์บน '+c.platform,detail:message});return result(message);
 }

@@ -1,3 +1,4 @@
+import {fameSummary} from '../../domain/fame.ts';
 import {datingProfile,datingPlaces} from '../../domain/familyLife.ts';
 import {NpcPortrait} from './NpcPortrait.tsx';
 import {SocialMediaPanel,type CreatorAction} from './SocialMediaPanel.tsx';
@@ -10,14 +11,6 @@ const categories=[{id:'partner',label:'แฟน / คู่แต่งงา�
 export function belongsTo(r:RelationshipEdge,group:string):boolean{
  const category=categories.find(c=>c.id===group);
  return group==='dead'?!r.alive:!!category&&r.alive&&(category.relations as readonly string[]).includes(r.relation);
-}
-function fameSummary(state:GameState){
- const careerFame=Math.max(0,...Object.values(state.player.specialFame??{}));
- const followers=Math.max(0,...Object.values(state.player.creator??{}).filter(a=>!a.inactive).map(a=>a.followers));
- const creatorFame=100*Math.min(1,Math.pow(followers/5000000,.25));
- const fame=Math.min(100,Math.max(0,careerFame,creatorFame,state.player.employment?.specialContract?10:0));
- const tier=fame<10?'บุคคลทั่วไป':fame<25?'เริ่มเป็นที่รู้จัก':fame<45?'คนดังเฉพาะกลุ่ม':fame<65?'คนดังระดับประเทศ':fame<85?'ซูเปอร์สตาร์':'คนดังระดับสูงสุด';
- return {fame,followers,tier};
 }
 function CelebrityPanel({state,onJournal,onBack}:{state:GameState;onJournal?:()=>void;onBack:()=>void}){
  const {fame,followers,tier}=fameSummary(state);
