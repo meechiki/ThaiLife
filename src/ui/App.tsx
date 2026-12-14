@@ -127,7 +127,11 @@ export function App() {
     setState(result.state);
     void playCue(cmd.type === 'ADVANCE_TIME' ? 'age' : 'success');
     if(cmd.type==='CONTINUE_CHILD'){resetNavigation();}
-    navigate('LIFE');setStat(null);
+    // Career practice closes its dialog but keeps the current career screen.
+    // Pending decisions and all other commands retain the existing journal flow.
+    const stayInCareer = cmd.type==='LIFE_ACTION' && cmd.action==='SPECIAL_TRAIN' && tabRef.current==='CAREER' && result.state.phase==='ACTIVE';
+    if(!stayInCareer)navigate('LIFE');
+    setStat(null);
     if(cmd.type==='APPLY_ACTIVITY'){
       const id=ACTIVITIES.find(a=>a.id===cmd.activityId)?.skillXp?.skillId;
       if(id&&(state.player.skills[id]?.xp??0)===0&&(result.state.player.skills[id]?.xp??0)>0)setSkillResult({id,improved:true});
