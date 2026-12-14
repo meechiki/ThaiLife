@@ -127,7 +127,12 @@ export function App() {
     setState(result.state);
     void playCue(cmd.type === 'ADVANCE_TIME' ? 'age' : 'success');
     if(cmd.type==='CONTINUE_CHILD'){resetNavigation();}
-    navigate('LIFE');setStat(null);
+    // Repeatable career practice and dating actions stay on their current screen.
+    // Pending decisions and all other commands retain the existing journal flow.
+    const stayInCareer = cmd.type==='LIFE_ACTION' && cmd.action==='SPECIAL_TRAIN' && tabRef.current==='CAREER' && result.state.phase==='ACTIVE';
+    const stayInDating = cmd.type==='LIFE_ACTION' && ['DATING_APP','DATING_PREF','DATING_MEET'].includes(cmd.action) && tabRef.current==='RELATIONSHIPS' && result.state.phase==='ACTIVE';
+    if(!stayInCareer&&!stayInDating)navigate('LIFE');
+    setStat(null);
     if(cmd.type==='APPLY_ACTIVITY'){
       const id=ACTIVITIES.find(a=>a.id===cmd.activityId)?.skillXp?.skillId;
       if(id&&(state.player.skills[id]?.xp??0)===0&&(result.state.player.skills[id]?.xp??0)>0)setSkillResult({id,improved:true});
