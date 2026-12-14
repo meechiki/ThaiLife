@@ -127,7 +127,7 @@ export function App() {
     setState(result.state);
     void playCue(cmd.type === 'ADVANCE_TIME' ? 'age' : 'success');
     if(cmd.type==='CONTINUE_CHILD'){resetNavigation();}
-    if(!(cmd.type==='LIFE_ACTION' && ['DATING_APP','DATING_PREF'].includes(cmd.action) && tabRef.current==='RELATIONSHIPS' && result.state.phase==='ACTIVE'))navigate('LIFE');setStat(null);
+    if(!(cmd.type==='LIFE_ACTION' && ['DATING_APP','DATING_PREF','DATING_MEET'].includes(cmd.action) && tabRef.current==='RELATIONSHIPS' && result.state.phase==='ACTIVE'))navigate('LIFE');setStat(null);
     if(cmd.type==='APPLY_ACTIVITY'){
       const id=ACTIVITIES.find(a=>a.id===cmd.activityId)?.skillXp?.skillId;
       if(id&&(state.player.skills[id]?.xp??0)===0&&(result.state.player.skills[id]?.xp??0)>0)setSkillResult({id,improved:true});
