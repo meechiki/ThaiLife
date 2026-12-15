@@ -160,3 +160,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Tinder access candidate — 15 ธ.ค. 2569
 - Main eca8f0a5: Actions 49290927425 ผ่าน build, tests/typecheck, mobile browser smoke และ Pages deploy. แก้เงื่อนไขปิด Tinder สำหรับผู้มีคู่ทั้ง engine และ UI ให้ผู้ใหญ่ 18+ ปัดได้ทุกสถานะคู่รัก โดยคง Match เป็นเพื่อนและไม่เปลี่ยนคู่เดิมอัตโนมัติ. เพิ่ม regression สำหรับ PARTNER/SPOUSE, ปัดซ้ำและอายุต่ำกว่า 18. ยังไม่รวมคบซ้อน/ผลการนอกใจ; รอ CI และมือถือจริง.
+
+## Activity navigation candidate — 15 ธ.ค. 2569
+- PR #63: รวมสุขภาพ/รูปลักษณ์เป็นดูแลตัวเอง, ย้ายแข่งขันกีฬาเข้า กีฬา, สัตว์เลี้ยงอยู่ในซื้อของ, ซ่อนหมวดสังคม. ไม่เปลี่ยน engine หรือ save schema. CI เดิม 268/269 ผ่าน แต่ assertion ชื่อเมนูเดิมล้มเหลว https://github.com/meechiki/ThaiLife/actions/runs/49441132339 ; ปรับ regression ให้ตรวจชื่อใหม่และการเข้าถึงสัตว์เลี้ยงในร้านแล้ว รอ CI ใหม่, typecheck, build, mobile browser smoke และตรวจ PR #50 ที่แตะ UI เดียวกันก่อน merge. มือถือจริงยังไม่ทดสอบ.

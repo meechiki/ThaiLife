@@ -13,9 +13,10 @@ const menu=(age:number)=>renderToStaticMarkup(createElement(ActivitiesPanel,{sta
 
 describe('activities and shopping unlock with age',()=>{
  it('shows only usable groups, including a planner at school age',()=>{
-  const baby=menu(0);expect(baby).toContain('สุขภาพ');expect(baby).not.toContain('ซื้อของ');expect(baby).not.toContain('ตารางชีวิต');expect(baby).not.toContain('ท่องเที่ยว');
+  const baby=menu(0);expect(baby).toContain('ดูแลตัวเอง');expect(baby).not.toContain('ซื้อของ');expect(baby).not.toContain('ตารางชีวิต');expect(baby).not.toContain('ท่องเที่ยว');
   const child=menu(6);expect(child).toContain('ซื้อของ');expect(child).toContain('ตารางชีวิต');expect(child).not.toContain('สอบใบอนุญาต');
   const adult=menu(18);expect(adult).toContain('ท่องเที่ยว');expect(adult).toContain('สอบใบอนุญาต');
+  expect(adult).toContain('ดูแลตัวเอง');expect(adult).not.toContain('>สุขภาพ<');expect(adult).not.toContain('>รูปลักษณ์<');expect(adult).not.toContain('>สังคม<');expect(adult).not.toContain('>สัตว์เลี้ยง<');expect(adult).not.toContain('>แข่งขันกีฬา<');
   expect(activityGroupVisible(life(0),'SOCIAL')).toBe(false);
   expect(activityGroupVisible(life(4),'SOCIAL')).toBe(true);
  });
@@ -25,8 +26,8 @@ describe('activities and shopping unlock with age',()=>{
   expect(vehicleGroups(availableAssetOffers(eighteen)).map(x=>x.kind)).toEqual(['BICYCLE','MOTORCYCLE','CAR']);
   expect(availableAssetOffers(eighteen).some(x=>x.kind==='HOUSE')).toBe(false);
   expect(vehicleGroups(availableAssetOffers(twenty)).map(x=>x.kind).sort()).toEqual(['BICYCLE','BOAT','CAR','HELICOPTER','MOTORCYCLE','PLANE']);
-  const childShop=renderToStaticMarkup(createElement(ShopPanel,{state:six,busy:false,onBuy:()=>{}}));
-  expect(childShop).toContain('อุปกรณ์ดนตรี');expect(childShop).not.toContain('บ้านและที่ดิน');
+  const childShop=renderToStaticMarkup(createElement(ShopPanel,{state:six,busy:false,onBuy:()=>{},onPet:()=>{}}));
+  expect(childShop).toContain('สัตว์เลี้ยง');expect(childShop).toContain('อุปกรณ์ดนตรี');expect(childShop).not.toContain('บ้านและที่ดิน');
   const adultShop=renderToStaticMarkup(createElement(ShopPanel,{state:twenty,busy:false,onBuy:()=>{}}));
   expect(adultShop).toContain('บ้านและที่ดิน');
  });
