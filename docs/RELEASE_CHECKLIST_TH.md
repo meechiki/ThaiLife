@@ -163,3 +163,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Activity navigation candidate — 15 ธ.ค. 2569
 - PR #63: รวมสุขภาพ/รูปลักษณ์เป็นดูแลตัวเอง, ย้ายแข่งขันกีฬาเข้า กีฬา, สัตว์เลี้ยงอยู่ในซื้อของ, ซ่อนหมวดสังคม. ไม่เปลี่ยน engine หรือ save schema. CI เดิม 268/269 ผ่าน แต่ assertion ชื่อเมนูเดิมล้มเหลว https://github.com/meechiki/ThaiLife/actions/runs/49441132339 ; ปรับ regression ให้ตรวจชื่อใหม่และการเข้าถึงสัตว์เลี้ยงในร้านแล้ว รอ CI ใหม่, typecheck, build, mobile browser smoke และตรวจ PR #50 ที่แตะ UI เดียวกันก่อน merge. มือถือจริงยังไม่ทดสอบ.
+
+## Activity navigation and routine selection — 15 ธ.ค. 2569
+- PR #63 merged at 7eab628b4fdf1376bddbc7516e022a0f35be0371; main push Actions 49467760139 completed successfully: https://github.com/meechiki/ThaiLife/actions/runs/49467760139 . Physical device QA pending.
+- Port only routine selection JSX from PR #50 onto current main, retaining consolidated activity groups. Original branch untouched; new candidate requires regression and mobile smoke verification before merge. No save schema changes.
