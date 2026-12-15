@@ -1,6 +1,6 @@
 export const CURRENT_SCHEMA_VERSION = 2;
-export const CURRENT_ENGINE_VERSION = '0.16.0';
-export const CURRENT_CONTENT_VERSION = '2569.16.0';
+export const CURRENT_ENGINE_VERSION = '0.17.0';
+export const CURRENT_CONTENT_VERSION = '2569.17.0';
 
 export type GamePhase = 'ACTIVE' | 'AWAITING_EVENT' | 'DECEASED';
 
@@ -141,7 +141,8 @@ export interface Person {
   legalCase?:{kind:'CIVIL'|'CRIMINAL';dueMonth:number;lawyer:boolean;claimSatang:number};
   custodyUntil?:number;
   transport?:{mode:'PUBLIC'|'WALK'|'OWN';assetId?:string};
-  creator?: Record<string,{followers:number;posts:number;lastPostYear:number;incomeSatang:number;lastPostMonth?:number;topic?:string;sponsorUntil?:number;reputation?:number;verified?:boolean;lastReplyMonth?:number;inactive?:boolean;lastStatusMonth?:number;lastResult?:string}>;
+  creator?: Record<string,{followers:number;posts:number;lastPostYear:number;incomeSatang:number;lastPostMonth?:number;topic?:string;sponsorUntil?:number;reputation?:number;verified?:boolean;lastReplyMonth?:number;lastEngageMonth?:number;lastInboxMonth?:number;engagement?:number;following?:string[];unreadMessages?:number;inactive?:boolean;lastStatusMonth?:number;lastResult?:string}>;
+  celebrity?:CelebrityState;
   workHistory: WorkHistoryRecord[];
   govService?: GovernmentServiceRecord;
   health: {
@@ -153,6 +154,49 @@ export interface Person {
   activityCountsThisMonth: Record<string, number>;
   deceasedAtMonth?: number;
   causeOfDeathKey?: string;
+}
+
+export type CelebrityContactRole='MANAGER'|'INDUSTRY_PEER'|'FAN'|'JOURNALIST'|'SPONSOR'|'RIVAL';
+export interface CelebrityManager {
+  id:string;
+  name:string;
+  negotiation:number;
+  publicity:number;
+  monthlyFeeSatang:number;
+  revenueSharePercent:number;
+  affinity:number;
+  hiredMonth:number;
+}
+export interface CelebritySponsorOffer {
+  id:string;
+  brand:string;
+  category:string;
+  monthlyPaySatang:number;
+  durationMonths:number;
+  minPublicImage:number;
+  exclusivity:string;
+  expiresMonth:number;
+  negotiated?:boolean;
+}
+export interface CelebritySponsorContract extends CelebritySponsorOffer {
+  startedMonth:number;
+  endMonth:number;
+  active:boolean;
+  cancelledReason?:string;
+}
+export interface CelebrityState {
+  fame:number;
+  publicImage:number;
+  credibility:number;
+  notoriety:number;
+  engagement:number;
+  lastPublicActivityMonth:number;
+  lastCrisisActionMonth?:number;
+  manager?:CelebrityManager;
+  sponsorOffers:CelebritySponsorOffer[];
+  sponsors:CelebritySponsorContract[];
+  contactIds:string[];
+  eventHistory:string[];
 }
 
 export type Lifestyle='FRUGAL'|'BASIC'|'NORMAL'|'COMFORTABLE'|'LUXURY'|'ELITE';
@@ -372,6 +416,7 @@ export interface RelationshipEdge {
   contextId?:string;
   friendshipConfirmed?:boolean;
   contextRole?:'CLASSMATE'|'TEACHER'|'COWORKER'|'BOSS';
+  celebrityRole?:CelebrityContactRole;
   looks?:number;
   smarts?:number;
   compatibility?:number;
@@ -483,6 +528,7 @@ export interface EventEffect {
   attendanceDelta?:number;
   assetChange?:{id:string;conditionDelta:number};
   businessChange?:{stockDelta?:number;marketingDelta?:number;balanceDelta?:number};
+  celebrityDelta?:{fame?:number;publicImage?:number;credibility?:number;notoriety?:number;engagement?:number;followers?:number;managerAffinity?:number;cancelSponsor?:boolean};
   freelanceReputationDelta?:number;
   legalCaseStart?:{kind:'CIVIL'|'CRIMINAL';claimSatang:number};
   childSupportId?:string;
@@ -619,7 +665,7 @@ export type GameCommand =
   | { type:'MOVE_PROVINCE'; commandId:string; actorId:string; expectedRevision:number; provinceId:string }
   | { type:'ASSET_TRADE'; commandId:string; actorId:string; expectedRevision:number; action:'BUY'|'SELL'; targetId:string }
   | { type:'MARKET_TRADE'; commandId:string; actorId:string; expectedRevision:number; action:'BUY'|'SELL'; targetId:string;units:number }
-  | { type:'CREATOR_ACTION'; commandId:string; actorId:string; expectedRevision:number; platform:string; action:'CREATE'|'POST'|'SPONSOR'|'REPLY'|'VERIFY'|'DEACTIVATE';topic?:string }
+  | { type:'CREATOR_ACTION'; commandId:string; actorId:string; expectedRevision:number; platform:string; action:'CREATE'|'POST'|'SPONSOR'|'REPLY'|'VERIFY'|'DEACTIVATE'|'ENGAGE'|'FOLLOW'|'INBOX';topic?:string }
   | { type:'LIFE_ACTION'; commandId:string;actorId:string;expectedRevision:number;action:string;targetId?:string }
   | { type:'SOCIAL_ACTION'; commandId:string; actorId:string; expectedRevision:number; action:'MEET'|'BEFRIEND'|'ADOPT'|'DATE'|'MARRY'|'BREAKUP'|'CHILD';targetId?:string }
   | { type:'BANK_TRANSFER'; commandId:string; actorId:string; expectedRevision:number; direction:'DEPOSIT'|'WITHDRAW'; amountSatang:number }

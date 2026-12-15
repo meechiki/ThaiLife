@@ -24,6 +24,7 @@ import {ownsInstrumentFor,takeHomePracticeXp} from '../domain/instrumentPractice
 import {ensureContextPeople,socialEncounter} from '../domain/lifeContext.ts';
 import {maintainAssets} from '../domain/assetCredit.ts';
 import {advanceCreator} from '../domain/creator.ts';
+import {advanceCelebrity,applyCelebrityDelta,celebrityEvent} from '../domain/celebrity.ts';
 import {ASSET_OFFERS,acquireAsset} from '../domain/assetInventory.ts';
 import {advanceAssets} from '../domain/assetInventory.ts';
 import {coreLifeEvent} from './coreEvents.ts';
@@ -200,6 +201,7 @@ export function advanceSingleMonth(
   settleRent(state);
   settleInsurance(state);
   advanceCreator(state);
+  advanceCelebrity(state);
   const sideIncome=settleCareerMonth(state,domainEvents);
   advanceCore(state);
   for(const r of Object.values(state.player.routines??{})){
@@ -609,7 +611,7 @@ export function advanceSingleMonth(
 
   // Step 5: Select & Queue Event (deterministic priority + id sort, seeded selection)
   ensureContextPeople(state);
-  const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??nextCareerMilestone(state,remainingYearTicksAfter)??sportsPathwayEvent(state,remainingYearTicksAfter)??specialOfferEvent(state,undefined,remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??dynamicLifeEvent(state,remainingYearTicksAfter)??clubInvitation(state,remainingYearTicksAfter)??npcFinancialRequest(state,remainingYearTicksAfter)??npcInvitation(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
+  const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??nextCareerMilestone(state,remainingYearTicksAfter)??sportsPathwayEvent(state,remainingYearTicksAfter)??specialOfferEvent(state,undefined,remainingYearTicksAfter)??celebrityEvent(state,remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??dynamicLifeEvent(state,remainingYearTicksAfter)??clubInvitation(state,remainingYearTicksAfter)??npcFinancialRequest(state,remainingYearTicksAfter)??npcInvitation(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
   if(school&&eventPriority(school.eventId)==='JOURNAL'){state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EVENT',title:school.title,detail:school.description+' · บันทึกเหตุการณ์ทั่วไป (ไม่มีผลค่าใช้จ่ายหรือการตัดสินใจอัตโนมัติ)'});}
   else if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
   const eventRoll = nextRng(state.rngStates.event);
@@ -676,6 +678,7 @@ export function eligibleContext(s:GameState,e:EventDefinition){
 export function applyAutomaticEvent(s:GameState,p:PendingEventInstance){
  const eff=p.choices[0].effects;let state=s;
  applyContextEffect(state,eff);
+ if(eff.celebrityDelta)applyCelebrityDelta(state,eff.celebrityDelta);
  if(eff.relationshipChange){const r=state.social.relationships.find(x=>x.alive&&x.personId===eff.relationshipChange!.personId);if(r)r.affinity=Math.max(-100,Math.min(100,r.affinity+eff.relationshipChange.delta));}
  if(eff.cashDeltaSatang)state.finance=recordLedgerTransaction(state.finance,{month:state.simulationMonth,category:'EVENT',amountSatang:eff.cashDeltaSatang,sourceId:p.eventId,description:p.title,txSeq:8800});
  for(const [k,d] of Object.entries(eff.statDeltas??{}))if(d!==undefined)state=applyStatDelta(state,k as PrimaryStatKey|SecondaryStatKey,d);

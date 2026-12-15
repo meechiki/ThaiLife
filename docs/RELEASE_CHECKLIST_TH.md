@@ -7,6 +7,14 @@
 - Preserve existing saves and public repo/Pages setting for current playtest. Do not change visibility.
 ## Current status
 V13 verified deploy. V14 changes: regional property price, used car/motorcycle, housing rent/ownership/family and rental income, club-specific ongoing practice and recorded competition results, favorites. ต้องตรวจ CI และ UI จริง
+
+## V17 Feature Batch A — คนดังและชื่อเสียง (15 ธ.ค. 2569)
+- เพิ่ม Celebrity State แบบ optional เพื่อรองรับเซฟเดิม: ชื่อเสียง ภาพลักษณ์ ความน่าเชื่อถือ กระแสลบ Engagement การหายจากวงการ ผู้จัดการ ข้อเสนอสปอนเซอร์ สัญญา และประวัติเหตุการณ์. Fame เชื่อมอาชีพพิเศษ โซเชียล และธุรกิจโดยไม่วนเพิ่มตัวเองอัตโนมัติ.
+- เมนูชีวิตคนดังใช้งานจริง: ภาพรวม สปอนเซอร์ ต่อรองสัญญา ผู้จัดการ 4 ระดับ กิจกรรมสัมภาษณ์/ชี้แจง/ขอโทษ/การกุศล/พบแฟน และคนในวงการเป็น NPC จริง (แฟนคลับ นักข่าว สปอนเซอร์ เพื่อนร่วมวงการ คู่แข่ง ผู้จัดการ).
+- Social Media เพิ่ม Engagement, ข้อความเข้า, ตอบความคิดเห็น และติดตามบุคคล; โพสต์ไวรัล/กระแสลบส่งผลต่อ Fame และภาพลักษณ์สองทาง. จำกัดสปอนเซอร์ระดับบัญชีไม่ให้รับซ้อนหลายแพลตฟอร์ม.
+- เพิ่มเหตุการณ์คนดัง 100 แบบ 10 หมวด หมวดละ 10 พร้อมเงื่อนไข ทางเลือก ผลลัพธ์ และ cooldown 12–36 เดือน. ใช้ Popup ส่วนกลางและความถี่ 5/10/15/20/25% ตามระดับ Fame.
+- รวม UX ครอบครัวตามลำดับ คู่รัก/คู่สมรส → ลูก → พ่อแม่ → พี่น้อง → สมาชิกอื่น และลบหัวข้อคนรักที่แยกซ้ำ.
+- ผลตรวจ Local จริง: 74 test files / 274 tests ผ่าน, TypeScript typecheck ผ่าน, production build ผ่าน, dependency audit 0 ช่องโหว่, Mobile Browser Smoke ผ่าน Chromium ที่ viewport 360/390/768/1280. ไม่ได้ทดสอบบนโทรศัพท์จริง. JavaScript bundle ยังมีคำเตือนขนาดประมาณ 1.23 MB (gzip 312 KB) และต้องทำ code splitting ใน Batch H.
 ## Outstanding (not complete)
 - Education: TCAS, exams/retakes, program transfer, scholarships, portfolio UI, club and sport progression, independent student NPCs
 - Career: occupation-specific loops, recruiting/interview, qualifications, pension, HR, more roles
