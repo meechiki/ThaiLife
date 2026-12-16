@@ -175,3 +175,8 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 ## Activity navigation and routine selection — 15 ธ.ค. 2569
 - PR #63 merged at 7eab628b4fdf1376bddbc7516e022a0f35be0371; main push Actions 49467760139 completed successfully: https://github.com/meechiki/ThaiLife/actions/runs/49467760139 . Physical device QA pending.
 - Port only routine selection JSX from PR #50 onto current main, retaining consolidated activity groups. Original branch untouched; new candidate requires regression and mobile smoke verification before merge. No save schema changes.
+
+
+## V18 — Student economy and housing follow-up
+- PR #67 merged; seasonal part-time limits, 40–55 THB/hour; main build/deploy succeeded (Actions 49668354792).
+- Housing catalog: add seven local options while preserving existing offer IDs and prices. Regression test added; CI and deployment pending for this change. Prices are fictional game balance, not live market quotes. Lifestyle effects and real-device QA remain open.
