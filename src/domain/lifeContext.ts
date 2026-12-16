@@ -42,6 +42,23 @@ export function workplaceReview(s:GameState){
 export function workplaceReviewChance(s:GameState,chance:number){
  return chance<=0?0:Math.max(.05,Math.min(.95,chance+workplaceReview(s).modifier));
 }
+/** Ordinary team events use a separate seeded stream and never interrupt time. */
+export function workplaceJournal(s:GameState):{title:string;detail:string}|undefined{
+ const key=contextKey(s,false),job=s.player.employment??s.player.govService,m=s.simulationMonth;
+ if(!key||!job||m-(s.eventCooldowns['workplace.team']??-100)<6)return;
+ const contacts=s.social.relationships.filter(r=>r.alive&&r.contextId===key&&r.contextRole==='COWORKER');
+ if(!contacts.length)return;
+ const draw=nextRng(hashSeed(s.seed+':team:'+key+':'+m));
+ if(draw.value>=.15)return;
+ const pick=nextRng(draw.nextState),peer=contacts[Math.floor(pick.value*contacts.length)]!;
+ const positive=peer.affinity>=45&&job.performanceScore>=60;
+ peer.affinity=Math.max(-100,Math.min(100,peer.affinity+(positive?2:-2)));
+ const title=positive?'ร่วมมือกับเพื่อนร่วมงาน':'มีความเห็นต่างในทีม';
+ const detail=positive?'ทำงานร่วมกับ '+peer.name+' ได้ราบรื่น':'มีความเห็นต่างกับ '+peer.name+' ระหว่างทำงาน';
+ s.eventCooldowns['workplace.team']=m;
+ rememberNpc(s,peer,'INTERACTION',detail);
+ return {title,detail};
+}
 export function contextPopularity(s:GameState,school:boolean){if(school)return schoolPopularity(s);const k=contextKey(s,school);const p=s.social.relationships.filter(r=>r.alive&&r.contextId===k&&k);return clampStat(getEffectiveStat(s,'appearance')*.25+getEffectiveStat(s,'communication')*.25+(p.length?p.reduce((n,r)=>n+Math.max(0,r.affinity),0)/p.length:40)*.5);}
 export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boolean;message:string}{
  if(action==='GIFT_ASSET'){
@@ -73,7 +90,7 @@ export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boole
  case 'NURSE':if(!e)return bad('ไม่ได้เรียน');delta('health',3);msg='เข้าห้องพยาบาล';break;
  case 'DROPOUT':if(!e||age<15)return bad('ยังไม่สามารถลาออกจากการศึกษาภาคบังคับ');s.player.education.transcripts.push({programId:e.programId,completedMonth:s.simulationMonth,finalGpa:e.gpa,graduated:false});s.player.education.currentEnrollment=undefined;msg='ลาออกจากสถานศึกษา';break;
  case 'HOURS':{const hours=Number(targetId);if(!j||![32,40,48].includes(hours))return bad('ปรับชั่วโมงงานเอกชนได้เท่านั้น');j.hoursPerWeek=hours;msg='ปรับเวลาทำงาน '+hours+' ชั่วโมงต่อสัปดาห์';break;}
- case 'HR':if(!job||!r||r.contextId!==contextKey(s,false))return bad('ไม่พบเพื่อนร่วมงานปัจจุบัน');bond(-4);delta('stress',-5);msg='ขอคำปรึกษาฝ่ายบุคคลเรื่อง '+r.name;break;
+ case 'HR':if(!job||!r||r.contextId!==contextKey(s,false)||!['BOSS','COWORKER'].includes(r.contextRole??''))return bad('ไม่พบเพื่อนร่วมงานปัจจุบัน');if(r.affinity>=45)return bad('ยังไม่มีความขัดแย้งที่ต้องขอคำปรึกษา');bond(3);delta('stress',-5);msg='ขอคำปรึกษาฝ่ายบุคคลเพื่อแก้ความขัดแย้งกับ '+r.name;break;
  case 'RETIRE':if(age<55||!j)return bad('ยังไม่ถึงวัยเกษียณงานเอกชน');s.player.workHistory.push({title:j.careerId,organization:j.companyName,startedMonth:j.startedMonth,endedMonth:s.simulationMonth,endReason:'RETIRED'});s.player.employment=undefined;msg='เกษียณจากงาน';break;
  case 'CAREER_PRACTICE':if(!job)return bad('ไม่มีงาน');job.performanceScore=clampStat(job.performanceScore+5);delta('stress',3);msg='ฝึกทักษะเฉพาะงานและเพิ่มผลงาน';break;
  case 'ALL_TIME':for(const n of s.social.relationships.filter(n=>n.alive&&isPersonalContact(n))){n.affinity=Math.min(100,n.affinity+2);n.memories.unshift('ใช้เวลาร่วมกัน');}delta('happiness',3);msg='ใช้เวลากับคนใกล้ชิด';break;
