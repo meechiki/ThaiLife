@@ -180,3 +180,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 ## V18 — Student economy and housing follow-up
 - PR #67 merged; seasonal part-time limits, 40–55 THB/hour; main build/deploy succeeded (Actions 49668354792).
 - Housing catalog: add seven local options while preserving existing offer IDs and prices. Regression test added; CI and deployment pending for this change. Prices are fictional game balance, not live market quotes. Lifestyle effects and real-device QA remain open.
+
+## V18 lifestyle effects candidate — 16 ธ.ค. 2569
+- Housing PR #68 main deploy verified: https://github.com/meechiki/ThaiLife/actions/runs/49688484170 .
+- Isolated lifestyle effects from PR #49: gradual reversible effective stats, adult-only effects, self-care mitigation, weekly free time, deterministic journal. Optional save field; existing base stats unchanged. Tests added; CI and physical-device QA pending. Values are game tuning.

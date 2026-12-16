@@ -1,3 +1,4 @@
+import {lifestyleEffect} from './lifestyle.ts';
 import type { GameState, PrimaryStatKey, SecondaryStatKey } from './types.ts';
 
 export function getEffectiveStat(
@@ -5,7 +6,7 @@ export function getEffectiveStat(
   key: PrimaryStatKey | SecondaryStatKey
 ): number {
   const p = state.player.stats.primary[key as PrimaryStatKey];
-  if (p) return clampStat(p.base + p.modifier);
+  if (p) {const raw=clampStat(p.base+p.modifier),adjusted=clampStat(raw+lifestyleEffect(state,key));return key==='health'?raw===0?0:Math.max(1,adjusted):adjusted;}
   const s = state.player.stats.secondary[key as SecondaryStatKey];
   if (s) return clampStat(s.base + s.modifier);
   return 0;
@@ -89,7 +90,7 @@ export function computeSimpleStateHash(state: GameState): string {
     specialSkills:state.player.specialSkills,specialFame:state.player.specialFame,entertainment:state.player.entertainment,specialOffers:state.player.specialOffers,clubExperience:state.player.clubExperience,universityClubExperience:state.player.universityClubExperience,specialNextSigningMonth:state.player.specialNextSigningMonth,
     careerExtras: state.player.careerExtras,
     careerMilestones:state.player.careerMilestones,nationalTeam:state.player.nationalTeam,govGeneralPassed:state.player.govGeneralPassed,govExamStage:state.player.govExamStage,leagueImpact:state.player.leagueImpact,leagueHistory:state.player.leagueHistory,leagueMoves:state.player.leagueMoves,
-    core:state.player.core,routines:state.player.routines,annualActivityCounts:state.player.annualActivityCounts,annualHomePractice:state.player.annualHomePractice,lifestyle:state.player.lifestyle,
+    core:state.player.core,routines:state.player.routines,annualActivityCounts:state.player.annualActivityCounts,annualHomePractice:state.player.annualHomePractice,lifestyle:state.player.lifestyle,lifestyleEffects:state.player.lifestyleEffects,
     govService: state.player.govService,
     pendingEventIds: state.pendingEvents.map((e) => e.eventId),
   });
