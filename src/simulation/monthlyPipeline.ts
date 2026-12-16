@@ -1,3 +1,4 @@
+import {advanceLifestyle,lifestyleJournal} from '../domain/lifestyle.ts';
 import {settleLeagueWorld} from '../domain/sportsLeagues.ts';
 import {advanceNpcSocialNetwork,recordNpcTransitions} from '../domain/npcSociety.ts';
 import {eventPriority} from '../domain/eventPacing.ts';
@@ -547,6 +548,8 @@ export function advanceSingleMonth(
     }
   }
 
+  advanceLifestyle(state);
+  lifestyleJournal(state);
   // Step 4d: Health, Fatigue recovery, Conditions & Mortality check
   state.player.health.fatigue = Math.max(0, state.player.health.fatigue - (scheduleLoad(state).overload>0?8:25));
   state.player.stats.primary.energy.base = 100;
