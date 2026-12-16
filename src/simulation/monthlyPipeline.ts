@@ -22,7 +22,7 @@ import {settleRent} from '../domain/housing.ts';
 import {monthlyLivingCosts} from '../domain/livingCosts.ts';
 import {routineMonthlyCost,routineMinutes,careRoutine} from '../domain/economyBalance.ts';
 import {ownsInstrumentFor,takeHomePracticeXp} from '../domain/instrumentPractice.ts';
-import {ensureContextPeople,socialEncounter} from '../domain/lifeContext.ts';
+import {ensureContextPeople,socialEncounter,workplaceReviewChance} from '../domain/lifeContext.ts';
 import {maintainAssets} from '../domain/assetCredit.ts';
 import {advanceCreator} from '../domain/creator.ts';
 import {advanceCelebrity,applyCelebrityDelta,celebrityEvent} from '../domain/celebrity.ts';
@@ -362,7 +362,7 @@ export function advanceSingleMonth(
       const meetsFit = nextRank.minFitness === undefined || fitness >= nextRank.minFitness;
       if (meetsTime && meetsPerf && meetsFit && ageYears < 60) {
         const review=nextRng(state.rngStates.npc);state.rngStates.npc=review.nextState;
-        if(review.value < Math.min(.95,.25+(gov.performanceScore-nextRank.minPerformance)*.025)) {
+        if(review.value < workplaceReviewChance(state,Math.min(.95,.25+(gov.performanceScore-nextRank.minPerformance)*.025))) {
         const oldRank=gov.rankName,oldPay=gov.baseSalarySatang+gov.positionAllowanceSatang;
         gov.rankIndex += 1;
         gov.rankId = nextRank.id;
@@ -432,7 +432,7 @@ export function advanceSingleMonth(
       const expMonths = nextMonth - emp.startedMonth+(emp.priorExperienceMonths??0);
       if (nextLvl && expMonths >= nextLvl.minExperienceMonths && skillLvl >= nextLvl.minSkillLevel && emp.performanceScore >= 70 && (!nextLvl.requiredDegreeId||state.player.education.completedDegreeIds.includes(nextLvl.requiredDegreeId))) {
         const review=nextRng(state.rngStates.npc);state.rngStates.npc=review.nextState;
-        if(review.value < Math.min(.95,.25+(emp.performanceScore-70)*.025)) {
+        if(review.value < workplaceReviewChance(state,Math.min(.95,.25+(emp.performanceScore-70)*.025))) {
         const oldTitle=career.levels[emp.levelIndex].title,oldPay=emp.monthlySalarySatang;
         emp.levelIndex += 1;
         emp.monthlySalarySatang = firmSalary(state,nextLvl.monthlySalarySatang,emp.employerId);

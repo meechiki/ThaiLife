@@ -1,3 +1,4 @@
+import {workplaceReview} from '../../domain/lifeContext.ts';
 import {canRequestRaise} from '../../domain/jobMarket.ts';
 import {isAcquaintance} from '../../domain/friendship.ts';
 import {RelationshipsPanel} from './RelationshipsPanel.tsx';
@@ -32,6 +33,7 @@ function ActiveCareer({props}:{props:Props}){
  useEffect(()=>{if(confirmAction)dialog.current?.showModal()},[confirmAction]);
  const locked=busy||state.phase!=='ACTIVE',leave=paidLeave(state),used=(a:string)=>p.careerExtras?.workActionsMonth===state.simulationMonth&&!!p.careerExtras?.workActions?.includes(a);
  const def=PRIVATE_CAREERS.find(c=>c.id===emp?.careerId),title=gov?gov.rankName+' · '+gov.positionTitle:def?.levels[emp?.levelIndex??0]?.title??'งานประจำ',organization=gov?.agencyName??emp?.companyName??'',salary=gov?gov.baseSalarySatang+gov.positionAllowanceSatang:emp?.monthlySalarySatang??0;
+ const review=workplaceReview(state);
  const canStudy=careerVisible(state,'education'),studying=!!p.education.currentEnrollment,education=<EducationShortcut props={props} onClick={()=>setView('education')}/>;
  const open=(id:string)=>()=>setView(id);
  if(!job)return null;
@@ -50,8 +52,8 @@ function ActiveCareer({props}:{props:Props}){
  <section className="pixel-card p-2 space-y-1"><h3 className="font-bold px-2 py-1">กิจกรรมอาชีพ</h3>
  <Row icon="💼" title={gov?'ตั้งใจปฏิบัติงาน':'ตั้งใจทำงาน'} detail={used('WORK_HARD')?'ทำแล้วเดือนนี้':'เพิ่มผลงาน · เดือนละครั้ง'} disabled={locked||used('WORK_HARD')} onClick={()=>onCareerAction('WORK_HARD')} action/>
  <Row icon="💪" title={workPractice(state)?.label??'พัฒนาทักษะ'} detail="เพิ่มทักษะและผลงาน" disabled={locked||state.triggeredUniqueEvents.includes('job-practice:'+state.simulationMonth)} onClick={()=>onLife('CAREER_PRACTICE')} action/>
- <Row icon="👥" title={gov?'เพื่อนร่วมหน่วย':'เพื่อนร่วมงาน'} detail="รายชื่อและความสัมพันธ์" onClick={open('people')}/>
- <Row icon="👤" title={gov?'ผู้บังคับบัญชา':'หัวหน้างาน'} onClick={open('staff')}/>
+ <Row icon="👥" title={gov?'เพื่อนร่วมหน่วย':'เพื่อนร่วมงาน'} detail={review.peerCount?'ความสัมพันธ์เฉลี่ย '+Math.round(review.peerAffinity)+'/100':'รายชื่อและความสัมพันธ์'} onClick={open('people')}/>
+ <Row icon="👤" title={gov?'ผู้บังคับบัญชา':'หัวหน้างาน'} detail={review.bossCount?'ความสัมพันธ์ '+Math.round(review.bossAffinity)+'/100 · มีผลต่อการประเมิน':'รายชื่อและความสัมพันธ์'} onClick={open('staff')}/>
  <Row icon="🛏️" title="ลาพักผ่อน" detail={'เหลือ '+leave.remaining+' วัน'+(used('REST')?' · ใช้แล้วเดือนนี้':'')} disabled={locked||leave.remaining<2||used('REST')} onClick={()=>setConfirmAction('REST')}/>
  {emp&&<Row icon="💰" title="ขอขึ้นเงินเดือน" detail={canRequestRaise(state)?'เจรจาค่าตอบแทน · ปีละครั้ง':'ทำงานครบปีและเว้น 12 เดือนหลังประเมินครั้งก่อน'} disabled={locked||!canRequestRaise(state)} onClick={()=>setConfirmAction('ASK_RAISE')}/>}
  <Row icon="📈" title={gov?'เลื่อนยศ / เลื่อนระดับ':'ความก้าวหน้า'} detail="ดูเกณฑ์เลื่อนตำแหน่ง" onClick={open('promotion')}/>

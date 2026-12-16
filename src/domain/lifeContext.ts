@@ -28,6 +28,20 @@ export function ensureContextPeople(s:GameState){
  for(let i=0;i<5;i++){const role=school?(i===4?'TEACHER':'CLASSMATE'):(i===4?'BOSS':'COWORKER');s.social.relationships.push(makePerson(s,k+':'+i,role,k,i===4?Math.max(300,age+120):Math.max(school?0:216,age+i*3)));}
  }
 }
+/** Current living workplace contacts only; neutral for legacy saves without contacts. */
+export function workplaceReview(s:GameState){
+ const key=contextKey(s,false);
+ const contacts=key?s.social.relationships.filter(r=>r.alive&&r.contextId===key):[];
+ const boss=contacts.filter(r=>r.contextRole==='BOSS'),peers=contacts.filter(r=>r.contextRole==='COWORKER');
+ const average=(list:RelationshipEdge[])=>list.length?list.reduce((sum,r)=>sum+r.affinity,0)/list.length:45;
+ const bossAffinity=average(boss),peerAffinity=average(peers);
+ const modifier=Math.max(-.10,Math.min(.10,(bossAffinity-45)*.0015+(peerAffinity-45)*.0005));
+ return {bossAffinity,peerAffinity,modifier,bossCount:boss.length,peerCount:peers.length};
+}
+/** Relationships influence discretionary reviews, never bypass eligibility. */
+export function workplaceReviewChance(s:GameState,chance:number){
+ return chance<=0?0:Math.max(.05,Math.min(.95,chance+workplaceReview(s).modifier));
+}
 export function contextPopularity(s:GameState,school:boolean){if(school)return schoolPopularity(s);const k=contextKey(s,school);const p=s.social.relationships.filter(r=>r.alive&&r.contextId===k&&k);return clampStat(getEffectiveStat(s,'appearance')*.25+getEffectiveStat(s,'communication')*.25+(p.length?p.reduce((n,r)=>n+Math.max(0,r.affinity),0)/p.length:40)*.5);}
 export function lifeAction(s:GameState,action:string,targetId?:string):{ok:boolean;message:string}{
  if(action==='GIFT_ASSET'){
