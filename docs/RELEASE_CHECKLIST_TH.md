@@ -184,3 +184,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 ## V18 lifestyle effects candidate — 16 ธ.ค. 2569
 - Housing PR #68 main deploy verified: https://github.com/meechiki/ThaiLife/actions/runs/49688484170 .
 - Isolated lifestyle effects from PR #49: gradual reversible effective stats, adult-only effects, self-care mitigation, weekly free time, deterministic journal. Optional save field; existing base stats unchanged. Tests added; CI and physical-device QA pending. Values are game tuning.
+
+## Backlog 4 — salary negotiation (16 ธ.ค. 2569)
+- ปรับโอกาสเจรจาตามผลงานและอายุงาน คงเพดานเงินเดือนและ cooldown เดิม; UI ปิดปุ่มเมื่อยังไม่ถึงเวลาและแจ้งเกณฑ์. เพิ่ม regression test สูตรผลตอบแทนและเพดาน. ไม่เปลี่ยน schema หรือเงินย้อนหลัง. รอ CI/typecheck/build/browser smoke; ยังไม่ทดสอบมือถือจริง และยังไม่ปิด backlog 4 จนตรวจผล.

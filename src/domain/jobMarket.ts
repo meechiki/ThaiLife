@@ -15,3 +15,11 @@ export function jobListings(s:GameState,c:CareerDefinition){const n=localOpening
 /** Salary band ceiling; existing cash and signed special contracts are never rewritten. */
 export function salaryCeiling(s:GameState,c:CareerDefinition,level:number,employerId?:string){return Math.round(firmSalary(s,c.levels[level]?.monthlySalarySatang??c.levels[0].monthlySalarySatang,employerId)*1.35/100)*100;}
 export function canRequestRaise(s:GameState){const e=s.player.employment;return !!e&&!e.specialContract&&s.simulationMonth-e.startedMonth>=12&&(e.lastRaiseMonth===undefined||s.simulationMonth-e.lastRaiseMonth>=12);}
+
+/** Game tuning: negotiation rewards performance and tenure, not repeated clicks. */
+export function raiseOffer(performance:number,tenureMonths:number,currentPay:number,cap:number){
+ const rate=performance>=90?.06:performance>=80?.04:performance>=70?.02:0;
+ const proposedPay=Math.max(currentPay,Math.min(cap,Math.round(currentPay*(1+rate)/100)*100));
+ const chance=proposedPay>currentPay?Math.min(.85,.35+(performance-70)*.012+Math.min(36,Math.max(0,tenureMonths-12))*.005):0;
+ return {proposedPay,chance};
+}

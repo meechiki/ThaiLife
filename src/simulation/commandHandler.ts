@@ -1,7 +1,7 @@
 import {joinSchoolClub} from '../domain/clubs.ts';
 import {commandAgeAllowed,commandAgeRange} from '../domain/ageGates.ts';
 import {chooseEmployer,employerName,employerStatus} from '../domain/macroEconomy.ts';
-import {jobListings,firmSalary,careerExperience,levelEligible,isStateCareer,salaryCeiling,canRequestRaise} from '../domain/jobMarket.ts';
+import {jobListings,firmSalary,careerExperience,levelEligible,isStateCareer,salaryCeiling,canRequestRaise,raiseOffer} from '../domain/jobMarket.ts';
 import {governmentRecruitmentAction,recruitmentReady,recruitmentRoute} from '../domain/govRecruitment.ts';
 import {lendToNpc,giveNpcBirthdayGift,rememberNpc} from '../domain/dynamicLife.ts';
 import {receiveNpcAid} from '../domain/npcFinance.ts';
@@ -863,7 +863,7 @@ function handleCareerAction(current:GameState,cmd:Extract<GameCommand,{type:'CAR
    (e.workActions??=[]).push(cmd.action);
    if(cmd.action==='WORK_HARD'){job.performanceScore=Math.min(100,job.performanceScore+8);message='ตั้งใจทำงาน ผลงานดีขึ้น';}
    else if(cmd.action==='REST'){const leave=paidLeave(state);e.paidLeave={year:leave.year,daysUsed:leave.used+2};state.player.stats.primary.stress.base=Math.max(0,state.player.stats.primary.stress.base-12);state.player.health.fatigue=Math.max(0,state.player.health.fatigue-15);message='ลาพักผ่อน 2 วัน';}
-   else{const emp=state.player.employment!;emp.lastRaiseMonth=state.simulationMonth;const def=PRIVATE_CAREERS.find(c=>c.id===emp.careerId);const r=nextRng(state.rngStates.npc);state.rngStates.npc=r.nextState;const cap=def?salaryCeiling(state,def,emp.levelIndex,emp.employerId):emp.monthlySalarySatang;if(emp.performanceScore>=70&&r.value<.5&&emp.monthlySalarySatang<cap){const rate=emp.performanceScore>=90?.06:emp.performanceScore>=80?.04:.02;emp.monthlySalarySatang=Math.min(cap,Math.round(emp.monthlySalarySatang*(1+rate)/100)*100);message='ได้รับการปรับเงินเดือน';}else message='ยังไม่ได้รับการปรับเงินเดือน';}
+   else{const emp=state.player.employment!;emp.lastRaiseMonth=state.simulationMonth;const def=PRIVATE_CAREERS.find(c=>c.id===emp.careerId);const r=nextRng(state.rngStates.npc);state.rngStates.npc=r.nextState;const cap=def?salaryCeiling(state,def,emp.levelIndex,emp.employerId):emp.monthlySalarySatang;const offer=raiseOffer(emp.performanceScore,state.simulationMonth-emp.startedMonth,emp.monthlySalarySatang,cap);if(r.value<offer.chance){const old=emp.monthlySalarySatang;emp.monthlySalarySatang=offer.proposedPay;message='ได้รับการปรับเงินเดือนจาก '+formatThb(old)+' เป็น '+formatThb(offer.proposedPay);}else message=offer.chance===0?'ยังไม่ได้รับการปรับเงินเดือน: ผลงานไม่ถึงเกณฑ์หรือถึงเพดานเงินเดือน':'บริษัทปฏิเสธการขอขึ้นเงินเดือน';}
    break;
   }
  }
