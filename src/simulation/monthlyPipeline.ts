@@ -22,7 +22,7 @@ import {settleRent} from '../domain/housing.ts';
 import {monthlyLivingCosts} from '../domain/livingCosts.ts';
 import {routineMonthlyCost,routineMinutes,careRoutine} from '../domain/economyBalance.ts';
 import {ownsInstrumentFor,takeHomePracticeXp} from '../domain/instrumentPractice.ts';
-import {ensureContextPeople,socialEncounter,workplaceReviewChance} from '../domain/lifeContext.ts';
+import {ensureContextPeople,socialEncounter,workplaceReviewChance,workplaceJournal} from '../domain/lifeContext.ts';
 import {maintainAssets} from '../domain/assetCredit.ts';
 import {advanceCreator} from '../domain/creator.ts';
 import {advanceCelebrity,applyCelebrityDelta,celebrityEvent} from '../domain/celebrity.ts';
@@ -614,6 +614,8 @@ export function advanceSingleMonth(
 
   // Step 5: Select & Queue Event (deterministic priority + id sort, seeded selection)
   ensureContextPeople(state);
+  const teamJournal=confined(state)?undefined:workplaceJournal(state);
+  if(teamJournal)state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'CAREER',...teamJournal});
   const school = confined(state)?undefined:schoolMilestone(state, remainingYearTicksAfter)??nextCareerMilestone(state,remainingYearTicksAfter)??sportsPathwayEvent(state,remainingYearTicksAfter)??specialOfferEvent(state,undefined,remainingYearTicksAfter)??celebrityEvent(state,remainingYearTicksAfter)??coreLifeEvent(state,remainingYearTicksAfter)??drivingMilestone(state,remainingYearTicksAfter)??dynamicLifeEvent(state,remainingYearTicksAfter)??clubInvitation(state,remainingYearTicksAfter)??npcFinancialRequest(state,remainingYearTicksAfter)??npcInvitation(state,remainingYearTicksAfter)??socialEncounter(state,remainingYearTicksAfter);
   if(school&&eventPriority(school.eventId)==='JOURNAL'){state.timeline=appendTimeline(state.timeline,{month:nextMonth,ageYears,type:'EVENT',title:school.title,detail:school.description+' · บันทึกเหตุการณ์ทั่วไป (ไม่มีผลค่าใช้จ่ายหรือการตัดสินใจอัตโนมัติ)'});}
   else if (school) { state.pendingEvents = [school]; state.phase = 'AWAITING_EVENT'; }
