@@ -2,7 +2,7 @@ import {describe,it,expect} from 'vitest';
 import {createNewHardcoreLife} from '../src/domain/characterGen.ts';
 import {THAI_PROVINCES} from '../src/content/provinces.ts';
 import {advanceLifestyle,lifestyleJournal,lifestyleTarget,lifestylePersonalHours,LIFESTYLE_BALANCE} from '../src/domain/lifestyle.ts';
-import {getEffectiveStat,verifyStateInvariants} from '../src/domain/invariants.ts';
+import {getEffectiveStat} from '../src/domain/invariants.ts';
 import {scheduleLoad} from '../src/domain/careerLoad.ts';
 const make=(age=20)=>{const s=createNewHardcoreLife({seed:'lifestyle-regression',provinces:THAI_PROVINCES});s.simulationMonth=s.player.birthMonth+age*12;for(const k of ['health','happiness','appearance'] as const){s.player.stats.primary[k].base=80;s.player.stats.primary[k].modifier=0;}return s;};
 describe('lifestyle and student economy V2',()=>{
