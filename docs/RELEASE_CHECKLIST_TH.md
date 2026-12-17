@@ -205,3 +205,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 7 — personal league selection records candidate (18 ธ.ค. 2569)
 - PR #74 main deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50081472175 . เพิ่มบันทึกตัวจริง/สำรอง/บาดเจ็บตามรอบลีกจริงแบบ optional ไม่สร้างสถิติย้อนหลัง ไม่เพิ่ม RNG; แสดงในหน้าสถิติ. สำรองหมายถึงได้รับเลือก ไม่ใช่ยืนยันลงสนาม. เพิ่ม regression ป้องกันนับซ้ำและนอกฤดูกาล. ยังไม่รวมตำแหน่งเฉพาะกีฬา ประตู/แต้ม/แอสซิสต์ หรือกีฬาเดี่ยว; รอ CI และมือถือจริง.
+
+## Backlog 7 — league settlement regression candidate (18 ธ.ค. 2569)
+- แก้การ settle รอบเดิมซ้ำที่เคยเขียน leagueImpact ทับแม้บันทึกตัวจริง/สำรองแล้ว; ยึดผลครั้งแรกและเพิ่ม regression assertion. ไม่เปลี่ยน schema หรือแก้เซฟย้อนหลัง. รอ CI และ deploy; ยังไม่ปิดข้อ 7.
