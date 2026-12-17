@@ -1,6 +1,6 @@
 import {useState} from 'react';
 import {jobListings,isStateCareer,firmSalary,careerExperience} from '../../domain/jobMarket.ts';
-import {recruitmentRoute,routeLabel,writtenPassed,recruitmentReady} from '../../domain/govRecruitment.ts';
+import {recruitmentRoute,routeLabel,writtenPassed,recruitmentReady,promotionExamStatus} from '../../domain/govRecruitment.ts';
 import {localSalary,provinceEconomy} from '../../domain/economyBalance.ts';
 import {EDUCATION_PROGRAMS} from '../../content/education.ts';
 import { sortCareers,careerMatchesStudy } from '../../domain/careerRecommendations.ts';
@@ -38,6 +38,7 @@ export function CareerPanel({ state, section, busy=false, hideResign=false,onLif
 
   const activeRankTree=govService?govRankTree(govService):undefined;
   const openExams=openGovernmentExams(state);
+  const promotionExam=promotionExamStatus(state);
   const nextRank=govService?activeRankTree?.[govService.rankIndex+1]:undefined;
   const career=PRIVATE_CAREERS.find(c=>c.id===employment?.careerId),nextLevel=employment&&!employment.specialContract?career?.levels[employment.levelIndex+1]:undefined;
   return (
@@ -107,6 +108,7 @@ export function CareerPanel({ state, section, busy=false, hideResign=false,onLif
           <p className="text-sm text-[var(--text-muted)]">ยังไม่ได้ทำงานประจำ (ต้องอายุ 18 ปีขึ้นไปจึงจะสมัครงานได้)</p>
         )}
         {govService&&nextRank&&<PromotionProgress title={nextRank.nameTh} salary={nextRank.baseSalarySatang+nextRank.allowanceSatang} requirements={[{label:'ระยะเวลาครองยศ',value:govService.monthsInRank,target:nextRank.minMonthsInRank,unit:'เดือน'},{label:'ผลงาน',value:govService.performanceScore,target:nextRank.minPerformance,unit:'คะแนน'},...(nextRank.minFitness===undefined?[]:[{label:'สมรรถภาพ',value:fitness,target:nextRank.minFitness,unit:'คะแนน'}])]}/>}
+        {govService&&nextRank&&onLife&&<div className="pixel-card p-3"><strong>สอบเลื่อนยศ/ระดับภายใน</strong><p className="text-xs">ทางเลือกเพิ่มเติมจากการประเมินตามปกติ · สอบได้ปีละครั้งต่อระดับ · ผ่าน 65 คะแนน</p><button className="pixel-btn" disabled={busy||!promotionExam.ready} onClick={()=>onLife('GOV_PROMOTION')}>สอบเลื่อนระดับ</button>{!promotionExam.ready&&<p className="text-xs">{promotionExam.reason}</p>}</div>}
         {employment&&career&&!employment.specialContract&&<details className="pixel-card p-2"><summary>เส้นทางเลื่อนตำแหน่งทั้งหมด</summary>{career.levels.map((l,i)=><p className="text-sm" key={i}>{i===employment.levelIndex?'▶ ':''}{l.title} · {formatThb(localSalary(state,l.monthlySalarySatang))} · อายุงาน {l.minExperienceMonths} เดือน</p>)}</details>}{employment&&career&&nextLevel&&<PromotionProgress title={nextLevel.title} salary={firmSalary(state,nextLevel.monthlySalarySatang,employment.employerId)} requirements={[{label:'อายุงาน',value:careerExperience(state,career),target:nextLevel.minExperienceMonths,unit:'เดือน'},{label:'ทักษะเฉพาะทาง',value:state.player.skills[career.primarySkillId]?.level??0,target:nextLevel.minSkillLevel,unit:'ระดับ'},{label:'ผลงาน',value:employment.performanceScore,target:70,unit:'คะแนน'}]}/>}
         {((govService&&activeRankTree&&!nextRank)||(employment&&!employment.specialContract&&career&&!nextLevel))&&<p className="text-sm font-bold">ถึงระดับสูงสุดของสายงานปัจจุบันแล้ว</p>}
       </section>}
