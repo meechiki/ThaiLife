@@ -13,3 +13,22 @@ describe('internal officer exam',()=>{
  it('rejects civil service and insufficient qualifications without consuming an attempt',()=>{const s=fixture();expect(officerExamStatus(s).ready).toBe(false);const g=s.player.govService!;g.branch='MILITARY';g.track='NON_COMMISSIONED';g.rankTreeId='tree.army_nco';g.totalServiceMonths=0;const before=s.triggeredUniqueEvents.length;expect(governmentRecruitmentAction(s,'GOV_OFFICER_EXAM').ok).toBe(false);expect(s.triggeredUniqueEvents.length).toBe(before);});
  it('selects the correct officer ladder for each service',()=>{for(const [nco,officer] of [['army','army'],['navy','navy'],['air','air'],['police','police']]){const s=fixture(),g=s.player.govService!;g.branch=nco==='police'?'POLICE':'MILITARY';g.track='NON_COMMISSIONED';g.rankTreeId='tree.'+nco+'_nco';expect(officerExamStatus(s).treeId).toBe('tree.'+officer+'_officer');}});
 });
+
+describe('officer exam outcomes',()=>{
+ it('promotes qualified candidates in every service without losing tenure or base pay',()=>{
+  for(const service of ['army','navy','air','police']){
+   const s=fixture(),g=s.player.govService!;
+   g.branch=service==='police'?'POLICE':'MILITARY';g.track='NON_COMMISSIONED';g.rankTreeId='tree.'+service+'_nco';
+   s.player.education.completedDegreeIds.push('edu.bachelor_gov');
+   for(const stat of [...Object.values(s.player.stats.primary),...Object.values(s.player.stats.secondary)]){stat.base=100;stat.modifier=0;}
+   const joined=g.joinedMonth, salary=g.baseSalarySatang,status=officerExamStatus(s);
+   expect(status.ready,status.reason).toBe(true);
+   expect(governmentRecruitmentAction(s,'GOV_OFFICER_EXAM').ok).toBe(true);
+   expect(g.track).toBe('COMMISSIONED');expect(g.rankTreeId).toBe(status.treeId);expect(g.rankId).toBe(status.next!.id);
+   expect(g.joinedMonth).toBe(joined);expect(g.totalServiceMonths).toBe(48);expect(g.monthsInRank).toBe(0);
+   expect(g.baseSalarySatang).toBeGreaterThanOrEqual(salary);
+   expect(s.triggeredUniqueEvents).toContain(status.marker);
+   expect(governmentRecruitmentAction(s,'GOV_OFFICER_EXAM').ok).toBe(false);
+  }
+ });
+});
