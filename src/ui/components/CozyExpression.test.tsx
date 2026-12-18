@@ -23,6 +23,14 @@ describe('portrait expression layers',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} intelligence={NaN}/>)).not.toContain('data-expression="confusion"');
  expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false} intelligence={0}/>)).not.toContain('data-expression="confusion"');
  });
+ it('distinguishes severe health tiers without changing skin identity',()=>{
+ const render=(health:number)=>renderToStaticMarkup(<CozyCharacter {...base} health={health}/>);
+ expect(render(25)).not.toContain('data-expression="frailty"');
+ expect(render(24)).toContain('data-expression="frailty"');
+ expect(render(10)).not.toContain('data-expression="weakness"');
+ expect(render(9)).toContain('data-expression="weakness"');
+ expect(render(9)).toContain(base.skin);
+ });
  it('suppresses active expression overlays for deceased characters',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false} happiness={10} health={10} skinHealth={10}/>)).not.toContain('data-expression=');
  });
