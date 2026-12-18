@@ -41,6 +41,13 @@ describe('portrait expression layers',()=>{
  expect(render(79)).not.toContain('data-expression="joy"');
  expect(render(80)).toContain('data-expression="joy"');
  });
+ it('furrows brows only below neutral happiness for living characters',()=>{
+ const render=(happiness:number,alive=true)=>renderToStaticMarkup(<CozyCharacter {...base} happiness={happiness} alive={alive}/>);
+ expect(render(49)).toContain('data-expression="furrow"');
+ expect(render(24)).toContain('data-expression="furrow"');
+ expect(render(50)).not.toContain('data-expression="furrow"');
+ expect(render(0,false)).not.toContain('data-expression="furrow"');
+ });
  it('paints tears above frailty and age shading',()=>{
  const markup=renderToStaticMarkup(<CozyCharacter {...base} age={70} happiness={24} health={9}/>);
  expect(markup.indexOf('data-expression="tear"')).toBeGreaterThan(markup.indexOf('data-expression="frailty"'));

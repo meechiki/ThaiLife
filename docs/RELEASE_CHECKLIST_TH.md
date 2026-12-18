@@ -241,3 +241,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 21 — blink animation candidate (19 Dec 2569)
 - Tear layering CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50366881984 . Add intermittent CSS blink for living portraits, suppress during severe weakness and reduced motion; regression covers guards. No engine/save changes. Pending CI and visual QA; approved raster assets and physical-device testing remain open.
+
+## Backlog 21 — distinct frown and brows (19 Dec 2569)
+- Blink CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50377707377 . Distinguish frown mouth from sadness and add furrowed brows below 50 happiness; neutral/deceased guards tested. Prototype only; no engine/save changes. New CI and visual QA pending; approved raster assets and physical-device QA remain open.
