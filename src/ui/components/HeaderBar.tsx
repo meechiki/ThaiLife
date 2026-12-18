@@ -19,10 +19,10 @@ export function HeaderBar({state,saveStatus,onOpenSettings,onStat}:HeaderBarProp
  const prefix=age<15?(p.identity.gender==='MALE'?'เด็กชาย':p.identity.gender==='FEMALE'?'เด็กหญิง':''):(p.identity.gender==='MALE'?'นาย':p.identity.gender==='FEMALE'?'นางสาว':'');
  const money=new Intl.NumberFormat('en-US',{maximumFractionDigits:2}).format(state.finance.cashSatang/100);
  return <header className="game-header life-header">
- <div className="life-identity">
-  <button className="life-avatar" onClick={onOpenSettings} title={'ตั้งค่า · '+saveStatus} aria-label="ตั้งค่าและจัดการเซฟ"><PixelSprite state={state} size={64}/><span className="avatar-gear" aria-hidden="true">⚙</span></button>
-  <div className="life-person"><h1>{prefix} {p.identity.firstName} {p.identity.lastName}</h1><p>อาศัยอยู่ที่ {province.nameTh}</p><p>อาชีพ : {status}</p></div>
-  <div className="life-balance"><strong>฿{money}</strong><span>{age} ปี{(state.simulationMonth-p.birthMonth)%12>0?' '+((state.simulationMonth-p.birthMonth)%12)+' เดือน':''}</span></div>
+ <div className="life-identity" style={{display:'grid',gridTemplateColumns:'minmax(84px, 30%) minmax(0, 1fr) auto',alignItems:'center',gap:10}}>
+  <div style={{width:'100%',aspectRatio:'1 / 1',overflow:'hidden',borderRadius:10,background:'#172039',display:'flex',alignItems:'center',justifyContent:'center'}}><PixelSprite state={state} size={128} full={false}/></div>
+  <div className="life-person" style={{minWidth:0,display:'flex',flexDirection:'column',gap:3}}><h1 style={{whiteSpace:'normal',overflowWrap:'anywhere'}}>{prefix} {p.identity.firstName} {p.identity.lastName}</h1><p>{age} ปี{(state.simulationMonth-p.birthMonth)%12>0?' '+((state.simulationMonth-p.birthMonth)%12)+' เดือน':''}</p><p style={{whiteSpace:'normal'}}>อาศัยอยู่ที่ {province.nameTh}</p><p style={{whiteSpace:'normal'}}>อาชีพ : {status}</p><strong style={{color:'#ffda85',fontSize:'clamp(16px, 5vw, 25px)',overflowWrap:'anywhere'}}>฿{money}</strong></div>
+  <button type="button" onClick={onOpenSettings} title={'ตั้งค่า · '+saveStatus} aria-label="ตั้งค่าและจัดการเซฟ" style={{background:'transparent',border:0,color:'#fff3df',fontSize:22,minWidth:32,minHeight:44}}>⚙</button>
  </div>
  <div className="life-stats">
   <Meter onClick={()=>onStat?.('happiness')} kind="happy" label="ความสุข" value={getEffectiveStat(state,'happiness')}/>
