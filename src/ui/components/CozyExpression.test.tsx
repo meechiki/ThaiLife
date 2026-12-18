@@ -61,6 +61,14 @@ describe('portrait expression layers',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} health={9}/>)).not.toContain('data-animation="blink"');
  expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false}/>)).not.toContain('data-animation="blink"');
  });
+ it('uses a distinct infant swaddle in both portrait modes',()=>{
+ for(const full of [false,true]){
+ const infant=renderToStaticMarkup(<CozyCharacter {...base} age={0} full={full}/>);
+ expect(infant).toContain('data-body="infant"');
+ expect(infant).not.toMatch(/height="-/);
+ expect(renderToStaticMarkup(<CozyCharacter {...base} age={3} full={full}/>)).not.toContain('data-body="infant"');
+ }
+ });
  it('suppresses active expression overlays for deceased characters',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false} happiness={10} health={10} skinHealth={10}/>)).not.toContain('data-expression=');
  });

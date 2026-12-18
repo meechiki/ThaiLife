@@ -244,3 +244,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 21 — distinct frown and brows (19 Dec 2569)
 - Blink CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50377707377 . Distinguish frown mouth from sadness and add furrowed brows below 50 happiness; neutral/deceased guards tested. Prototype only; no engine/save changes. New CI and visual QA pending; approved raster assets and physical-device QA remain open.
+
+## Backlog 21 — infant silhouette candidate (19 Dec 2569)
+- Frown/brows CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50386543801 . Separate infant swaddle from adult torso geometry in shared portrait renderer; regression covers age boundary and both views. Prototype only; new CI, reference raster assets and physical-device QA pending. No engine/save changes.
