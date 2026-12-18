@@ -41,6 +41,12 @@ describe('portrait expression layers',()=>{
  expect(render(79)).not.toContain('data-expression="joy"');
  expect(render(80)).toContain('data-expression="joy"');
  });
+ it('paints tears above frailty and age shading',()=>{
+ const markup=renderToStaticMarkup(<CozyCharacter {...base} age={70} happiness={24} health={9}/>);
+ expect(markup.indexOf('data-expression="tear"')).toBeGreaterThan(markup.indexOf('data-expression="frailty"'));
+ expect(markup).toContain('data-expression="tear"');
+ expect(renderToStaticMarkup(<CozyCharacter {...base} happiness={25}/>)).not.toContain('data-expression="tear"');
+ });
  it('suppresses active expression overlays for deceased characters',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false} happiness={10} health={10} skinHealth={10}/>)).not.toContain('data-expression=');
  });
