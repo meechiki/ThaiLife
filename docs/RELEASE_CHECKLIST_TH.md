@@ -223,3 +223,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 ## Backlog 20–21 — character portrait and hairstyle candidate (18 ธ.ค. 2569)
 - PR #80: shared procedural portrait shading, 12 selectable hairstyles (10 approved plus two legacy), deterministic NPC hairstyles. Existing save fields retained. Distinguish high bun and tied-back silhouette; regression tests cover validation and distinct rendered markup. Prior head 0979e9c passed tests/typecheck/build/mobile browser smoke: https://github.com/meechiki/ThaiLife/actions/runs/50298827214 . Latest test commit requires fresh CI before merge.
 - Not the exact reference raster art; eye customization, three-step creator, bust portrait main header, visual QA and physical-device testing remain open. Do not mark backlog 20–21 complete.
+
+## Backlog 21 — expression prototype (18 Dec 2569)
+- PR #80: shared renderer adds happiness mouth variants, low-health under-eye shading and skin-specific blemishes; player uses live primary stats and skin score. NPC missing data stays neutral. Three rendering regression tests added; no save schema or engine changes. Pending CI. Existing procedural SVG is a prototype only, not approved raster assets; intelligence, motion, detailed age/face variants and actual mobile QA remain open.
