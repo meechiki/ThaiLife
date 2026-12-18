@@ -238,3 +238,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 21 — tear layering regression (19 Dec 2569)
 - Happiness tiers CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50355442172 . Paint tears after frailty and age shading so combined sadness and poor health remain visible; regression checks render order and threshold. No engine/save changes. New CI pending; raster assets and physical-device QA remain open.
+
+## Backlog 21 — blink animation candidate (19 Dec 2569)
+- Tear layering CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50366881984 . Add intermittent CSS blink for living portraits, suppress during severe weakness and reduced motion; regression covers guards. No engine/save changes. Pending CI and visual QA; approved raster assets and physical-device testing remain open.

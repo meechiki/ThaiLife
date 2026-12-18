@@ -47,6 +47,13 @@ describe('portrait expression layers',()=>{
  expect(markup).toContain('data-expression="tear"');
  expect(renderToStaticMarkup(<CozyCharacter {...base} happiness={25}/>)).not.toContain('data-expression="tear"');
  });
+ it('blinks only for living characters without severe weakness and respects reduced motion',()=>{
+ const markup=renderToStaticMarkup(<CozyCharacter {...base}/>);
+ expect(markup).toContain('data-animation="blink"');
+ expect(markup).toContain('.cozy-blink{animation:none;opacity:0}');
+ expect(renderToStaticMarkup(<CozyCharacter {...base} health={9}/>)).not.toContain('data-animation="blink"');
+ expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false}/>)).not.toContain('data-animation="blink"');
+ });
  it('suppresses active expression overlays for deceased characters',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false} happiness={10} health={10} skinHealth={10}/>)).not.toContain('data-expression=');
  });
