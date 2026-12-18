@@ -15,6 +15,14 @@ describe('portrait expression layers',()=>{
  expect(neutral).not.toContain('data-expression=');
  expect(renderToStaticMarkup(<CozyCharacter {...base} happiness={80}/>)).not.toBe(neutral);
  });
+ it('shows occasional confusion only below 25 and respects reduced motion',()=>{
+ const low=renderToStaticMarkup(<CozyCharacter {...base} intelligence={24}/>);
+ expect(low).toContain('data-expression="confusion"');
+ expect(low).toContain('prefers-reduced-motion:reduce');
+ expect(renderToStaticMarkup(<CozyCharacter {...base} intelligence={25}/>)).not.toContain('data-expression="confusion"');
+ expect(renderToStaticMarkup(<CozyCharacter {...base} intelligence={NaN}/>)).not.toContain('data-expression="confusion"');
+ expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false} intelligence={0}/>)).not.toContain('data-expression="confusion"');
+ });
  it('suppresses active expression overlays for deceased characters',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false} happiness={10} health={10} skinHealth={10}/>)).not.toContain('data-expression=');
  });

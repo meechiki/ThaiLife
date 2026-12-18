@@ -226,3 +226,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 21 — expression prototype (18 Dec 2569)
 - PR #80: shared renderer adds happiness mouth variants, low-health under-eye shading and skin-specific blemishes; player uses live primary stats and skin score. NPC missing data stays neutral. Three rendering regression tests added; no save schema or engine changes. Pending CI. Existing procedural SVG is a prototype only, not approved raster assets; intelligence, motion, detailed age/face variants and actual mobile QA remain open.
+
+## Backlog 21 — confusion effect candidate (18 Dec 2569)
+- Previous expression prototype CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50321288573 . Add intermittent pixel stars for intelligence below 25 using live base + modifier; neutral fallback, deceased guard, reduced-motion static alternative. Add boundary regression. No engine/save changes. New CI pending; approved raster assets, other animations and real-device QA remain open.
