@@ -211,3 +211,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 7 — legacy league settlement guard (18 ธ.ค. 2569)
 - PR #76 main deploy verified: https://github.com/meechiki/ThaiLife/actions/runs/50178759355 . Guard legacy leagueImpact entries (including zero) before creating personal records or overwriting impact; no retroactive selection inference. Regression covers legacy zero impact. Pending CI and physical-device QA; position-specific statistics remain open.
+
+## Backlog 7 — multi-sport league rollover regression (18 ธ.ค. 2569)
+- PR #77 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50205578839 . Restrict active club promotion journal to its own sport during multi-sport rollover; otherwise a prior sport can look up the active club's destination in the wrong league list and crash. Regression covers two tracked sports and repeated settlement. No schema changes; CI and physical-device QA pending. Position-specific stats remain open.
