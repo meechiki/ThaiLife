@@ -208,3 +208,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 7 — league settlement regression candidate (18 ธ.ค. 2569)
 - แก้การ settle รอบเดิมซ้ำที่เคยเขียน leagueImpact ทับแม้บันทึกตัวจริง/สำรองแล้ว; ยึดผลครั้งแรกและเพิ่ม regression assertion. ไม่เปลี่ยน schema หรือแก้เซฟย้อนหลัง. รอ CI และ deploy; ยังไม่ปิดข้อ 7.
+
+## Backlog 7 — legacy league settlement guard (18 ธ.ค. 2569)
+- PR #76 main deploy verified: https://github.com/meechiki/ThaiLife/actions/runs/50178759355 . Guard legacy leagueImpact entries (including zero) before creating personal records or overwriting impact; no retroactive selection inference. Regression covers legacy zero impact. Pending CI and physical-device QA; position-specific statistics remain open.
