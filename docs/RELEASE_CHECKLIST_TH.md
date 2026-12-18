@@ -232,3 +232,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 21 — severe health expression candidate (18 Dec 2569)
 - Prior confusion effect CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50331834016 . Add cheek shading below 25 health and heavy eyelids below 10, prevent normal cheek highlight from obscuring fatigue. Boundary regression added. No engine/save changes; new CI pending, raster assets and physical-device QA remain open.
+
+## Backlog 21 — happiness tiers candidate (19 Dec 2569)
+- Severe health candidate CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50344156018 . Distinguish sadness below 25 with tear pixel, frown 25–49, joy 80+; test boundaries and combination with frailty. No engine/save changes. New CI pending; prototype only, approved raster assets and physical-device QA remain open.

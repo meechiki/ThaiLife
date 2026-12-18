@@ -31,6 +31,16 @@ describe('portrait expression layers',()=>{
  expect(render(9)).toContain('data-expression="weakness"');
  expect(render(9)).toContain(base.skin);
  });
+ it('distinguishes happiness tiers and combines sadness with fatigue',()=>{
+ const render=(happiness:number)=>renderToStaticMarkup(<CozyCharacter {...base} happiness={happiness} health={24}/>);
+ expect(render(24)).toContain('data-expression="sadness"');
+ expect(render(24)).toContain('data-expression="frailty"');
+ expect(render(25)).toContain('data-expression="frown"');
+ expect(render(49)).toContain('data-expression="frown"');
+ expect(render(50)).not.toContain('data-expression="frown"');
+ expect(render(79)).not.toContain('data-expression="joy"');
+ expect(render(80)).toContain('data-expression="joy"');
+ });
  it('suppresses active expression overlays for deceased characters',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false} happiness={10} health={10} skinHealth={10}/>)).not.toContain('data-expression=');
  });
