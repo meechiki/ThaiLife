@@ -16,7 +16,7 @@ import type {
 
 const TRAITS = ['ขยันอดทน', 'หัวไว', 'รักสงบ', 'กล้าได้กล้าเสีย', 'มีน้ำใจ', 'ช่างสังเกต', 'รักครอบครัว', 'มุ่งมั่น'];
 export const SKIN_TONES = ['#F5D0B5', '#E8B896', '#D49E7A', '#B87D58'];
-export const HAIR_STYLES = ['short_neat', 'side_part', 'bob_cut', 'long_straight', 'curly'];
+export const HAIR_STYLES = ['short_neat', 'side_part', 'bob_cut', 'long_straight', 'curly', 'middle_part', 'undercut', 'wolf_cut', 'man_bun', 'wavy', 'ponytail', 'bun'];
 export const HAIR_COLORS = ['#1F1B18', '#3B2820', '#4A3525'];
 
 const WEALTH_WEIGHTS: Array<{ tier: WealthTier; weight: number; initialCashThb: number; parentJob: string }> = [
