@@ -214,3 +214,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 7 — multi-sport league rollover regression (18 ธ.ค. 2569)
 - PR #77 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50205578839 . Restrict active club promotion journal to its own sport during multi-sport rollover; otherwise a prior sport can look up the active club's destination in the wrong league list and crash. Regression covers two tracked sports and repeated settlement. No schema changes; CI and physical-device QA pending. Position-specific stats remain open.
+
+
+## Backlog 7 — position records candidate (18 ธ.ค. 2569)
+- PR #78 main deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50252280675 . Add deterministic sport-specific assigned positions for four league sports, record position only for new starter selections, show counts in career records. Legacy entries without position remain unknown; no change to league results or main RNG. Position assignment is game tuning, not player-selected; esports roles are generic. Goals/assists/points and individual sports remain open. Regression extended; CI and physical-device QA pending.
