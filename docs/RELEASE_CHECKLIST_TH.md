@@ -218,3 +218,8 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 7 — position records candidate (18 ธ.ค. 2569)
 - PR #78 main deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50252280675 . Add deterministic sport-specific assigned positions for four league sports, record position only for new starter selections, show counts in career records. Legacy entries without position remain unknown; no change to league results or main RNG. Position assignment is game tuning, not player-selected; esports roles are generic. Goals/assists/points and individual sports remain open. Regression extended; CI and physical-device QA pending.
+
+
+## Backlog 20–21 — character portrait and hairstyle candidate (18 ธ.ค. 2569)
+- PR #80: shared procedural portrait shading, 12 selectable hairstyles (10 approved plus two legacy), deterministic NPC hairstyles. Existing save fields retained. Distinguish high bun and tied-back silhouette; regression tests cover validation and distinct rendered markup. Prior head 0979e9c passed tests/typecheck/build/mobile browser smoke: https://github.com/meechiki/ThaiLife/actions/runs/50298827214 . Latest test commit requires fresh CI before merge.
+- Not the exact reference raster art; eye customization, three-step creator, bust portrait main header, visual QA and physical-device testing remain open. Do not mark backlog 20–21 complete.
