@@ -247,3 +247,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 21 — infant silhouette candidate (19 Dec 2569)
 - Frown/brows CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50386543801 . Separate infant swaddle from adult torso geometry in shared portrait renderer; regression covers age boundary and both views. Prototype only; new CI, reference raster assets and physical-device QA pending. No engine/save changes.
+
+
+## Backlog 21 — infant portrait framing fix (19 Dec 2569)
+- Infant silhouette CI passed (build; deploy skipped): https://github.com/meechiki/ThaiLife/actions/runs/50397402956 . Move infant head up six SVG units so the swaddle remains visible in the cropped portrait; add framing regression assertions. No engine/save changes. New CI and visual QA pending; raster reference assets and physical-device QA remain open.
