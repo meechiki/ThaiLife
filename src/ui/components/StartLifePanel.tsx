@@ -9,7 +9,7 @@ import {getAgeInYears} from '../../domain/time.ts';
 import {PixelSprite} from './PixelSprite.tsx';
 const pick=<T,>(items:readonly T[]):T=>items[Math.floor(Math.random()*items.length)];
 const genderLabels:Record<Gender,string>={MALE:'ชาย',FEMALE:'หญิง',NON_BINARY:'นอนไบนารี'};
-const hairLabels:Record<string,string>={short_neat:'ผมสั้น',side_part:'แสกข้าง',bob_cut:'บ๊อบ',long_straight:'ผมยาว',curly:'ผมหยิก'};
+const hairLabels:Record<string,string>={short_neat:'ผมสั้น',side_part:'แสกข้าง',bob_cut:'บ๊อบ',long_straight:'ผมยาว',curly:'ผมหยิก',middle_part:'แสกกลาง',undercut:'ไถข้าง',wolf_cut:'วูล์ฟคัต',man_bun:'ยาวมัดรวบ',wavy:'ลอนคลาย',ponytail:'หางม้าสูง',bun:'มวยผม'};
 const sample=()=>createNewHardcoreLife({seed:'preview-'+crypto.randomUUID(),provinces:THAI_PROVINCES});
 function makeDraft(s:GameState):LifeCustomization{const p=s.player;return {firstName:p.identity.firstName,lastName:p.identity.lastName,nickname:p.identity.nickname,gender:p.identity.gender,skinTone:p.appearance.skinTone,hairStyle:p.appearance.hairStyle,hairColor:p.appearance.hairColor};}
 export function StartLifePanel({existing,busy,readOnly,error,onContinue,onStart,onCancel}:{existing:GameState|null;busy:boolean;readOnly:boolean;error?:string|null;onContinue:()=>void;onStart:(customization?:LifeCustomization)=>void;onCancel?:()=>void}){

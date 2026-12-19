@@ -218,3 +218,87 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 7 — position records candidate (18 ธ.ค. 2569)
 - PR #78 main deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50252280675 . Add deterministic sport-specific assigned positions for four league sports, record position only for new starter selections, show counts in career records. Legacy entries without position remain unknown; no change to league results or main RNG. Position assignment is game tuning, not player-selected; esports roles are generic. Goals/assists/points and individual sports remain open. Regression extended; CI and physical-device QA pending.
+
+
+## Backlog 20–21 — character portrait and hairstyle candidate (18 ธ.ค. 2569)
+- PR #80: shared procedural portrait shading, 12 selectable hairstyles (10 approved plus two legacy), deterministic NPC hairstyles. Existing save fields retained. Distinguish high bun and tied-back silhouette; regression tests cover validation and distinct rendered markup. Prior head 0979e9c passed tests/typecheck/build/mobile browser smoke: https://github.com/meechiki/ThaiLife/actions/runs/50298827214 . Latest test commit requires fresh CI before merge.
+- Not the exact reference raster art; eye customization, three-step creator, bust portrait main header, visual QA and physical-device testing remain open. Do not mark backlog 20–21 complete.
+
+## Backlog 21 — expression prototype (18 Dec 2569)
+- PR #80: shared renderer adds happiness mouth variants, low-health under-eye shading and skin-specific blemishes; player uses live primary stats and skin score. NPC missing data stays neutral. Three rendering regression tests added; no save schema or engine changes. Pending CI. Existing procedural SVG is a prototype only, not approved raster assets; intelligence, motion, detailed age/face variants and actual mobile QA remain open.
+
+## Backlog 21 — confusion effect candidate (18 Dec 2569)
+- Previous expression prototype CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50321288573 . Add intermittent pixel stars for intelligence below 25 using live base + modifier; neutral fallback, deceased guard, reduced-motion static alternative. Add boundary regression. No engine/save changes. New CI pending; approved raster assets, other animations and real-device QA remain open.
+
+## Backlog 21 — severe health expression candidate (18 Dec 2569)
+- Prior confusion effect CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50331834016 . Add cheek shading below 25 health and heavy eyelids below 10, prevent normal cheek highlight from obscuring fatigue. Boundary regression added. No engine/save changes; new CI pending, raster assets and physical-device QA remain open.
+
+## Backlog 21 — happiness tiers candidate (19 Dec 2569)
+- Severe health candidate CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50344156018 . Distinguish sadness below 25 with tear pixel, frown 25–49, joy 80+; test boundaries and combination with frailty. No engine/save changes. New CI pending; prototype only, approved raster assets and physical-device QA remain open.
+
+## Backlog 21 — tear layering regression (19 Dec 2569)
+- Happiness tiers CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50355442172 . Paint tears after frailty and age shading so combined sadness and poor health remain visible; regression checks render order and threshold. No engine/save changes. New CI pending; raster assets and physical-device QA remain open.
+
+## Backlog 21 — blink animation candidate (19 Dec 2569)
+- Tear layering CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50366881984 . Add intermittent CSS blink for living portraits, suppress during severe weakness and reduced motion; regression covers guards. No engine/save changes. Pending CI and visual QA; approved raster assets and physical-device testing remain open.
+
+## Backlog 21 — distinct frown and brows (19 Dec 2569)
+- Blink CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50377707377 . Distinguish frown mouth from sadness and add furrowed brows below 50 happiness; neutral/deceased guards tested. Prototype only; no engine/save changes. New CI and visual QA pending; approved raster assets and physical-device QA remain open.
+
+## Backlog 21 — infant silhouette candidate (19 Dec 2569)
+- Frown/brows CI passed: https://github.com/meechiki/ThaiLife/actions/runs/50386543801 . Separate infant swaddle from adult torso geometry in shared portrait renderer; regression covers age boundary and both views. Prototype only; new CI, reference raster assets and physical-device QA pending. No engine/save changes.
+
+
+## Backlog 21 — infant portrait framing fix (19 Dec 2569)
+- Infant silhouette CI passed (build; deploy skipped): https://github.com/meechiki/ThaiLife/actions/runs/50397402956 . Move infant head up six SVG units so the swaddle remains visible in the cropped portrait; add framing regression assertions. No engine/save changes. New CI and visual QA pending; raster reference assets and physical-device QA remain open.
+
+
+## Backlog 21 — infant crop bounds (19 Dec 2569)
+- Prior framing CI passed tests/typecheck/build/mobile browser smoke; PR deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50405829770 . Infant cropped view now includes the complete swaddle (previous 28-unit viewport clipped its lower portion); adult/child and full views unchanged. Regression asserts viewport bounds. New CI and visual QA pending; reference raster assets and physical-device QA remain open. No save or engine changes.
+
+## Backlog 21 — infant crop regression verification (19 Dec 2569)
+- Head 66cd7ad: Actions 50421526548 passed tests/typecheck, build, mobile browser smoke and screenshot generation; PR deploy skipped. https://github.com/meechiki/ThaiLife/actions/runs/50421526548 . Main c27e513 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50280812661 . No new gameplay or save changes. Screenshot generation is not visual acceptance; approved raster assets and physical-device QA remain outstanding. Keep PR #80 unmerged pending visual review.
+
+## Backlog 21 — infant hairstyle silhouette (19 Dec 2569)
+- Previous head 102fe77 passed tests/typecheck/build/mobile browser smoke and screenshot generation (deploy skipped): https://github.com/meechiki/ThaiLife/actions/runs/50429093603 . Render short infant hair regardless of saved style to avoid covering the swaddle; restore selected style at age 3 without mutating saves. Regression covers both portrait modes and age boundary. This is a prototype art decision; new CI, approved raster assets and visual/physical-device QA remain pending.
+
+## Backlog 21/22 — legacy portrait stat regression (19 Dec 2569)
+- Head 4e2f1c4 passed tests/typecheck/build/mobile browser smoke and screenshot generation; PR deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50434569889 . Added regression for NaN and +/-Infinity in all four optional portrait stats (4aaafeebb40ce2bdb8b5745b94000b45da5f045b); new CI pending. This tests renderer fallback, not full legacy save migration. No gameplay or save changes. Keep PR #80 unmerged pending reference art and visual/physical-device QA.
+
+## Backlog 21 — deceased portrait consistency (19 Dec 2569)
+- Head 9e6bc19 passed tests/typecheck/build/mobile browser smoke and screenshot generation (deploy skipped): https://github.com/meechiki/ThaiLife/actions/runs/50441014230 . Prevent health-driven fatigue from suppressing neutral cheek shading on deceased portraits; regression compares health 0 and 100. No save or engine changes. New CI pending; reference assets and visual/physical-device QA still outstanding.
+
+
+## Backlog 21 — deceased illness tint (19 Dec 2569)
+- Head 1dcecab passed tests/typecheck/build/mobile browser smoke and screenshot generation; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50445967129 . Main deployment remains verified at c27e513. Suppress illness mouth tint for deceased portraits and extend regression to explicit unwell flag. No engine/save changes. New CI pending; reference raster assets, visual and physical-device QA remain open.
+
+- 19 Dec: PR #80 prior head eec75e0 CI passed (tests/typecheck, build, mobile browser smoke; deploy skipped): https://github.com/meechiki/ThaiLife/actions/runs/50451599267 . Candidate normalizes child portrait width for NPCs and players alike; adult width categories retained from age 13. Regression covers both portrait modes. New CI and visual/physical-device QA pending; no save or engine changes.
+
+- 19 Dec: PR #80 head 99b1277 passed tests/typecheck, build, mobile browser smoke and screenshot generation; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50457487775 . Guard non-finite adult portrait build values to prevent invalid SVG geometry, with both-view regression. No save or engine changes. New CI pending; reference art and visual/physical-device QA remain open.
+
+## Player portrait effective-stat guard — 19 ธ.ค. 2569
+- PR #80 previous head 988e9bf: Actions 50462628467 passed tests/typecheck, build, mobile browser smoke and screenshots; deploy skipped for PR. Fix non-finite effective health/happiness before clamping in PixelSprite, with integration regression. No save changes; new CI pending. Final art and physical-device QA remain open.
+
+## Player portrait BMI guard — 19 ธ.ค. 2569
+- PR #80 head 23aaf47 passed tests/typecheck, build, mobile browser smoke and screenshot step; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50468429386 . Normalize non-finite computed adult BMI before selecting portrait build, with player integration regression. No engine/save changes. New CI pending; approved raster assets and visual/physical-device QA remain open.
+
+
+## Player portrait illness guard — 19 ธ.ค. 2569
+- PR #80 head 35ed4b2 passed tests/typecheck, build, mobile browser smoke and screenshots; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50473308983 . Guard non-finite base health in illness indicator, retaining valid low-health and actual condition behavior. Integration regression added; new CI pending. No engine/save changes; approved raster art and physical-device QA remain open.
+
+
+## Player portrait invalid dimensions — 19 ธ.ค. 2569
+- PR #80 head 53c9886 passed tests/typecheck, build, mobile browser smoke and screenshots; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50478754773 . Reject non-finite height and nonpositive weight before computing portrait BMI; neutral visual fallback only. Regression added; new CI pending. No engine/save changes; approved raster art and physical-device QA remain open.
+
+## Player portrait effective illness tint — 19 ธ.ค. 2569
+- PR #80 head f01c643 passed tests/typecheck, build, mobile browser smoke and screenshots; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50484654352 . Align illness tint with effective health (including modifiers and lifestyle), retain actual condition override and neutral fallback. Integration regression added. No engine/save changes; new CI pending; approved raster assets and physical-device QA remain open.
+
+
+## P0 portrait test fixture regression — 19 ธ.ค. 2569
+- PR #80 CI 50489989785 failed 1/300: seeded happiness selected the joy mouth, which intentionally overrides the neutral illness tint. Set happiness explicitly to 60 with zero modifier in the tint regression; retain all health assertions and production behavior. https://github.com/meechiki/ThaiLife/actions/runs/50489989785 . New CI pending; no engine/save changes, no merge or physical-device QA.
+
+## Portrait canonical effective stats — 19 ธ.ค. 2569
+- PR #80 head ee9daa8 CI passed tests/typecheck/build/mobile browser smoke/screenshots; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50495905270 . Use canonical effective-stat calculation for valid portrait inputs, preserving neutral fallback for invalid inputs; respect adult-only lifestyle effects and zero-health rule. Regression covers childhood stale modifiers and zero health. New CI pending; no engine/save changes. Reference art and physical-device QA remain open.
+
+## Portrait moderate intelligence expression — 19 ธ.ค. 2569
+- PR #80 head 5aa6b89 passed tests/typecheck/build/mobile browser smoke/screenshots; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50502437036 . Add intermittent question mark at intelligence 25–49, distinct from stars below 25; suppress motion effect under reduced-motion preference. Both-view integration regression added. No engine/save changes. New CI pending; approved raster assets and visual/physical-device QA remain open.
