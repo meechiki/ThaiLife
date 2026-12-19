@@ -267,3 +267,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 21 — deceased portrait consistency (19 Dec 2569)
 - Head 9e6bc19 passed tests/typecheck/build/mobile browser smoke and screenshot generation (deploy skipped): https://github.com/meechiki/ThaiLife/actions/runs/50441014230 . Prevent health-driven fatigue from suppressing neutral cheek shading on deceased portraits; regression compares health 0 and 100. No save or engine changes. New CI pending; reference assets and visual/physical-device QA still outstanding.
+
+
+## Backlog 21 — deceased illness tint (19 Dec 2569)
+- Head 1dcecab passed tests/typecheck/build/mobile browser smoke and screenshot generation; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50445967129 . Main deployment remains verified at c27e513. Suppress illness mouth tint for deceased portraits and extend regression to explicit unwell flag. No engine/save changes. New CI pending; reference raster assets, visual and physical-device QA remain open.

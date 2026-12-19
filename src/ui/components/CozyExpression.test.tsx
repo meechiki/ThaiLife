@@ -91,6 +91,7 @@ describe('portrait expression layers',()=>{
  it('keeps deceased portrait shading independent of health stats',()=>{
  const render=(health:number)=>renderToStaticMarkup(<CozyCharacter {...base} alive={false} health={health}/>);
  expect(render(0)).toBe(render(100));
+ expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false} unwell health={0}/>)).toBe(render(100));
  });
  it('suppresses active expression overlays for deceased characters',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false} happiness={10} health={10} skinHealth={10}/>)).not.toContain('data-expression=');
