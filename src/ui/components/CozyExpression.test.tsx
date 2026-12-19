@@ -82,6 +82,12 @@ describe('portrait expression layers',()=>{
  }
  }
  });
+ it('uses neutral visual defaults for non-finite legacy stats',()=>{
+ const neutral=renderToStaticMarkup(<CozyCharacter {...base}/>);
+ for(const invalid of [NaN,Infinity,-Infinity]){
+ expect(renderToStaticMarkup(<CozyCharacter {...base} happiness={invalid} health={invalid} skinHealth={invalid} intelligence={invalid}/>)).toBe(neutral);
+ }
+ });
  it('suppresses active expression overlays for deceased characters',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false} happiness={10} health={10} skinHealth={10}/>)).not.toContain('data-expression=');
  });
