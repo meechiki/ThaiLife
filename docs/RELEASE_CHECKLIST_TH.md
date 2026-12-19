@@ -299,3 +299,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Portrait canonical effective stats — 19 ธ.ค. 2569
 - PR #80 head ee9daa8 CI passed tests/typecheck/build/mobile browser smoke/screenshots; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50495905270 . Use canonical effective-stat calculation for valid portrait inputs, preserving neutral fallback for invalid inputs; respect adult-only lifestyle effects and zero-health rule. Regression covers childhood stale modifiers and zero health. New CI pending; no engine/save changes. Reference art and physical-device QA remain open.
+
+## Portrait moderate intelligence expression — 19 ธ.ค. 2569
+- PR #80 head 5aa6b89 passed tests/typecheck/build/mobile browser smoke/screenshots; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50502437036 . Add intermittent question mark at intelligence 25–49, distinct from stars below 25; suppress motion effect under reduced-motion preference. Both-view integration regression added. No engine/save changes. New CI pending; approved raster assets and visual/physical-device QA remain open.
