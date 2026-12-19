@@ -67,6 +67,8 @@ describe('portrait expression layers',()=>{
  expect(infant).toContain('data-body="infant"');
  expect(infant).toContain('transform="translate(0 0)"');
  expect(infant).toContain('x="14" y="29"');
+ expect(infant).toContain(full?'viewBox="0 0 32 38"':'viewBox="2 0 28 34"');
+ expect(renderToStaticMarkup(<CozyCharacter {...base} age={3} full={full}/>)).toContain(full?'viewBox="0 0 32 38"':'viewBox="2 0 28 28"');
  expect(infant).not.toMatch(/height="-/);
  expect(renderToStaticMarkup(<CozyCharacter {...base} age={3} full={full}/>)).not.toContain('data-body="infant"');
  }

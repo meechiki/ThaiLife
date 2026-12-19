@@ -251,3 +251,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 21 — infant portrait framing fix (19 Dec 2569)
 - Infant silhouette CI passed (build; deploy skipped): https://github.com/meechiki/ThaiLife/actions/runs/50397402956 . Move infant head up six SVG units so the swaddle remains visible in the cropped portrait; add framing regression assertions. No engine/save changes. New CI and visual QA pending; raster reference assets and physical-device QA remain open.
+
+
+## Backlog 21 — infant crop bounds (19 Dec 2569)
+- Prior framing CI passed tests/typecheck/build/mobile browser smoke; PR deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50405829770 . Infant cropped view now includes the complete swaddle (previous 28-unit viewport clipped its lower portion); adult/child and full views unchanged. Regression asserts viewport bounds. New CI and visual QA pending; reference raster assets and physical-device QA remain open. No save or engine changes.
