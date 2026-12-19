@@ -73,6 +73,15 @@ describe('portrait expression layers',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} age={3} full={full}/>)).not.toContain('data-body="infant"');
  }
  });
+ it('keeps infant swaddles clear of long hair while retaining later hairstyle rendering',()=>{
+ for(const full of [false,true]){
+ const render=(age:number,style:string)=>renderToStaticMarkup(<CozyCharacter {...base} age={age} style={style} full={full}/>);
+ for(const style of ['long_straight','wavy','ponytail','bun']){
+ expect(render(2,style)).toBe(render(2,'short_neat'));
+ expect(render(3,style)).not.toBe(render(3,'short_neat'));
+ }
+ }
+ });
  it('suppresses active expression overlays for deceased characters',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false} happiness={10} health={10} skinHealth={10}/>)).not.toContain('data-expression=');
  });

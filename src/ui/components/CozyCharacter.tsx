@@ -3,6 +3,8 @@ type SpriteProps={skin:string;hair:string;style:string;shirt:string;accent?:stri
 const shade=(hex:string,f:number)=>{const n=parseInt(hex.replace('#',''),16);if(!Number.isFinite(n)||hex.length!==7)return hex;return '#'+[n>>16&255,n>>8&255,n&255].map(v=>Math.round(Math.max(0,Math.min(255,v*f))).toString(16).padStart(2,'0')).join('');};
 export function CozyCharacter({skin,hair,style,shirt,accent='#45576d',age,full=false,size=64,hat,unwell=false,alive=true,label,build=0,happiness,health,skinHealth,intelligence}:SpriteProps){
  const old=age>=65,child=age<13,baby=age<3,outline='#453128',s=shade(skin,.83),light=shade(skin,1.09),h=old?'#b9b6ae':hair,hl=shade(h,1.32),hs=shade(h,.75);
+ // Infant portraits use a short silhouette without mutating the saved hairstyle.
+ if(baby)style='short_neat';
  const mood=typeof happiness==='number'&&Number.isFinite(happiness)?happiness:50;
  const tired=typeof health==='number'&&Number.isFinite(health)&&health<50;
  const frail=tired&&health!<25;

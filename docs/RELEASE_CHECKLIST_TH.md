@@ -258,3 +258,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 21 — infant crop regression verification (19 Dec 2569)
 - Head 66cd7ad: Actions 50421526548 passed tests/typecheck, build, mobile browser smoke and screenshot generation; PR deploy skipped. https://github.com/meechiki/ThaiLife/actions/runs/50421526548 . Main c27e513 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50280812661 . No new gameplay or save changes. Screenshot generation is not visual acceptance; approved raster assets and physical-device QA remain outstanding. Keep PR #80 unmerged pending visual review.
+
+## Backlog 21 — infant hairstyle silhouette (19 Dec 2569)
+- Previous head 102fe77 passed tests/typecheck/build/mobile browser smoke and screenshot generation (deploy skipped): https://github.com/meechiki/ThaiLife/actions/runs/50429093603 . Render short infant hair regardless of saved style to avoid covering the swaddle; restore selected style at age 3 without mutating saves. Regression covers both portrait modes and age boundary. This is a prototype art decision; new CI, approved raster assets and visual/physical-device QA remain pending.
