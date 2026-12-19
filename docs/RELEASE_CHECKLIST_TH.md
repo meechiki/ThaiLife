@@ -224,3 +224,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Fame sponsor eligibility candidate — 20 ธ.ค. 2569
 - PR #81 main deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50526597890 (tests/typecheck/build/mobile browser smoke/deploy). Reject acceptance below existing contract image/credibility thresholds, matching monthly cancellation; regression checks no mutation and exact boundaries. No schema changes. Candidate CI and physical-device QA pending. PR #49/#50/#80 currently not mergeable; do not merge until conflicts resolved.
+
+## Fame sponsor final-month payment — 20 ธ.ค. 2569
+- PR #82 main deployment verified. Candidate fixes missing final monthly sponsor payment: pay through endMonth, then close contract; overdue contracts still expire without payment. Regression checks three payments and no fourth. No save schema changes or retroactive payments. CI and physical-device QA pending; separate branch from open art/UX PRs.
