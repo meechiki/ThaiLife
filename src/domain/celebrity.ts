@@ -56,12 +56,13 @@ export function advanceCelebrity(s:GameState){
  if(inactive>=6&&s.simulationMonth%3===0){c.fame=clamp(c.fame-1);c.engagement=clamp(c.engagement-2);if(!s.player.employment?.specialContract)for(const id of Object.keys(s.player.specialFame??{}))s.player.specialFame![id]=clamp((s.player.specialFame![id]??0)-1);}
  if(c.notoriety>0)c.notoriety=clamp(c.notoriety-1);if(s.simulationMonth%6===0)c.publicImage=clamp(c.publicImage+(c.publicImage<50?1:c.publicImage>50?-1:0));
  c.sponsorOffers=c.sponsorOffers.filter(o=>o.expiresMonth>s.simulationMonth);
- c.sponsors=c.sponsors.map(x=>x.active&&x.endMonth<=s.simulationMonth?{...x,active:false,cancelledReason:'ครบกำหนดสัญญา'}:x);
+ c.sponsors=c.sponsors.map(x=>x.active&&x.endMonth<s.simulationMonth?{...x,active:false,cancelledReason:'ครบกำหนดสัญญา'}:x);
  if(c.manager){s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'FREELANCE',amountSatang:-c.manager.monthlyFeeSatang,sourceId:c.manager.id,description:'ค่าผู้จัดการส่วนตัว',txSeq:94000+s.revision});if(c.manager.affinity<=10){const old=c.manager.name;delete c.manager;s.timeline.unshift({id:'manager-left-'+s.simulationMonth,month:s.simulationMonth,ageYears:getAgeInYears(s.simulationMonth,s.player.birthMonth),type:'CAREER',title:old+' ยุติการเป็นผู้จัดการ',detail:'ความสัมพันธ์ในการทำงานลดลงจนไม่สามารถร่วมงานต่อ'});}}
  for(const contract of c.sponsors.filter(x=>x.active)){
   if(c.publicImage<contract.minPublicImage||c.credibility<20){contract.active=false;contract.cancelledReason='ภาพลักษณ์หรือความน่าเชื่อถือต่ำกว่าเงื่อนไข';continue;}
   const share=c.manager?Math.round(contract.monthlyPaySatang*c.manager.revenueSharePercent/100):0,net=contract.monthlyPaySatang-share;
   s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'FREELANCE',amountSatang:net,sourceId:contract.id,description:'รายได้สปอนเซอร์ '+contract.brand,txSeq:95000+s.revision+c.sponsors.indexOf(contract)});s.finance.taxYearSummary.grossIncomeSatang+=contract.monthlyPaySatang;
+  if(contract.endMonth===s.simulationMonth){contract.active=false;contract.cancelledReason='ครบกำหนดสัญญา';}
  }
  if(s.simulationMonth%3===0){const offer=createSponsorOffer(s);if(offer)c.sponsorOffers.push(offer);}
  ensureCelebrityContacts(s);
