@@ -18,3 +18,5 @@ describe('Cozy V2 presentation',()=>{
 });
 
 it('keeps player portrait neutral for non-finite effective happiness and health',()=>{const s=life();const stats=s.player.stats.primary;stats.happiness.base=50;stats.happiness.modifier=0;stats.health.base=50;stats.health.modifier=0;const render=()=>renderToStaticMarkup(<PixelSprite state={s}/>);const neutral=render();for(const invalid of [Infinity,-Infinity,NaN]){stats.happiness.modifier=invalid;stats.health.modifier=invalid;expect(render()).toBe(neutral);}});
+
+it('keeps adult player portrait build neutral when legacy BMI is non-finite',()=>{const s=life();s.simulationMonth=s.player.birthMonth+25*12;const core=s.player.core!;core.heightCm=170;core.weightKg=60;const render=()=>renderToStaticMarkup(<PixelSprite state={s} size={128} full/>);const neutral=render();for(const invalid of [Infinity,-Infinity,NaN]){core.weightKg=invalid;expect(render()).toBe(neutral);}});

@@ -44,7 +44,7 @@ export function PixelSprite({ state, size = 64,full=size===128 }: PixelSpritePro
   }
 
   const core=player.core;const bmi=core&&core.heightCm>0?core.weightKg/(core.heightCm/100)**2:21;
-  const build=ageYears<13?0:bmi>=28?2:bmi>=24?1:bmi<18.5?-1:0;
+  const build=ageYears<13||!Number.isFinite(bmi)?0:bmi>=28?2:bmi>=24?1:bmi<18.5?-1:0;
   const isDeceased = state.phase === 'DECEASED';
   const isUnwell = player.health.conditions.length > 0 || player.stats.primary.health.base < 35;
 

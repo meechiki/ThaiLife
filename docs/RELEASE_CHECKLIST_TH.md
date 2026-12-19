@@ -278,3 +278,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Player portrait effective-stat guard — 19 ธ.ค. 2569
 - PR #80 previous head 988e9bf: Actions 50462628467 passed tests/typecheck, build, mobile browser smoke and screenshots; deploy skipped for PR. Fix non-finite effective health/happiness before clamping in PixelSprite, with integration regression. No save changes; new CI pending. Final art and physical-device QA remain open.
+
+## Player portrait BMI guard — 19 ธ.ค. 2569
+- PR #80 head 23aaf47 passed tests/typecheck, build, mobile browser smoke and screenshot step; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50468429386 . Normalize non-finite computed adult BMI before selecting portrait build, with player integration regression. No engine/save changes. New CI pending; approved raster assets and visual/physical-device QA remain open.
