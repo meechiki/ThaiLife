@@ -92,6 +92,12 @@ describe('portrait expression layers',()=>{
  expect(render(13,2)).not.toBe(render(13,0));
  }
  });
+ it('uses neutral body width for non-finite legacy build values',()=>{
+ for(const full of [false,true]){
+ const render=(build:number)=>renderToStaticMarkup(<CozyCharacter {...base} build={build} full={full}/>);
+ for(const invalid of [NaN,Infinity,-Infinity])expect(render(invalid)).toBe(render(0));
+ }
+ });
  it('uses neutral visual defaults for non-finite legacy stats',()=>{
  const neutral=renderToStaticMarkup(<CozyCharacter {...base}/>);
  for(const invalid of [NaN,Infinity,-Infinity]){
