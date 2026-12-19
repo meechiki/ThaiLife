@@ -289,3 +289,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Player portrait invalid dimensions — 19 ธ.ค. 2569
 - PR #80 head 53c9886 passed tests/typecheck, build, mobile browser smoke and screenshots; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50478754773 . Reject non-finite height and nonpositive weight before computing portrait BMI; neutral visual fallback only. Regression added; new CI pending. No engine/save changes; approved raster art and physical-device QA remain open.
+
+## Player portrait effective illness tint — 19 ธ.ค. 2569
+- PR #80 head f01c643 passed tests/typecheck, build, mobile browser smoke and screenshots; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50484654352 . Align illness tint with effective health (including modifiers and lifestyle), retain actual condition override and neutral fallback. Integration regression added. No engine/save changes; new CI pending; approved raster assets and physical-device QA remain open.
