@@ -255,3 +255,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 21 — infant crop bounds (19 Dec 2569)
 - Prior framing CI passed tests/typecheck/build/mobile browser smoke; PR deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50405829770 . Infant cropped view now includes the complete swaddle (previous 28-unit viewport clipped its lower portion); adult/child and full views unchanged. Regression asserts viewport bounds. New CI and visual QA pending; reference raster assets and physical-device QA remain open. No save or engine changes.
+
+## Backlog 21 — infant crop regression verification (19 Dec 2569)
+- Head 66cd7ad: Actions 50421526548 passed tests/typecheck, build, mobile browser smoke and screenshot generation; PR deploy skipped. https://github.com/meechiki/ThaiLife/actions/runs/50421526548 . Main c27e513 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50280812661 . No new gameplay or save changes. Screenshot generation is not visual acceptance; approved raster assets and physical-device QA remain outstanding. Keep PR #80 unmerged pending visual review.
