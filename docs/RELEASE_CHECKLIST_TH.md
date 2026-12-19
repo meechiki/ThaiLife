@@ -218,3 +218,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 7 — position records candidate (18 ธ.ค. 2569)
 - PR #78 main deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50252280675 . Add deterministic sport-specific assigned positions for four league sports, record position only for new starter selections, show counts in career records. Legacy entries without position remain unknown; no change to league results or main RNG. Position assignment is game tuning, not player-selected; esports roles are generic. Goals/assists/points and individual sports remain open. Regression extended; CI and physical-device QA pending.
+
+## Fame sponsor expiry regression — 20 ธ.ค. 2569
+- Reject negotiation at or after expiry, matching acceptance; regression covers unchanged offer and celebrity state. No save schema or economy tuning changes. Separate branch from art PR #80; CI/typecheck/build/mobile browser smoke and physical-device QA pending.
