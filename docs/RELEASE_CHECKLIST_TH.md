@@ -261,3 +261,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 21 — infant hairstyle silhouette (19 Dec 2569)
 - Previous head 102fe77 passed tests/typecheck/build/mobile browser smoke and screenshot generation (deploy skipped): https://github.com/meechiki/ThaiLife/actions/runs/50429093603 . Render short infant hair regardless of saved style to avoid covering the swaddle; restore selected style at age 3 without mutating saves. Regression covers both portrait modes and age boundary. This is a prototype art decision; new CI, approved raster assets and visual/physical-device QA remain pending.
+
+## Backlog 21/22 — legacy portrait stat regression (19 Dec 2569)
+- Head 4e2f1c4 passed tests/typecheck/build/mobile browser smoke and screenshot generation; PR deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50434569889 . Added regression for NaN and +/-Infinity in all four optional portrait stats (4aaafeebb40ce2bdb8b5745b94000b45da5f045b); new CI pending. This tests renderer fallback, not full legacy save migration. No gameplay or save changes. Keep PR #80 unmerged pending reference art and visual/physical-device QA.
