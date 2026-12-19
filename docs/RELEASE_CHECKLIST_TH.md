@@ -281,3 +281,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Player portrait BMI guard — 19 ธ.ค. 2569
 - PR #80 head 23aaf47 passed tests/typecheck, build, mobile browser smoke and screenshot step; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50468429386 . Normalize non-finite computed adult BMI before selecting portrait build, with player integration regression. No engine/save changes. New CI pending; approved raster assets and visual/physical-device QA remain open.
+
+
+## Player portrait illness guard — 19 ธ.ค. 2569
+- PR #80 head 35ed4b2 passed tests/typecheck, build, mobile browser smoke and screenshots; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50473308983 . Guard non-finite base health in illness indicator, retaining valid low-health and actual condition behavior. Integration regression added; new CI pending. No engine/save changes; approved raster art and physical-device QA remain open.
