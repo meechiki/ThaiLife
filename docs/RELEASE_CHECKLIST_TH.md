@@ -221,3 +221,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Fame sponsor expiry regression — 20 ธ.ค. 2569
 - Reject negotiation at or after expiry, matching acceptance; regression covers unchanged offer and celebrity state. No save schema or economy tuning changes. Separate branch from art PR #80; CI/typecheck/build/mobile browser smoke and physical-device QA pending.
+
+## Fame sponsor eligibility candidate — 20 ธ.ค. 2569
+- PR #81 main deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50526597890 (tests/typecheck/build/mobile browser smoke/deploy). Reject acceptance below existing contract image/credibility thresholds, matching monthly cancellation; regression checks no mutation and exact boundaries. No schema changes. Candidate CI and physical-device QA pending. PR #49/#50/#80 currently not mergeable; do not merge until conflicts resolved.

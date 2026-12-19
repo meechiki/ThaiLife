@@ -79,7 +79,7 @@ export function celebrityAction(s:GameState,action:string,targetId?:string){
  if(action==='CELEB_FIRE_MANAGER'){if(!c.manager)return {ok:false,message:'ยังไม่มีผู้จัดการ'};const name=c.manager.name;delete c.manager;return {ok:true,message:'ยุติสัญญาผู้จัดการ '+name};}
  const offer=c.sponsorOffers.find(x=>x.id===targetId);
  if(action==='CELEB_SPONSOR_ACCEPT'){
-  if(!offer||offer.expiresMonth<=s.simulationMonth)return {ok:false,message:'ข้อเสนอหมดอายุ'};if(c.sponsors.filter(x=>x.active).length>=2)return {ok:false,message:'รับสปอนเซอร์พร้อมกันได้สูงสุด 2 สัญญา'};if(c.sponsors.some(x=>x.active&&x.category===offer.category))return {ok:false,message:'ติดเงื่อนไขเอ็กซ์คลูซีฟของหมวดเดียวกัน'};
+  if(!offer||offer.expiresMonth<=s.simulationMonth)return {ok:false,message:'ข้อเสนอหมดอายุ'};if(c.publicImage<offer.minPublicImage||c.credibility<20)return {ok:false,message:'ภาพลักษณ์หรือความน่าเชื่อถือต่ำกว่าเงื่อนไข'};if(c.sponsors.filter(x=>x.active).length>=2)return {ok:false,message:'รับสปอนเซอร์พร้อมกันได้สูงสุด 2 สัญญา'};if(c.sponsors.some(x=>x.active&&x.category===offer.category))return {ok:false,message:'ติดเงื่อนไขเอ็กซ์คลูซีฟของหมวดเดียวกัน'};
   c.sponsors.push({...offer,startedMonth:s.simulationMonth,endMonth:s.simulationMonth+offer.durationMonths,active:true});c.sponsorOffers=c.sponsorOffers.filter(x=>x.id!==offer.id);recordCelebrityActivity(s,{fame:1,credibility:1});return {ok:true,message:'รับสัญญา '+offer.brand+' · '+formatThb(offer.monthlyPaySatang)+'/เดือน'};
  }
  if(action==='CELEB_SPONSOR_NEGOTIATE'){
