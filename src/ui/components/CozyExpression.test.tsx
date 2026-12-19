@@ -88,6 +88,10 @@ describe('portrait expression layers',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} happiness={invalid} health={invalid} skinHealth={invalid} intelligence={invalid}/>)).toBe(neutral);
  }
  });
+ it('keeps deceased portrait shading independent of health stats',()=>{
+ const render=(health:number)=>renderToStaticMarkup(<CozyCharacter {...base} alive={false} health={health}/>);
+ expect(render(0)).toBe(render(100));
+ });
  it('suppresses active expression overlays for deceased characters',()=>{
  expect(renderToStaticMarkup(<CozyCharacter {...base} alive={false} happiness={10} health={10} skinHealth={10}/>)).not.toContain('data-expression=');
  });

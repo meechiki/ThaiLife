@@ -6,7 +6,7 @@ export function CozyCharacter({skin,hair,style,shirt,accent='#45576d',age,full=f
  // Infant portraits use a short silhouette without mutating the saved hairstyle.
  if(baby)style='short_neat';
  const mood=typeof happiness==='number'&&Number.isFinite(happiness)?happiness:50;
- const tired=typeof health==='number'&&Number.isFinite(health)&&health<50;
+ const tired=alive&&typeof health==='number'&&Number.isFinite(health)&&health<50;
  const frail=tired&&health!<25;
  const weak=frail&&health!<10;
  const blemishes=typeof skinHealth==='number'&&Number.isFinite(skinHealth)&&skinHealth<50;
