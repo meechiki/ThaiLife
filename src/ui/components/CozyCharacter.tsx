@@ -5,6 +5,8 @@ export function CozyCharacter({skin,hair,style,shirt,accent='#45576d',age,full=f
  const old=age>=65,child=age<13,baby=age<3,outline='#453128',s=shade(skin,.83),light=shade(skin,1.09),h=old?'#b9b6ae':hair,hl=shade(h,1.32),hs=shade(h,.75);
  // Infant portraits use a short silhouette without mutating the saved hairstyle.
  if(baby)style='short_neat';
+ // Adult body-width categories do not apply to children, including NPCs.
+ if(child)build=0;
  const mood=typeof happiness==='number'&&Number.isFinite(happiness)?happiness:50;
  const tired=alive&&typeof health==='number'&&Number.isFinite(health)&&health<50;
  const frail=tired&&health!<25;

@@ -271,3 +271,5 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 21 — deceased illness tint (19 Dec 2569)
 - Head 1dcecab passed tests/typecheck/build/mobile browser smoke and screenshot generation; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50445967129 . Main deployment remains verified at c27e513. Suppress illness mouth tint for deceased portraits and extend regression to explicit unwell flag. No engine/save changes. New CI pending; reference raster assets, visual and physical-device QA remain open.
+
+- 19 Dec: PR #80 prior head eec75e0 CI passed (tests/typecheck, build, mobile browser smoke; deploy skipped): https://github.com/meechiki/ThaiLife/actions/runs/50451599267 . Candidate normalizes child portrait width for NPCs and players alike; adult width categories retained from age 13. Regression covers both portrait modes. New CI and visual/physical-device QA pending; no save or engine changes.

@@ -82,6 +82,16 @@ describe('portrait expression layers',()=>{
  }
  }
  });
+ it('keeps child body width independent of adult build categories',()=>{
+ for(const full of [false,true]){
+ const render=(age:number,build:number)=>renderToStaticMarkup(<CozyCharacter {...base} age={age} build={build} full={full}/>);
+ for(const age of [0,3,12]){
+ expect(render(age,-1)).toBe(render(age,0));
+ expect(render(age,2)).toBe(render(age,0));
+ }
+ expect(render(13,2)).not.toBe(render(13,0));
+ }
+ });
  it('uses neutral visual defaults for non-finite legacy stats',()=>{
  const neutral=renderToStaticMarkup(<CozyCharacter {...base}/>);
  for(const invalid of [NaN,Infinity,-Infinity]){
