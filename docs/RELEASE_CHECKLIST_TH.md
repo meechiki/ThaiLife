@@ -296,3 +296,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## P0 portrait test fixture regression — 19 ธ.ค. 2569
 - PR #80 CI 50489989785 failed 1/300: seeded happiness selected the joy mouth, which intentionally overrides the neutral illness tint. Set happiness explicitly to 60 with zero modifier in the tint regression; retain all health assertions and production behavior. https://github.com/meechiki/ThaiLife/actions/runs/50489989785 . New CI pending; no engine/save changes, no merge or physical-device QA.
+
+## Portrait canonical effective stats — 19 ธ.ค. 2569
+- PR #80 head ee9daa8 CI passed tests/typecheck/build/mobile browser smoke/screenshots; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50495905270 . Use canonical effective-stat calculation for valid portrait inputs, preserving neutral fallback for invalid inputs; respect adult-only lifestyle effects and zero-health rule. Regression covers childhood stale modifiers and zero health. New CI pending; no engine/save changes. Reference art and physical-device QA remain open.

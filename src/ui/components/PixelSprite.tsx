@@ -1,5 +1,7 @@
 import {CozyCharacter} from './CozyCharacter.tsx';
 import type { GameState } from '../../domain/types.ts';
+import { getEffectiveStat } from '../../domain/invariants.ts';
+import { lifestyleEffect } from '../../domain/lifestyle.ts';
 import { getAgeInYears } from '../../domain/time.ts';
 
 interface PixelSpriteProps {
@@ -48,7 +50,7 @@ export function PixelSprite({ state, size = 64,full=size===128 }: PixelSpritePro
   const isDeceased = state.phase === 'DECEASED';
 
 
-  const effective=(key:'health'|'happiness')=>{const stat=player.stats.primary[key];const value=stat.base+stat.modifier+(player.lifestyleEffects?.[key]??0);return Number.isFinite(value)?Math.max(0,Math.min(100,value)):50;};
+  const effective=(key:'health'|'happiness'|'intelligence')=>{const stat=player.stats.primary[key];return Number.isFinite(stat.base+stat.modifier)&&Number.isFinite(lifestyleEffect(state,key))?getEffectiveStat(state,key):50;};
   const isUnwell = player.health.conditions.length > 0 || effective('health') < 35;
-  return <CozyCharacter skin={skin} hair={hair} style={player.appearance.hairStyle} shirt={shirtColor} accent={accentColor} age={ageYears} size={size} full={full} build={build} hat={hatColor??undefined} alive={!isDeceased} unwell={isUnwell} happiness={effective('happiness')} health={effective('health')} skinHealth={core?.skin} intelligence={player.stats.primary.intelligence.base+player.stats.primary.intelligence.modifier} label={'ภาพตัวละคร '+player.identity.firstName}/>;
+  return <CozyCharacter skin={skin} hair={hair} style={player.appearance.hairStyle} shirt={shirtColor} accent={accentColor} age={ageYears} size={size} full={full} build={build} hat={hatColor??undefined} alive={!isDeceased} unwell={isUnwell} happiness={effective('happiness')} health={effective('health')} skinHealth={core?.skin} intelligence={effective('intelligence')} label={'ภาพตัวละคร '+player.identity.firstName}/>;
 }
