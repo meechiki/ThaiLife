@@ -292,3 +292,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Player portrait effective illness tint — 19 ธ.ค. 2569
 - PR #80 head f01c643 passed tests/typecheck, build, mobile browser smoke and screenshots; deploy skipped: https://github.com/meechiki/ThaiLife/actions/runs/50484654352 . Align illness tint with effective health (including modifiers and lifestyle), retain actual condition override and neutral fallback. Integration regression added. No engine/save changes; new CI pending; approved raster assets and physical-device QA remain open.
+
+
+## P0 portrait test fixture regression — 19 ธ.ค. 2569
+- PR #80 CI 50489989785 failed 1/300: seeded happiness selected the joy mouth, which intentionally overrides the neutral illness tint. Set happiness explicitly to 60 with zero modifier in the tint regression; retain all health assertions and production behavior. https://github.com/meechiki/ThaiLife/actions/runs/50489989785 . New CI pending; no engine/save changes, no merge or physical-device QA.
