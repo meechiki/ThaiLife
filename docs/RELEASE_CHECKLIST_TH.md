@@ -230,3 +230,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Fame manager contact identity candidate — 20 ธ.ค. 2569
 - PR #83 main deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50556500041 . Distinguish replacement manager NPCs by manager identity, retain former contacts and legacy matching names, sync affinity only for current manager. Regression covers replacement and former affinity. No save schema changes. CI and physical-device QA pending; open conflicting PRs remain untouched.
+
+## Fame manager exit candidate — 20 ธ.ค. 2569
+- PR #84 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50573200319 . Allow terminating an existing manager after fame falls below the entry threshold; hiring remains gated. Regression added; no save schema change. UI reachability and CI/mobile QA pending; conflicting PRs #49/#50/#80 untouched.

@@ -73,7 +73,7 @@ export function advanceCelebrity(s:GameState){
 }
 
 export function celebrityAction(s:GameState,action:string,targetId?:string){
- const c=ensureCelebrity(s),summary=fameSummary(s);if(summary.fame<10)return {ok:false,message:'ยังไม่มีชื่อเสียงเพียงพอสำหรับเมนูนี้'};
+ const c=ensureCelebrity(s),summary=fameSummary(s);if(summary.fame<10&&action!=='CELEB_FIRE_MANAGER')return {ok:false,message:'ยังไม่มีชื่อเสียงเพียงพอสำหรับเมนูนี้'};
  if(action==='CELEB_HIRE_MANAGER'){
   if(c.manager)return {ok:false,message:'มีผู้จัดการอยู่แล้ว'};const pick=CELEBRITY_MANAGERS.find(x=>x.id===targetId);if(!pick)return {ok:false,message:'ไม่พบผู้จัดการ'};if(s.finance.cashSatang<pick.monthlyFeeSatang)return {ok:false,message:'เงินไม่พอสำหรับค่าจ้างเดือนแรก'};c.manager={...pick,affinity:65,hiredMonth:s.simulationMonth};contact(s,'MANAGER',10,pick.name);return {ok:true,message:'จ้าง '+pick.name+' เป็นผู้จัดการส่วนตัว'};
  }
