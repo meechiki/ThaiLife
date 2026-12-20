@@ -236,3 +236,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Fame manager exit UI candidate — 20 ธ.ค. 2569
 - PR #85 engine deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50588852098 . Expose existing manager fee and termination directly under People when fame falls below 10, without unlocking other celebrity actions. Hide shortcut without manager or at normal fame; disable while busy/inactive. No save schema changes. Added markup regression tests; candidate CI/typecheck/build/mobile browser smoke and physical-device QA pending. Conflicting PRs #49/#50/#80 untouched.
+
+## Backlog 2 — student overload candidate (21 Dec 2026)
+- Port only GPA penalty from PR #49 onto current main, preserving existing hourly wage caps, shift selection and happiness recovery. No save schema changes. Regression covers overloaded students with/without part-time work and GPA floor. CI and physical-device QA pending; original PR #49 remains conflicted.
