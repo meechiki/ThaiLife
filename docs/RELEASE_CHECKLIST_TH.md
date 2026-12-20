@@ -233,3 +233,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Fame manager exit candidate — 20 ธ.ค. 2569
 - PR #84 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50573200319 . Allow terminating an existing manager after fame falls below the entry threshold; hiring remains gated. Regression added; no save schema change. UI reachability and CI/mobile QA pending; conflicting PRs #49/#50/#80 untouched.
+
+## Fame manager exit UI candidate — 20 ธ.ค. 2569
+- PR #85 engine deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50588852098 . Expose existing manager fee and termination directly under People when fame falls below 10, without unlocking other celebrity actions. Hide shortcut without manager or at normal fame; disable while busy/inactive. No save schema changes. Added markup regression tests; candidate CI/typecheck/build/mobile browser smoke and physical-device QA pending. Conflicting PRs #49/#50/#80 untouched.
