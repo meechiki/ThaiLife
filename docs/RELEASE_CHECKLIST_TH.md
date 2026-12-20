@@ -227,3 +227,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Fame sponsor final-month payment — 20 ธ.ค. 2569
 - PR #82 main deployment verified. Candidate fixes missing final monthly sponsor payment: pay through endMonth, then close contract; overdue contracts still expire without payment. Regression checks three payments and no fourth. No save schema changes or retroactive payments. CI and physical-device QA pending; separate branch from open art/UX PRs.
+
+## Fame manager contact identity candidate — 20 ธ.ค. 2569
+- PR #83 main deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50556500041 . Distinguish replacement manager NPCs by manager identity, retain former contacts and legacy matching names, sync affinity only for current manager. Regression covers replacement and former affinity. No save schema changes. CI and physical-device QA pending; open conflicting PRs remain untouched.

@@ -29,8 +29,8 @@ export function applyCelebrityDelta(s:GameState,d:NonNullable<import('./types.ts
 export function recordCelebrityActivity(s:GameState,d:{fame?:number;publicImage?:number;credibility?:number;notoriety?:number;engagement?:number}){applyCelebrityDelta(s,d);}
 
 function contact(s:GameState,role:CelebrityContactRole,minFame:number,name?:string){
- const c=ensureCelebrity(s),f=fameSummary(s).fame;if(f<minFame||c.contactIds.some(id=>s.social.relationships.some(r=>r.personId===id&&r.celebrityRole===role)))return;
- const id='celebrity-contact-'+role.toLowerCase(),gender=nextRng(hashSeed(s.seed+':'+id)).value<.5?'FEMALE':'MALE';
+ const c=ensureCelebrity(s),f=fameSummary(s).fame;if(f<minFame||c.contactIds.some(id=>s.social.relationships.some(r=>r.personId===id&&r.celebrityRole===role&&(role!=='MANAGER'||r.name===name))))return;
+ const id='celebrity-contact-'+role.toLowerCase()+(role==='MANAGER'&&s.player.celebrity?.manager?'-'+s.player.celebrity.manager.id:''),gender=nextRng(hashSeed(s.seed+':'+id)).value<.5?'FEMALE':'MALE';
  const labels:Record<CelebrityContactRole,string>={MANAGER:'ผู้จัดการส่วนตัว',INDUSTRY_PEER:'เพื่อนร่วมวงการ',FAN:'ตัวแทนแฟนคลับ',JOURNALIST:'นักข่าว',SPONSOR:'ผู้ประสานงานสปอนเซอร์',RIVAL:'คู่แข่งในวงการ'};
  const r:RelationshipEdge={personId:id,name:name??npcFullName(s,id,gender),relation:role==='FAN'?'FRIEND':'COLLEAGUE',ageMonths:Math.max(216,(getAgeInYears(s.simulationMonth,s.player.birthMonth)+(role==='MANAGER'?8:2))*12),alive:true,gender,affinity:role==='RIVAL'?35:60,memories:['รู้จักกันผ่านชื่อเสียงและงานในวงการ'],occupation:labels[role],contextId:'celebrity',friendshipConfirmed:role==='FAN',celebrityRole:role};
  s.social.relationships.push(r);c.contactIds.push(id);
@@ -68,7 +68,7 @@ export function advanceCelebrity(s:GameState){
  ensureCelebrityContacts(s);
   for(const r of s.social.relationships.filter(r=>r.alive&&r.celebrityRole)){
    const delta=r.celebrityRole==='FAN'?(c.publicImage>=70?1:c.notoriety>=60?-1:0):r.celebrityRole==='JOURNALIST'?(c.credibility>=70?1:c.credibility<30?-1:0):r.celebrityRole==='SPONSOR'?(c.publicImage>=60?1:c.publicImage<35?-1:0):r.celebrityRole==='RIVAL'?(c.fame>=70?-1:0):0;
-   r.affinity=Math.max(-100,Math.min(100,r.affinity+delta));if(r.celebrityRole==='MANAGER'&&c.manager)r.affinity=c.manager.affinity;
+   r.affinity=Math.max(-100,Math.min(100,r.affinity+delta));if(r.celebrityRole==='MANAGER'&&c.manager&&r.name===c.manager.name)r.affinity=c.manager.affinity;
   }
 }
 
