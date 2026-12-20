@@ -15,7 +15,7 @@ import { useState } from 'react';
 import type { GameState,Lifestyle } from '../../domain/types.ts';
 import { LIFESTYLES } from '../../domain/coreStats.ts';
 import { formatThb,thbToSatang } from '../../domain/money.ts';
-import { CategoryGrid, CategoryPage, FeaturePending, PageHeading } from './CategoryGrid.tsx';
+import { CategoryGrid, CategoryPage, FeaturePending } from './CategoryGrid.tsx';
 import { FinancePanel } from './FinancePanel.tsx';
 const categories=[{id:'finance',label:'สรุปข้อมูลการเงิน',icon:'💵'},{id:'insurance',label:'ประกันภัย',icon:'♥'},{id:'invest',label:'การลงทุน',icon:'📈'},{id:'property',label:'ที่ดินและที่อยู่อาศัย',icon:'🏠'},{id:'vehicles',label:'ยานพาหนะ',icon:'🚗'},{id:'valuables',label:'ทรัพย์สินมีค่า',icon:'💍'}] as const;
 const items:Record<string,readonly {id:string;label:string;icon:string}[]> = {
