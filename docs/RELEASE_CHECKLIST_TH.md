@@ -250,3 +250,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 2 — debt lifestyle bonus guard (21 Dec 2026)
 - PR #91 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50739005993 . Suppress positive effective lifestyle modifiers immediately while cash is negative, retaining negative modifiers and gradual stored adjustment. Regression covers debt, zero balance and child fallback. No save schema changes or retroactive edits. CI and physical-device QA pending.
+
+## Backlog 19 — schedule meter free time candidate (21 Dec 2026)
+- Port only personal/free weekly hours display from PR #49 onto green main; existing scheduleLoad is authoritative. PR #87 has no CI because deploy workflow targets main PRs only; original branches remain untouched. Add markup regression and save immutability assertion. Pending CI/typecheck/build/mobile browser smoke and physical-device QA; no schema changes.
