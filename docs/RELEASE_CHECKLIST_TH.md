@@ -253,3 +253,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 19 — schedule meter free time candidate (21 Dec 2026)
 - Port only personal/free weekly hours display from PR #49 onto green main; existing scheduleLoad is authoritative. PR #87 has no CI because deploy workflow targets main PRs only; original branches remain untouched. Add markup regression and save immutability assertion. Pending CI/typecheck/build/mobile browser smoke and physical-device QA; no schema changes.
+
+
+## Backlog 19 — activity planner weekly budget candidate (21 Dec 2026)
+- PR #93 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50816953900 . Planner now shows sleep, personal time, free time and excess over 168 weekly hours using existing scheduleLoad; no engine or save changes. Added static markup regression. CI/typecheck/build/mobile browser smoke and physical-device QA pending. PR #50 routine choice UI already exists in main; original conflicting branches untouched.
