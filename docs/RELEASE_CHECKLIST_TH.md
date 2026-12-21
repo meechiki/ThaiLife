@@ -257,3 +257,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 19 — activity planner weekly budget candidate (21 Dec 2026)
 - PR #93 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50816953900 . Planner now shows sleep, personal time, free time and excess over 168 weekly hours using existing scheduleLoad; no engine or save changes. Added static markup regression. CI/typecheck/build/mobile browser smoke and physical-device QA pending. PR #50 routine choice UI already exists in main; original conflicting branches untouched.
+
+
+## Backlog 19 — routine budget preview candidate (22 Dec 2026)
+- PR #94 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50852863201 . Preview weekly free hours and overflow before saving a routine, replacing rather than adding its old hours. No engine tuning or save schema changes. Regression added; CI/typecheck/build/mobile browser smoke and physical-device QA pending.

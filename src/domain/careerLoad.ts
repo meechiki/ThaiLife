@@ -1,5 +1,5 @@
 import {lifestylePersonalHours} from './lifestyle.ts';
-import {partTimeHours} from './economyBalance.ts';
+import {routineMinutes,partTimeHours} from './economyBalance.ts';
 import {clubHours} from './clubs.ts';
 import {transportHours} from './worldLife.ts';
 import {routineHours} from './coreStats.ts';
@@ -27,3 +27,12 @@ export function scheduleLoad(s:GameState){
 
 /** Simplified game allowance, not Thai labour-law entitlement. */
 export function paidLeave(s:GameState){const year=Math.floor(s.simulationMonth/12),record=s.player.careerExtras?.paidLeave;const used=record?.year===year?record.daysUsed:0;return {year,used,remaining:Math.max(0,12-used),allowance:12};}
+
+/** Preview a replacement routine without changing the current save. */
+export function previewRoutineBudget(s:GameState,id:string,days:number,minutes:number){
+ const load=scheduleLoad(s),old=s.player.routines?.[id];
+ const previous=old?old.days*routineMinutes(old.activityId,old.minutes)/60:0;
+ const total=load.total-previous+days*routineMinutes(id,minutes)/60;
+ const remaining=168-load.sleep-load.personal-total;
+ return {freeHours:Math.max(0,remaining),overflow:Math.max(0,-remaining)};
+}
