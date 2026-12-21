@@ -28,6 +28,8 @@ export function routineMonthlyCost(s:GameState,a:ActivityDefinition,days:number)
  return Math.round(Math.min(a.costSatang*days*4,thbToSatang(cap))*cost*macroIndex(s,'service')/100/100)*100;
 }
 const POCKET:Record<GameState['player']['identity']['wealthTier'],number[]>={VERY_POOR:[150,300,500],POOR:[300,600,1000],LOW_INCOME:[500,900,1500],MIDDLE:[800,1500,2500],WEALTHY:[1500,3000,4500],TYCOON:[2500,4500,8000]};
+// Incremental work expenses paid by minors, based on current household resources.
+export function studentWorkCost(s:GameState,grossSatang:number){const age=getAgeInYears(s.simulationMonth,s.player.birthMonth);if(age<15||age>=18||grossSatang<=0)return 0;const tier=currentHouseholdTier(s);const share=tier==='VERY_POOR'||tier==='POOR'?.4:tier==='WEALTHY'||tier==='TYCOON'?.2:.3;return Math.min(grossSatang,Math.round(grossSatang*share));}
 export function childPocket(s:GameState){const age=getAgeInYears(s.simulationMonth,s.player.birthMonth),h=s.social.household;if(age<6||age>=18||!h)return 0;
  const cap=age<=12?20:POCKET[currentHouseholdTier(s)][age<15?1:2];const surplus=Math.max(0,h.monthlyIncomeSatang-h.monthlyExpensesSatang);
  return Math.min(thbToSatang(cap),Math.round(surplus*.06),h.cashSatang);

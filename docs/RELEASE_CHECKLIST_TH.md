@@ -239,3 +239,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 2 — student overload candidate (21 Dec 2026)
 - Port only GPA penalty from PR #49 onto current main, preserving existing hourly wage caps, shift selection and happiness recovery. No save schema changes. Regression covers overloaded students with/without part-time work and GPA floor. CI and physical-device QA pending; original PR #49 remains conflicted.
+
+## Backlog 2 — minor work expenses candidate (21 Dec 2026)
+- PR #89 main deploy verified: https://github.com/meechiki/ThaiLife/actions/runs/50697596395 . Port incremental minor work expenses from PR #49: 20/30/40% of gross wages by current household tier; show estimated net in part-time UI and book separate LIVING expense. Preserve gross wages, shifts, existing saves and adult costs. Regression added; CI/typecheck/build/mobile browser smoke and physical-device QA pending. Game tuning, not actual expense statistics.
