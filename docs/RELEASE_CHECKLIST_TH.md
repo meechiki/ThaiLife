@@ -242,3 +242,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 2 — minor work expenses candidate (21 Dec 2026)
 - PR #89 main deploy verified: https://github.com/meechiki/ThaiLife/actions/runs/50697596395 . Port incremental minor work expenses from PR #49: 20/30/40% of gross wages by current household tier; show estimated net in part-time UI and book separate LIVING expense. Preserve gross wages, shifts, existing saves and adult costs. Regression added; CI/typecheck/build/mobile browser smoke and physical-device QA pending. Game tuning, not actual expense statistics.
+
+
+## Backlog 17 — happiness relationship context candidate (21 Dec 2026)
+- Exclude explicitly unconfirmed friends and unconfirmed colleagues from annual happiness relationship input and matching detail UI; retain legacy friends without a confirmation marker. No save schema changes or changes to annual tuning. Regression covers legacy and confirmed contacts and annual happiness parity. CI/typecheck/build/mobile browser smoke and physical-device QA pending; not full NPC autonomy. PR #90 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50717710102 .
