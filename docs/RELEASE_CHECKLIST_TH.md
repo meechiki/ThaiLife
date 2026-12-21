@@ -261,3 +261,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 19 — routine budget preview candidate (22 Dec 2026)
 - PR #94 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50852863201 . Preview weekly free hours and overflow before saving a routine, replacing rather than adding its old hours. No engine tuning or save schema changes. Regression added; CI/typecheck/build/mobile browser smoke and physical-device QA pending.
+
+## Backlog 19 — legacy care duration display (22 Dec 2026)
+- PR #95 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50885465760 . Planner displays effective care duration instead of stale legacy minutes; regression covers replacement preview and save immutability. No save migration or engine changes. CI/typecheck/build/mobile browser smoke and physical-device QA pending.
