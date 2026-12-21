@@ -1,5 +1,5 @@
 import {businessCostFactor,macroIndex,regionalFactors} from '../domain/macroEconomy.ts';
-import {partTimeMonthly,provinceEconomy} from '../domain/economyBalance.ts';
+import {partTimeMonthly,provinceEconomy,studentWorkCost} from '../domain/economyBalance.ts';
 import { BUSINESSES,FREELANCE,PART_TIME,MANAGER_MONTHLY_COST } from '../content/careerExtras.ts';
 import { careerExtras,scheduleLoad } from '../domain/careerLoad.ts';
 import { clampStat } from '../domain/invariants.ts';
@@ -47,6 +47,7 @@ export function settleCareerMonth(s:GameState,events:DomainEvent[]){
    // Both age bands use lawful daytime jobs. Lower earnings are due to fewer hours for minors.
    const amount=partTimeMonthly(s,j);
    book(amount,j.id,'ค่าจ้างพาร์ทไทม์ '+j.name,'SALARY');extraGross+=amount;wageGross+=amount;
+   const expense=studentWorkCost(s,amount);if(expense>0)s.finance=recordLedgerTransaction(s.finance,{month:s.simulationMonth,category:'LIVING',amountSatang:-expense,sourceId:'student-work-cost',description:'ค่าอาหาร เดินทาง และของใช้ระหว่างทำงาน',txSeq:seq++});
    if(load.total>=70){
     const r=nextRng(s.rngStates.npc);s.rngStates.npc=r.nextState;
     if(r.value<0.08){s.player.workHistory.push({title:'พาร์ทไทม์ '+j.name,organization:j.name,startedMonth:e.partTime.startedMonth,endedMonth:s.simulationMonth,endReason:'LAID_OFF'});e.partTime=undefined;journal('สิ้นสุดงานพาร์ทไทม์','จัดสรรเวลาไม่ไหว');}
