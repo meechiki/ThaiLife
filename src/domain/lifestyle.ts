@@ -28,7 +28,7 @@ export function lifestyleTarget(s:GameState):LifestyleEffects{
  return {health:Math.round(target.health),happiness:Math.round(target.happiness),appearance:Math.round(target.appearance)};
 }
 export function lifestylePersonalHours(s:GameState){if(age(s)<216)return 21;const h=LIFESTYLE_BALANCE[tier(s)].personalHours;return s.finance.cashSatang<0?Math.max(21,h):h;}
-export function lifestyleEffect(s:GameState,key:string){if(age(s)<216||!keys.includes(key as typeof keys[number]))return 0;return s.player.lifestyleEffects?.[key as typeof keys[number]]??0;}
+export function lifestyleEffect(s:GameState,key:string){if(age(s)<216||!keys.includes(key as typeof keys[number]))return 0;const effect=s.player.lifestyleEffects?.[key as typeof keys[number]]??0;return s.finance.cashSatang<0?Math.min(0,effect):effect;}
 export function advanceLifestyle(s:GameState){
  if(age(s)<216)return;
  const target=lifestyleTarget(s),prev=s.player.lifestyleEffects??{health:0,happiness:0,appearance:0};

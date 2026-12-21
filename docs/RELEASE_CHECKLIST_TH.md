@@ -246,3 +246,7 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 17 — happiness relationship context candidate (21 Dec 2026)
 - Exclude explicitly unconfirmed friends and unconfirmed colleagues from annual happiness relationship input and matching detail UI; retain legacy friends without a confirmation marker. No save schema changes or changes to annual tuning. Regression covers legacy and confirmed contacts and annual happiness parity. CI/typecheck/build/mobile browser smoke and physical-device QA pending; not full NPC autonomy. PR #90 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50717710102 .
+
+
+## Backlog 2 — debt lifestyle bonus guard (21 Dec 2026)
+- PR #91 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50739005993 . Suppress positive effective lifestyle modifiers immediately while cash is negative, retaining negative modifiers and gradual stored adjustment. Regression covers debt, zero balance and child fallback. No save schema changes or retroactive edits. CI and physical-device QA pending.
