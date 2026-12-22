@@ -96,7 +96,7 @@ export function advanceCore(s:GameState){
   const recovery=Math.min(.45,Math.max(0,18.5*(c.heightCm/100)**2-c.weightKg));
   c.weightKg=clamp(c.weightKg+Math.max(drift,recovery),30,220);
  }
- if(age>=216&&!Object.values(p.routines??{}).some(r=>['act.weights','act.calisthenics'].includes(r.activityId))&&age%3===0)c.muscleKg=Math.max(c.weightKg*.2,(c.muscleKg??c.weightKg*.32)-.08);
+ if(age>=216&&!Object.values(p.routines??{}).some(r=>['act.weights','act.calisthenics'].includes(r.activityId))&&age%3===0){const muscle=c.muscleKg??c.weightKg*.32;c.muscleKg=Math.min(muscle,Math.max(c.weightKg*.2,muscle-.08));}
  c.skin=clampStat(c.skin-(age>=480&&age%12===0?1:0));
  c.focus=clampStat(c.focus+(p.stats.primary.stress.base>=65?-2:1));
  if(p.education.currentEnrollment){c.knowledge=clampStat(c.knowledge+1);if(age%3===0)c.analysis=clampStat(c.analysis+1);}else if(age>=216&&age%3===0){const active=Object.values(p.skills).some(v=>v.lastPracticeMonth!==undefined&&s.simulationMonth-v.lastPracticeMonth<=3);if(!active){c.knowledge=clampStat(c.knowledge-1);c.memory=clampStat(c.memory-1);c.analysis=clampStat(c.analysis-1);}}
