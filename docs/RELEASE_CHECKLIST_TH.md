@@ -264,3 +264,6 @@ UX journal/licenses: แสดงอายุปี+เดือนและเ�
 
 ## Backlog 19 — legacy care duration display (22 Dec 2026)
 - PR #95 deployment verified: https://github.com/meechiki/ThaiLife/actions/runs/50885465760 . Planner displays effective care duration instead of stale legacy minutes; regression covers replacement preview and save immutability. No save migration or engine changes. CI/typecheck/build/mobile browser smoke and physical-device QA pending.
+
+## Backlog 18 — inactivity muscle floor candidate (22 Dec 2026)
+- Prevent inactivity decay from increasing muscle in low-muscle legacy states; retain existing decay and floor for ordinary states. Three regression cases; CI and physical-device QA pending. No schema changes or save migration.
